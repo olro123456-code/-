@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">יומן עבודה</string>
+    <string name="widget_desc">הגעתי / סיימתי</string>
+    <string name="w_in">הגעתי</string>
+    <string name="w_out">סיימתי</string>
+</resources>

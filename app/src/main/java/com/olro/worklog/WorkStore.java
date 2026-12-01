@@ -1,0 +1,100 @@
+package com.olro.worklog;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.Calendar;
+import java.util.Locale;
+
+/** Arrival / finish state shared by the widget and the app. Events wait in a queue until the page reads them. */
+final class WorkStore {
+    private static final String FILE = "WorkStore";
+
+    private WorkStore() {
+    }
+
+    private static SharedPreferences sp(Context c) {
+        return c.getApplicationContext().getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    }
+
+    static String hm(long ts) {
+        Calendar k = Calendar.getInstance();
+        k.setTimeInMillis(ts);
+        return String.format(Locale.US, "%02d:%02d", k.get(Calendar.HOUR_OF_DAY), k.get(Calendar.MINUTE));
+    }
+
+    private static String dur(long ms) {
+        long m = Math.max(0, ms / 60000);
+        return String.format(Locale.US, "%d:%02d", m / 60, m % 60);
+    }
+
+    private static boolean sameDay(long a, long b) {
+        Calendar x = Calendar.getInstance();
+        x.setTimeInMillis(a);
+        Calendar y = Calendar.getInstance();
+        y.setTimeInMillis(b);
+        return x.get(Calendar.YEAR) == y.get(Calendar.YEAR) && x.get(Calendar.DAY_OF_YEAR) == y.get(Calendar.DAY_OF_YEAR);
+    }
+
+    /** type is "in" or "out". Returns the message to show. */
+    static synchronized String press(Context c, String type) {
+        SharedPreferences p = sp(c);
+        long now = System.currentTimeMillis();
+        long in = p.getLong("in", 0);
+        JSONArray q;
+        try {
+            q = new JSONArray(p.getString("q", "[]"));
+        } catch (Exception e) {
+            q = new JSONArray();
+        }
+        try {
+            JSONObject o = new JSONObject();
+            if ("in".equals(type)) {
+                if (in > 0) return "כבר נרשמה הגעה ב-" + hm(in);
+                o.put("t", "in");
+                o.put("ts", now);
+                q.put(o);
+                p.edit().putLong("in", now).putString("q", q.toString()).apply();
+                return "נרשמה הגעה " + hm(now);
+            } else {
+                o.put("t", "out");
+                o.put("ts", now);
+                o.put("since", in);
+                q.put(o);
+                p.edit().putLong("in", 0).putLong("last", now).putString("q", q.toString()).apply();
+                return in > 0 ? "נרשם סיום " + hm(now) + " · " + dur(now - in) + " שעות" : "נרשם סיום " + hm(now);
+            }
+        } catch (Exception e) {
+            return "שגיאה";
+        }
+    }
+
+    static synchronized String drain(Context c) {
+        SharedPreferences p = sp(c);
+        String s = p.getString("q", "[]");
+        p.edit().putString("q", "[]").apply();
+        return s;
+    }
+
+    static String state(Context c) {
+        SharedPreferences p = sp(c);
+        return "{\"in\":" + p.getLong("in", 0) + ",\"last\":" + p.getLong("last", 0) + "}";
+    }
+
+    static void setState(Context c, long in, long last) {
+        sp(c).edit().putLong("in", Math.max(0, in)).putLong("last", Math.max(0, last)).apply();
+    }
+
+    static String status(Context c) {
+        SharedPreferences p = sp(c);
+        long in = p.getLong("in", 0);
+        long last = p.getLong("last", 0);
+        long now = System.currentTimeMillis();
+        if (in > 0) return "בעבודה מ-" + hm(in);
+        if (last > 0 && sameDay(last, now)) return "סיימת היום ב-" + hm(last);
+        return "לא בעבודה";
+    }
+}
