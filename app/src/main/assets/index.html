@@ -127,6 +127,12 @@ h1{color:#264d73}
 #v-home h1::before{content:'🚚 '}
 .status{color:#264d73}
 @media (prefers-color-scheme:dark){.status{color:#e8eef3}}
+.cbox{border:1px solid var(--line);border-radius:12px;padding:6px;margin-bottom:6px;display:flex;flex-direction:column;gap:5px}
+.cl1{display:grid;grid-template-columns:1fr 70px 26px;gap:5px;align-items:center}
+.cl2{display:grid;grid-template-columns:1fr 1.2fr auto;gap:5px;align-items:center}
+.cbox input{padding:7px 6px;font-size:15px;min-width:0}
+.cbox .x{padding:0;background:transparent;color:var(--muted);font-size:15px}
+.ocrpick{display:block;width:100%;margin-bottom:6px;font-size:18px;font-weight:700;letter-spacing:1px;direction:ltr}
 </style>
 </head>
 <body>
@@ -187,7 +193,6 @@ h1{color:#264d73}
       </div>
       <div class="card">
         <h2>מטען</h2>
-        <div class="crow head"><span>סוג המטען</span><span>כמות</span><span>משקל</span><span>ת. משלוח</span><span></span></div>
         <div id="e-rows"></div>
         <button class="ghost sm" id="row-add">+ עוד שורה</button>
       </div>
@@ -253,7 +258,7 @@ h1{color:#264d73}
   </div>
   <div class="card">
     <h2>סוגי מטען</h2>
-    <div class="muted">שורה לכל סוג</div>
+    <div class="muted">שורה לכל סוג. משקל קבוע: שם = ק"ג (לדוגמה: משטח פאנלים = 600)</div>
     <textarea id="s-cargo" rows="5"></textarea>
   </div>
   <div class="card">
@@ -315,7 +320,7 @@ const DB={db:null,
   clear(s){return this.req(s,'readwrite',st=>st.clear())},
   all(s){return new Promise((res,rej)=>{const out=[];const t=this.db.transaction(s);const r=t.objectStore(s).openCursor();r.onsuccess=()=>{const c=r.result;if(c){out.push([c.key,c.value]);c.continue()}};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error)})}
 };
-let S={driver:'',truck:'',vtype:'',nextNo:30373,cargo:['משטח פאנלים','משטח אביזרים','קונסטרוקציה חבילה'],clients:[],receivers:[],start:'',workDays:[0,1,2,3,4],lastClient:''};
+let S={driver:'',truck:'',vtype:'',nextNo:30373,cargo:['משטח פאנלים','משטח אביזרים','קונסטרוקציה חבילה'],cargoW:{'משטח פאנלים':600,'משטח אביזרים':0,'קונסטרוקציה חבילה':0},clients:[],receivers:[],start:'',workDays:[0,1,2,3,4],lastClient:''};
 let DAYS={}, TEUDOT={}, DOCS={};
 const saveS=()=>DB.put('kv','settings',S);
 
@@ -424,7 +429,7 @@ function daySheet(k){
 
 /* ---------------- sheet ---------------- */
 function openSheet(h){$('#sheet-box').innerHTML=h;$('#sheet').classList.add('on')}
-function closeSheet(){$('#sheet').classList.remove('on');$('#sheet .box').classList.remove('tall');$('#sheet-box').innerHTML=''}
+function closeSheet(){askingW='';$('#sheet').classList.remove('on');$('#sheet .box').classList.remove('tall');$('#sheet-box').innerHTML=''}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 
 /* ---------------- native helpers ---------------- */
@@ -595,11 +600,42 @@ $('#e-drv').onclick=()=>{
   $('#dv-ok').onclick=async()=>{if($('#dv-keep').checked){S.driver=T.driver||'';S.truck=T.truck||'';S.vtype=T.vtype||'';await saveS()}closeSheet()};
 };
 function visRows(){let n=0;T.rows.forEach((r,i)=>{if(r.cargo||r.qty||r.weight||r.ship)n=i+1});return Math.max(1,n,T._shown||0)}
-function rowsHtml(){const n=visRows();return T.rows.slice(0,n).map((r,i)=>`<div class="crow"><input data-r="${i}" data-k="cargo" list="dl-cargo" autocomplete="off" value="${esc(r.cargo||'')}"><input data-r="${i}" data-k="qty" inputmode="numeric" value="${esc(r.qty||'')}"><input data-r="${i}" data-k="weight" value="${esc(r.weight||'')}"><input data-r="${i}" data-k="ship" value="${esc(r.ship||'')}">${n>1?`<button class="x" data-x="${i}">✕</button>`:'<span></span>'}</div>`).join('')}
+function rowsHtml(){const n=visRows();return T.rows.slice(0,n).map((r,i)=>`<div class="cbox">
+  <div class="cl1"><input data-r="${i}" data-k="cargo" list="dl-cargo" autocomplete="off" placeholder="סוג המטען" value="${esc(r.cargo||'')}"><input data-r="${i}" data-k="qty" inputmode="numeric" placeholder="כמות" value="${esc(r.qty||'')}">${n>1?`<button class="x" data-x="${i}">✕</button>`:'<span></span>'}</div>
+  <div class="cl2"><input data-r="${i}" data-k="weight" placeholder="משקל" value="${esc(r.weight||'')}"><input data-r="${i}" data-k="ship" placeholder="מס' ת. משלוח" value="${esc(r.ship||'')}"><button class="sm ocr" data-ocr="${i}">📷</button></div></div>`).join('')}
 function drawRows(){$('#e-rows').innerHTML=rowsHtml();bindRows();$('#row-add').style.display=visRows()<4?'':'none'}
+function fmtW(kg){if(!(kg>0))return'';if(kg>=1000){const t=Math.round(kg/10)/100;return `${String(t)} טון`}return `${Math.round(kg)} ק"ג`}
+function autoWeight(i){const r=T.rows[i];if(!r||r.wManual)return;const w=(S.cargoW||{})[(r.cargo||'').trim()];
+  if(w>0){r.weight=fmtW(w*(+r.qty>0?+r.qty:1));const el=$(`#e-rows [data-r="${i}"][data-k="weight"]`);if(el)el.value=r.weight}}
+let askingW='';
+function askWeight(i){const name=(T.rows[i].cargo||'').trim();if(!name||(S.cargoW||{})[name]!==undefined||askingW===name)return;askingW=name;
+  openSheet(`<h2>${esc(name)}</h2><div class="muted">המשקל של המטען הזה קבוע או משתנה? (נשאל רק פעם אחת)</div>
+   <label>משקל ליחידה (ק"ג)</label><input id="aw-kg" type="number" inputmode="numeric" placeholder="לדוגמה 600">
+   <div class="grid2" style="margin-top:10px"><button class="pri" id="aw-fix">משקל קבוע</button><button id="aw-var">משתנה</button></div>`);
+  $('#aw-fix').onclick=async()=>{const kg=+$('#aw-kg').value;if(!(kg>0)){toast('נא להזין משקל');return}S.cargoW={...S.cargoW,[name]:kg};if(!S.cargo.includes(name))S.cargo.push(name);await saveS();refreshLists();closeSheet();autoWeight(i);changed()};
+  $('#aw-var').onclick=async()=>{S.cargoW={...S.cargoW,[name]:0};if(!S.cargo.includes(name))S.cargo.push(name);await saveS();refreshLists();closeSheet()};
+}
 function bindRows(){
-  $$('#e-rows input').forEach(el=>el.oninput=()=>{T.rows[+el.dataset.r][el.dataset.k]=el.value;changed()});
+  $$('#e-rows input').forEach(el=>{const i=+el.dataset.r,k=el.dataset.k;
+    el.oninput=()=>{const r=T.rows[i];r[k]=el.value;if(k==='weight')r.wManual=!!el.value;if(k==='qty'||k==='cargo')autoWeight(i);changed()};
+    if(k==='cargo')el.onchange=()=>{autoWeight(i);changed();askWeight(i)};});
   $$('#e-rows [data-x]').forEach(b=>b.onclick=()=>{const i=+b.dataset.x;T.rows.splice(i,1);T.rows.push({});T._shown=Math.max(1,visRows()-1);drawRows();changed()});
+  $$('#e-rows [data-ocr]').forEach(b=>b.onclick=()=>scanShip(+b.dataset.ocr,b));
+}
+window.ocrDone=(id,text,err)=>{const f=CB[id];delete CB[id];f&&f(text,err)};
+function ocrCandidates(text){const seen=new Set(),out=[];
+  for(const m of (text||'').toUpperCase().match(/[A-Z0-9][A-Z0-9\-\/]{2,}[A-Z0-9]/g)||[]){if(!/\d/.test(m)||m.replace(/\D/g,'').length<3||seen.has(m))continue;seen.add(m);out.push(m)}
+  return out.sort((a,b)=>b.replace(/\D/g,'').length-a.replace(/\D/g,'').length).slice(0,10)}
+function scanShip(i,btn){
+  if(!B||!B.scanText){toast('צילום מספר עובד רק באפליקציה');return}
+  const id=uid();btn.textContent='⏳';
+  CB[id]=(text,err)=>{btn.textContent='📷';if(err){if(err!=='cancel')toast('לא הצלחתי לקרוא, נסו שוב');return}
+    const c=ocrCandidates(text);const put=v=>{T.rows[i].ship=v;const el=$(`#e-rows [data-r="${i}"][data-k="ship"]`);if(el)el.value=v;changed();toast("מס' משלוח: "+v)};
+    if(!c.length){toast('לא נמצא מספר בתמונה');return}
+    if(c.length===1){put(c[0]);return}
+    openSheet(`<h2>איזה מספר?</h2>${c.map(v=>`<button class="ocrpick" data-v="${esc(v)}">${esc(v)}</button>`).join('')}<button style="width:100%;margin-top:8px" id="op-x">ביטול</button>`);
+    $$('#sheet .ocrpick').forEach(b=>b.onclick=()=>{put(b.dataset.v);closeSheet()});$('#op-x').onclick=closeSheet};
+  B.scanText(id);
 }
 $('#row-add').onclick=()=>{T._shown=Math.min(4,visRows()+1);drawRows();const l=$$('#e-rows [data-k="cargo"]');l[l.length-1].focus()};
 function renderGps(){$('#g-origin').textContent=T.origin||'לחצו';$('#g-dest').textContent=T.dest||'לחצו'}
@@ -758,12 +794,12 @@ async function viewDoc(id){
 /* ---------------- settings ---------------- */
 function renderSet(){
   $('#s-driver').value=S.driver||'';$('#s-truck').value=S.truck||'';$('#s-vtype').value=S.vtype||'';$('#s-next').value=S.nextNo;
-  $('#s-cargo').value=(S.cargo||[]).join('\n');$('#s-start').value=S.start||'';$('#s-hand').checked=S.hand!==false;
+  $('#s-cargo').value=(S.cargo||[]).map(c=>{const w=(S.cargoW||{})[c];return w>0?`${c} = ${w}`:c}).join('\n');$('#s-start').value=S.start||'';$('#s-hand').checked=S.hand!==false;
   $('#s-days').innerHTML=WD.map((w,i)=>`<label><input type="checkbox" value="${i}"${S.workDays.includes(i)?' checked':''}>${w}</label>`).join('');
 }
 $('#s-save').onclick=async()=>{
   S.driver=$('#s-driver').value.trim();S.truck=$('#s-truck').value.trim();S.vtype=$('#s-vtype').value.trim();
-  S.nextNo=+$('#s-next').value||S.nextNo;S.cargo=$('#s-cargo').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  S.nextNo=+$('#s-next').value||S.nextNo;{const cw={...S.cargoW},list=[];for(const line of $('#s-cargo').value.split('\n')){const m=line.split('=');const n=m[0].trim();if(!n)continue;list.push(n);if(m.length>1){const w=+m[1].trim();cw[n]=w>0?w:0}else if(cw[n]>0)cw[n]=0}S.cargo=list;S.cargoW=cw}
   S.start=$('#s-start').value;S.hand=$('#s-hand').checked;S.workDays=$$('#s-days input:checked').map(x=>+x.value);
   await saveS();refreshLists();toast('נשמר')};
 $('#s-exp').onclick=async()=>{

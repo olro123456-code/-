@@ -40,6 +40,10 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import androidx.webkit.WebViewAssetLoader;
 
 import org.json.JSONArray;
@@ -59,6 +63,7 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 7;
     private static final int REQ_VOICE = 8;
     private static final int REQ_LOC = 9;
+    private static final int REQ_OCR = 10;
 
     private static MainActivity current;
     private WebView web;
@@ -67,6 +72,8 @@ public class MainActivity extends Activity {
     private Uri camUri;
     private String voiceId;
     private String cityId;
+    private String ocrId;
+    private Uri ocrUri;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     /** Called by the widget when a button was pressed, so an open page refreshes. */
@@ -202,6 +209,25 @@ public class MainActivity extends Activity {
             js("window.voiceDone&&window.voiceDone(" + JSONObject.quote(id) + "," + JSONObject.quote(text) + ")");
             return;
         }
+        if (req == REQ_OCR) {
+            final String id = ocrId;
+            ocrId = null;
+            if (id == null) return;
+            if (res != RESULT_OK || ocrUri == null) {
+                ocrDone(id, "", "cancel");
+                return;
+            }
+            try {
+                InputImage img = InputImage.fromFilePath(this, ocrUri);
+                TextRecognizer rec = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+                rec.process(img)
+                        .addOnSuccessListener(t -> ocrDone(id, t.getText(), ""))
+                        .addOnFailureListener(e -> ocrDone(id, "", "fail"));
+            } catch (Exception e) {
+                ocrDone(id, "", "fail");
+            }
+            return;
+        }
         if (req != REQ_FILE || fileCb == null) return;
         Uri[] out = null;
         if (res == RESULT_OK) {
@@ -254,6 +280,12 @@ public class MainActivity extends Activity {
 
     private void toast(final String m) {
         runOnUiThread(() -> Toast.makeText(MainActivity.this, m, Toast.LENGTH_LONG).show());
+    }
+
+    private void ocrDone(String id, String text, String err) {
+        final String code = "window.ocrDone&&window.ocrDone(" + JSONObject.quote(id) + "," + JSONObject.quote(text)
+                + "," + JSONObject.quote(err) + ")";
+        ui.post(() -> js(code));
     }
 
     // ---------- location ----------
@@ -458,6 +490,26 @@ public class MainActivity extends Activity {
                     cityId = id;
                     requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
                             Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void scanText(final String id) {
+            runOnUiThread(() -> {
+                try {
+                    File dir = new File(getCacheDir(), "cam");
+                    dir.mkdirs();
+                    File f = File.createTempFile("ocr", ".jpg", dir);
+                    ocrUri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", f);
+                    ocrId = id;
+                    Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                    cam.putExtra(MediaStore.EXTRA_OUTPUT, ocrUri);
+                    cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivityForResult(cam, REQ_OCR);
+                } catch (Exception e) {
+                    ocrId = null;
+                    ocrDone(id, "", "camera");
                 }
             });
         }
