@@ -9,45 +9,45 @@
 @media (prefers-color-scheme:dark){:root{--bg:#111827;--card:#1f2937;--text:#f3f4f6;--muted:#9ca3af;--line:#374151;--chip:#374151;--in:#111827}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Heebo","Noto Sans Hebrew",Arial,sans-serif;font-size:16px}
-main{max-width:640px;margin:0 auto;padding:14px 12px 96px;padding-top:calc(14px + env(safe-area-inset-top,0px))}
-h1{font-size:22px;margin:4px 0 12px}
-h2{font-size:17px;margin:0 0 10px}
-.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+main{max-width:640px;margin:0 auto;padding:10px 10px 84px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+h1{font-size:19px;margin:2px 0 8px}
+h2{font-size:16px;margin:0 0 6px}
+.card{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
 .muted{color:var(--muted);font-size:14px}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .grid2>*,.grid3>*,.row>*{min-width:0}
-input[type=date],input[type=time]{min-width:0;padding:10px 4px}
+input[type=date],input[type=time]{min-width:0;padding:7px 3px;font-size:14px}
 html,body{overflow-x:hidden}
-button{font:inherit;border:0;border-radius:12px;padding:11px 12px;background:var(--chip);color:var(--text);cursor:pointer}
+button{font:inherit;border:0;border-radius:11px;padding:9px 10px;background:var(--chip);color:var(--text);cursor:pointer}
 button.pri{background:var(--blue);color:#fff}
 button.ok{background:var(--green);color:#fff}
 button.bad{background:var(--red);color:#fff}
 button.ghost{background:transparent;color:var(--blue);padding:6px 8px}
-button.sm{padding:7px 10px;font-size:14px;border-radius:10px}
+button.sm{padding:6px 9px;font-size:14px;border-radius:9px}
 button:active{opacity:.75}
-label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
-input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--in);color:var(--text)}
-textarea{min-height:70px;resize:vertical}
+label{display:block;font-size:12px;color:var(--muted);margin:5px 0 2px}
+input,select,textarea{font:inherit;font-size:15px;width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:9px;background:var(--in);color:var(--text)}
+textarea{min-height:44px;resize:vertical}
 .inbtn{display:flex;gap:6px}
 .inbtn input{flex:1}
 .inbtn button{flex:0 0 auto;padding:8px 12px}
-.big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.big button{font-size:26px;font-weight:700;padding:34px 8px;border-radius:20px;color:#fff}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.big button{font-size:24px;font-weight:700;padding:26px 8px;border-radius:18px;color:#fff}
 .big .in{background:var(--green)}.big .out{background:var(--red)}
 .status{font-size:20px;font-weight:700;text-align:center}
 .stat{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed var(--line)}
 .stat:last-child{border:0}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
-nav button{flex:1;background:transparent;border-radius:0;padding:8px 2px 10px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
-nav button b{font-size:21px;font-weight:400}
+nav button{flex:1;background:transparent;border-radius:0;padding:6px 2px 8px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button b{font-size:19px;font-weight:400}
 nav button.on{color:var(--blue)}
 .view{display:none}.view.on{display:block}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cal .h{text-align:center;font-size:13px;color:var(--muted);padding:4px 0}
-.cal .d{background:var(--card);border-radius:10px;min-height:62px;padding:4px;font-size:11px;display:flex;flex-direction:column;gap:2px;border:2px solid transparent}
+.cal .d{background:var(--card);border-radius:9px;min-height:54px;padding:4px;font-size:11px;display:flex;flex-direction:column;gap:2px;border:2px solid transparent}
 .cal .d.today{border-color:var(--blue)}
 .cal .d .n{font-size:14px;font-weight:700}
 .cal .d.empty{background:transparent}
@@ -65,17 +65,31 @@ nav button.on{color:var(--blue)}
 .thumbs .k{position:relative}
 .thumbs .k span{position:absolute;bottom:3px;right:3px;font-size:10px;background:rgba(0,0,0,.6);color:#fff;border-radius:5px;padding:0 4px}
 #pv{width:100%;background:#fff;border-radius:6px;display:block;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+#sheet .box.tall{max-height:96vh}
 .sigwrap{background:#fff;border:1px dashed #9ca3af;border-radius:10px;position:relative}
-#sig{width:100%;height:150px;display:block;touch-action:none}
+#sig{width:100%;height:120px;display:block;touch-action:none}
 .cargo{border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
 .cargo .grid3 input{padding:8px}
-.actions{position:sticky;bottom:64px;display:flex;gap:8px;background:var(--bg);padding:8px 0}
+.actions{position:sticky;bottom:58px;display:flex;gap:8px;background:var(--bg);padding:6px 0}
+.pvbox{height:78px;overflow:hidden;border-radius:6px;transition:height .2s}.pvbox.open{height:auto}
+details.sec{background:var(--card);border-radius:14px;margin-bottom:8px;padding:0 12px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+details.sec[open]{padding-bottom:10px}
+details.sec summary{list-style:none;padding:11px 0;font-weight:700;display:flex;gap:8px;align-items:center;cursor:pointer}
+details.sec summary::-webkit-details-marker{display:none}
+details.sec summary::after{content:'▾';margin-inline-start:auto;color:var(--muted)}
+details.sec[open] summary::after{content:'▴'}
+.sum{font-weight:400;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.crow{display:grid;grid-template-columns:2.2fr .8fr 1fr 1.1fr;gap:4px;margin-bottom:4px}
+.crow input{padding:6px 5px;font-size:14px;min-width:0}
+.crow.head span{font-size:11px;color:var(--muted);padding:0 3px}
+.trow{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;align-items:center;margin-bottom:4px}
+.trow b{font-size:14px;min-width:52px}
 .actions button{flex:1;font-weight:700}
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20;align-items:flex-end;justify-content:center}
 #sheet.on{display:flex}
 #sheet .box{background:var(--card);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px))}
 #sheet .full{width:100%;border-radius:8px}
-#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:12px;z-index:30;display:none;max-width:90%;text-align:center}
+#toast{position:fixed;bottom:130px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:12px;z-index:30;display:none;max-width:90%;text-align:center}
 .recv{display:flex;align-items:center;gap:10px;padding:8px;border-bottom:1px solid var(--line)}
 .recv img{width:90px;height:40px;object-fit:contain;background:#fff;border-radius:6px}
 .chk{display:flex;align-items:center;gap:8px;margin:8px 0}
@@ -83,6 +97,26 @@ nav button.on{color:var(--blue)}
 .days{display:flex;gap:4px;flex-wrap:wrap}
 .days label{display:flex;align-items:center;gap:3px;margin:0;color:var(--text);font-size:14px;background:var(--chip);padding:5px 8px;border-radius:8px}
 .days input{width:auto}
+.tabs{display:flex;gap:4px;background:var(--chip);border-radius:11px;padding:3px;margin-bottom:8px}
+.tabs button{flex:1;padding:7px;border-radius:9px;background:transparent;font-weight:700;font-size:15px;color:var(--muted)}
+.tabs button.on{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;gap:12px}
+.pages::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;scroll-snap-align:start;min-width:0}
+.bigin{font-size:19px !important;font-weight:700;padding:10px !important}
+.gps2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.gpsb{display:flex;gap:4px;min-width:0}
+.gpsb button[data-gps]{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#dbeafe;color:#1e3a8a;padding:8px 10px}
+.gpsb button[data-gps] small{font-size:12px}
+.gpsb button[data-gps] b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.gpsb .pen{flex:0 0 auto;padding:6px 8px;font-size:15px}
+.crow{grid-template-columns:2.2fr .8fr 1fr 1.1fr 26px !important}
+.crow .x{padding:0;background:transparent;color:var(--muted);font-size:15px}
+.crbtn{width:100%;font-size:20px;font-weight:700;padding:16px;margin:8px 0 4px;color:#fff;border-radius:14px}
+.crbtn.ok{background:var(--green)}.crbtn.bad{background:var(--red)}.crbtn.done{background:var(--chip);color:var(--muted)}
+#n-tog{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#n-tog.has{background:#fef3c7;color:#92400e}
+@media (prefers-color-scheme:dark){.gpsb button[data-gps]{background:#1e3a8a;color:#dbeafe}#n-tog.has{background:#78350f;color:#fef3c7}}
 </style>
 </head>
 <body>
@@ -124,57 +158,52 @@ nav button.on{color:var(--blue)}
 
 <!-- TEUDA EDITOR -->
 <section class="view" id="v-edit">
-  <div class="row" style="margin-bottom:8px">
+  <div class="row" style="margin-bottom:6px;gap:6px">
     <h1 style="margin:0" id="e-title">תעודה</h1>
-    <button class="sm" id="e-auto" style="flex:0 0 auto">⚡ מילוי אוטומטי</button>
+    <button class="sm pri" id="e-auto" style="flex:0 0 auto">⚡ מילוי</button>
+    <button class="sm" id="e-drv" style="flex:0 0 auto" title="פרטי נהג ורכב">⚙</button>
   </div>
-  <canvas id="pv" width="1290" height="1460"></canvas>
-  <div class="card" style="margin-top:12px">
-    <h2>פרטים</h2>
-    <div class="grid2">
-      <div><label>תאריך</label><input type="date" data-f="date"></div>
-      <div><label>מס' התעודה</label><input type="number" inputmode="numeric" data-f="no"></div>
+
+  <div class="tabs"><button class="on" data-pg="0">פרטים</button><button data-pg="1">חתימה</button><button data-pg="2">תעודה</button></div>
+  <div class="pages" id="pages">
+    <div class="page" id="pg0">
+      <div class="card">
+        <label>שם הלקוח</label>
+        <input data-f="client" list="dl-clients" autocomplete="off" class="bigin">
+        <div class="gps2">
+          <div class="gpsb"><button data-gps="origin"><small>📍 מוצא</small><b id="g-origin">—</b></button><button class="pen" data-pen="origin">✎</button></div>
+          <div class="gpsb"><button data-gps="dest"><small>📍 יעד</small><b id="g-dest">—</b></button><button class="pen" data-pen="dest">✎</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>מטען</h2>
+        <div class="crow head"><span>סוג המטען</span><span>כמות</span><span>משקל</span><span>ת. משלוח</span><span></span></div>
+        <div id="e-rows"></div>
+        <button class="ghost sm" id="row-add">+ עוד שורה</button>
+      </div>
+      <div class="card">
+        <div class="row" style="gap:6px"><h2 style="margin:0">עבודות מנוף</h2><button class="sm" id="cr-gear" style="flex:0 0 auto">⚙</button></div>
+        <button id="cr-btn" class="crbtn"></button>
+        <div class="muted" id="cr-info" style="text-align:center"></div>
+      </div>
+      <button class="sm" id="n-tog" style="width:100%;text-align:right;margin-bottom:8px">📝 הערה</button>
+      <div class="card" id="n-box" style="display:none">
+        <div class="inbtn"><textarea data-f="notes" rows="2"></textarea><button class="sm" id="e-mic">🎤</button></div>
+      </div>
     </div>
-    <label>שם הלקוח</label><input data-f="client" list="dl-clients" autocomplete="off">
-    <div class="grid2">
-      <div><label>שם הנהג</label><input data-f="driver"></div>
-      <div><label>מס' הרכב</label><input data-f="truck" inputmode="numeric"></div>
+    <div class="page" id="pg1">
+      <div class="card">
+        <h2>חתימת המקבל</h2>
+        <label>שם המקבל</label><input data-f="receiver" autocomplete="off" class="bigin">
+        <div class="row" style="margin:8px 0 3px"><label style="margin:0">חתימה</label><button class="ghost sm" id="sig-clear" style="flex:0 0 auto">ניקוי</button></div>
+        <div class="sigwrap"><canvas id="sig" width="900" height="360"></canvas></div>
+      </div>
     </div>
-    <label>סוג הרכב</label><input data-f="vtype">
-    <label>מוצא</label><div class="inbtn"><input data-f="origin"><button class="sm" data-gps="origin">📍</button></div>
-    <label>יעד</label><div class="inbtn"><input data-f="dest"><button class="sm" data-gps="dest">📍</button></div>
-  </div>
-  <div class="card">
-    <h2>מטען</h2>
-    <div id="e-rows"></div>
-  </div>
-  <div class="card">
-    <h2>עבודות מנוף</h2>
-    <div class="grid2"><button class="ok" id="e-ls">▶ התחלת העמסה</button><button class="bad" id="e-le">■ סיום העמסה</button></div>
-    <div class="grid3">
-      <div><label>תאריך העמסה</label><input type="date" data-f="loadDate"></div>
-      <div><label>משעה</label><input type="time" data-f="loadFrom"></div>
-      <div><label>עד שעה</label><input type="time" data-f="loadTo"></div>
+    <div class="page" id="pg2">
+      <canvas id="pv" width="1290" height="1460"></canvas>
     </div>
-    <div class="grid2" style="margin-top:12px"><button class="ok" id="e-us">▶ התחלת פריקה</button><button class="bad" id="e-ue">■ סיום פריקה</button></div>
-    <div class="grid3">
-      <div><label>תאריך פריקה</label><input type="date" data-f="unloadDate"></div>
-      <div><label>משעה</label><input type="time" data-f="unloadFrom"></div>
-      <div><label>עד שעה</label><input type="time" data-f="unloadTo"></div>
-    </div>
-    <label>סה"כ שעות עבודה מנוף</label><input data-f="hours" id="e-hours">
   </div>
-  <div class="card">
-    <h2>הערות</h2>
-    <div class="inbtn"><textarea data-f="notes"></textarea><button class="sm" id="e-mic">🎤</button></div>
-  </div>
-  <div class="card">
-    <h2>קבלה</h2>
-    <label>שם המקבל</label><input data-f="receiver" autocomplete="off">
-    <label>חתימה</label>
-    <div class="sigwrap"><canvas id="sig" width="900" height="300"></canvas></div>
-    <button class="sm" id="sig-clear" style="margin-top:6px">ניקוי חתימה</button>
-  </div>
+
   <div class="actions">
     <button class="pri" id="e-send">📤 שליחה</button>
     <button id="e-save">✔ שמירה</button>
@@ -383,7 +412,7 @@ function daySheet(k){
 
 /* ---------------- sheet ---------------- */
 function openSheet(h){$('#sheet-box').innerHTML=h;$('#sheet').classList.add('on')}
-function closeSheet(){$('#sheet').classList.remove('on');$('#sheet-box').innerHTML=''}
+function closeSheet(){$('#sheet').classList.remove('on');$('#sheet .box').classList.remove('tall');$('#sheet-box').innerHTML=''}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 
 /* ---------------- native helpers ---------------- */
@@ -488,7 +517,7 @@ async function formDataUrl(T,type){
 let T=null,saveTimer=null;
 function blankRows(){return[{},{},{},{}]}
 async function newTeuda(){
-  T={id:uid(),no:S.nextNo,created:Date.now(),date:'',client:'',driver:'',truck:'',vtype:'',origin:'',dest:'',rows:blankRows(),loadDate:'',loadFrom:'',loadTo:'',unloadDate:'',unloadFrom:'',unloadTo:'',hours:'',hoursManual:false,notes:'',receiver:'',sig:'',sigBy:''};
+  T={id:uid(),no:S.nextNo,created:Date.now(),date:today(),client:'',driver:S.driver||'',truck:S.truck||'',vtype:S.vtype||'',origin:'',dest:'',rows:blankRows(),loadDate:'',loadFrom:'',loadTo:'',unloadDate:'',unloadFrom:'',unloadTo:'',hours:'',hoursManual:false,notes:'',receiver:'',sig:'',sigBy:''};
   S.nextNo=(+S.nextNo||0)+1;await saveS();
   TEUDOT[T.id]=T;await DB.put('teudot',T.id,T);
   openEditor();
@@ -507,34 +536,89 @@ function redrawPv(){if(drawReq)return;drawReq=requestAnimationFrame(()=>{drawReq
 pv.addEventListener('click',e=>{const r=pv.getBoundingClientRect();const x=(e.clientX-r.left)*FW/r.width,y=(e.clientY-r.top)*FH/r.height;
   if(x>=CUBES.x&&x<=CUBES.x+CUBES.w&&y>=CUBES.y&&y<=CUBES.y+CUBES.h)openSaved()});
 
-function rowsHtml(){return T.rows.map((r,i)=>`<div class="cargo"><label style="margin-top:0">שורה ${i+1} · סוג המטען</label><input data-r="${i}" data-k="cargo" list="dl-cargo" autocomplete="off" value="${esc(r.cargo||'')}">
-  <div class="grid3"><div><label>כמות</label><input data-r="${i}" data-k="qty" inputmode="numeric" value="${esc(r.qty||'')}"></div><div><label>משקל</label><input data-r="${i}" data-k="weight" value="${esc(r.weight||'')}"></div><div><label>מס' ת. משלוח</label><input data-r="${i}" data-k="ship" value="${esc(r.ship||'')}"></div></div></div>`).join('')}
+const CR=[['loadFrom','▶ התחלת העמסה','ok'],['loadTo','■ סיום העמסה','bad'],['unloadFrom','▶ התחלת פריקה','ok'],['unloadTo','■ סיום פריקה','bad']];
+function crStage(){for(let i=0;i<4;i++)if(!T[CR[i][0]])return i;return 4}
+function renderCrane(){
+  const st=crStage(),b=$('#cr-btn');
+  if(st<4){b.textContent=CR[st][1];b.className='crbtn '+CR[st][2]}else{b.textContent='✓ הושלם';b.className='crbtn done'}
+  const p=[];if(T.loadFrom)p.push('העמסה '+T.loadFrom+(T.loadTo?'–'+T.loadTo:''));if(T.unloadFrom)p.push('פריקה '+T.unloadFrom+(T.unloadTo?'–'+T.unloadTo:''));if(T.hours)p.push('סה"כ '+T.hours);
+  $('#cr-info').textContent=p.join(' · ');
+}
+$('#cr-btn').onclick=()=>{const st=crStage();if(st>=4)return;const t=nowHM();
+  if(st===0){T.loadDate=today();T.loadFrom=t;if(!T.origin)gpsTo('origin',true)}
+  else if(st===1){if(!T.loadDate)T.loadDate=today();T.loadTo=t}
+  else if(st===2){T.unloadDate=today();T.unloadFrom=t;if(!T.dest)gpsTo('dest',true)}
+  else{if(!T.unloadDate)T.unloadDate=today();T.unloadTo=t;T.hoursManual=false;calcHours()}
+  changed();toast(CR[st][1].slice(2)+' '+t)};
+function crUndo(){const st=crStage();if(st===0)return;const f=CR[st-1][0];T[f]='';
+  if(f==='loadFrom')T.loadDate='';if(f==='unloadFrom')T.unloadDate='';if(f.startsWith('unload')&&!T.hoursManual)T.hours='';changed()}
+$('#cr-gear').onclick=()=>{
+  const inp=(f,type)=>`<input type="${type}" data-s="${f}" value="${esc(T[f]||'')}">`;
+  openSheet(`<h2>עבודות מנוף</h2>
+   <label>העמסה: תאריך / משעה / עד שעה</label><div class="grid3">${inp('loadDate','date')}${inp('loadFrom','time')}${inp('loadTo','time')}</div>
+   <label>פריקה: תאריך / משעה / עד שעה</label><div class="grid3">${inp('unloadDate','date')}${inp('unloadFrom','time')}${inp('unloadTo','time')}</div>
+   <label>סה"כ שעות עבודה מנוף</label>${inp('hours','text')}
+   <div class="grid2" style="margin-top:12px"><button id="cg-undo">↶ ביטול שלב אחרון</button><button class="bad" id="cg-reset">איפוס הכל</button></div>
+   <button class="pri" id="cg-ok" style="width:100%;margin-top:8px">סגירה</button>`);
+  $$('#sheet [data-s]').forEach(el=>el.oninput=()=>{const f=el.dataset.s;T[f]=el.value;if(f==='hours')T.hoursManual=!!el.value;
+    if(f==='unloadFrom'||f==='unloadTo'){calcHours();const h=$('#sheet [data-s="hours"]');if(h)h.value=T.hours||''}changed()});
+  $('#cg-undo').onclick=()=>{crUndo();$('#cr-gear').onclick()};
+  $('#cg-reset').onclick=()=>{if(!confirm('לאפס את כל זמני העמסה והפריקה?'))return;for(const f of['loadDate','loadFrom','loadTo','unloadDate','unloadFrom','unloadTo','hours'])T[f]='';T.hoursManual=false;changed();closeSheet()};
+  $('#cg-ok').onclick=closeSheet;
+};
+$('#e-drv').onclick=()=>{
+  const inp=(f,l,type='text',extra='')=>`<label>${l}</label><input type="${type}" data-s="${f}" value="${esc(T[f]??'')}" ${extra}>`;
+  openSheet(`<h2>פרטי נהג ורכב</h2><div class="grid2"><div>${inp('date','תאריך','date')}</div><div>${inp('no',"מס' תעודה",'number','inputmode="numeric"')}</div></div>
+   ${inp('driver','שם הנהג')}<div class="grid2"><div>${inp('truck',"מס' הרכב",'text','inputmode="numeric"')}</div><div>${inp('vtype','סוג הרכב')}</div></div>
+   <div class="chk"><input type="checkbox" id="dv-keep" checked><span>לשמור כברירת מחדל לתעודות הבאות</span></div>
+   <button class="pri" id="dv-ok" style="width:100%;margin-top:8px">סגירה</button>`);
+  $$('#sheet [data-s]').forEach(el=>el.oninput=()=>{const f=el.dataset.s;T[f]=f==='no'?(+el.value||''):el.value;changed()});
+  $('#dv-ok').onclick=async()=>{if($('#dv-keep').checked){S.driver=T.driver||'';S.truck=T.truck||'';S.vtype=T.vtype||'';await saveS()}closeSheet()};
+};
+function visRows(){let n=0;T.rows.forEach((r,i)=>{if(r.cargo||r.qty||r.weight||r.ship)n=i+1});return Math.max(1,n,T._shown||0)}
+function rowsHtml(){const n=visRows();return T.rows.slice(0,n).map((r,i)=>`<div class="crow"><input data-r="${i}" data-k="cargo" list="dl-cargo" autocomplete="off" value="${esc(r.cargo||'')}"><input data-r="${i}" data-k="qty" inputmode="numeric" value="${esc(r.qty||'')}"><input data-r="${i}" data-k="weight" value="${esc(r.weight||'')}"><input data-r="${i}" data-k="ship" value="${esc(r.ship||'')}">${n>1?`<button class="x" data-x="${i}">✕</button>`:'<span></span>'}</div>`).join('')}
+function drawRows(){$('#e-rows').innerHTML=rowsHtml();bindRows();$('#row-add').style.display=visRows()<4?'':'none'}
+function bindRows(){
+  $$('#e-rows input').forEach(el=>el.oninput=()=>{T.rows[+el.dataset.r][el.dataset.k]=el.value;changed()});
+  $$('#e-rows [data-x]').forEach(b=>b.onclick=()=>{const i=+b.dataset.x;T.rows.splice(i,1);T.rows.push({});T._shown=Math.max(1,visRows()-1);drawRows();changed()});
+}
+$('#row-add').onclick=()=>{T._shown=Math.min(4,visRows()+1);drawRows();const l=$$('#e-rows [data-k="cargo"]');l[l.length-1].focus()};
+function renderGps(){$('#g-origin').textContent=T.origin||'לחצו';$('#g-dest').textContent=T.dest||'לחצו'}
+function renderNotes(){const n=(T.notes||'').trim();$('#n-tog').textContent=n?'📝 '+n:'📝 הערה';$('#n-tog').classList.toggle('has',!!n)}
+$('#n-tog').onclick=()=>{const b=$('#n-box');const o=b.style.display==='none';b.style.display=o?'':'none';if(o)b.querySelector('textarea').focus()};
 function fillEditor(){
   $('#e-title').textContent=`תעודה ${T.no}`;
   $$('#v-edit [data-f]').forEach(el=>{el.value=T[el.dataset.f]??''});
-  $('#e-rows').innerHTML=rowsHtml();
-  $$('#e-rows input').forEach(el=>el.oninput=()=>{T.rows[+el.dataset.r][el.dataset.k]=el.value;changed()});
+  $('#n-box').style.display='none';
+  drawRows();renderGps();renderCrane();renderNotes();goPage(0,false);
   loadSigPad();redrawPv();
 }
 function openEditor(){show('edit');fillEditor()}
-function changed(){redrawPv();clearTimeout(saveTimer);saveTimer=setTimeout(()=>DB.put('teudot',T.id,T),400)}
-$$('#v-edit [data-f]').forEach(el=>el.addEventListener('input',()=>{const f=el.dataset.f;T[f]=f==='no'?(+el.value||''):el.value;
-  if(f==='hours')T.hoursManual=!!el.value;
-  if(['unloadFrom','unloadTo'].includes(f))calcHours();changed()}));
-function calcHours(){if(T.hoursManual&&T.hours)return;if(T.unloadFrom&&T.unloadTo){const[a,b]=[T.unloadFrom,T.unloadTo].map(s=>{const[h,m]=s.split(':').map(Number);return h*60+m});let d=b-a;if(d<0)d+=1440;T.hours=durTxt(d);T.hoursManual=false;$('#e-hours').value=T.hours}}
+function changed(){redrawPv();renderGps();renderCrane();renderNotes();clearTimeout(saveTimer);saveTimer=setTimeout(()=>DB.put('teudot',T.id,T),400)}
+$$('#v-edit [data-f]').forEach(el=>el.addEventListener('input',()=>{T[el.dataset.f]=el.value;changed()}));
+function calcHours(){if(T.hoursManual&&T.hours)return;if(T.unloadFrom&&T.unloadTo){const[a,b]=[T.unloadFrom,T.unloadTo].map(s=>{const[h,m]=s.split(':').map(Number);return h*60+m});let d=b-a;if(d<0)d+=1440;T.hours=durTxt(d);T.hoursManual=false}}
 function setF(f,v){T[f]=v;const el=$(`#v-edit [data-f="${f}"]`);if(el)el.value=v}
+/* pages: swipe or tabs */
+const pages=$('#pages');
+function goPage(i,smooth=true){const pg=$('#pg'+i);pages.scrollTo({left:pg.offsetLeft-pages.offsetLeft,behavior:smooth?'smooth':'auto'});$$('.tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.pg===i))}
+$$('.tabs button').forEach(b=>b.onclick=()=>goPage(+b.dataset.pg));
+pages.addEventListener('scroll',()=>{clearTimeout(pages._t);pages._t=setTimeout(()=>{const w=pages.clientWidth;const i=Math.round(Math.abs(pages.scrollLeft)/w);$$('.tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.pg===i))},80)});
 
-$('#e-auto').onclick=()=>{setF('date',today());setF('driver',S.driver||T.driver);setF('truck',S.truck||T.truck);if(S.vtype&&!T.vtype)setF('vtype',S.vtype);changed();toast('מולא: תאריך, נהג, מס\' רכב')};
+$('#e-auto').onclick=()=>{
+  setF('date',today());if(S.driver)T.driver=S.driver;if(S.truck)T.truck=S.truck;if(S.vtype)T.vtype=S.vtype;
+  const prev=Object.values(TEUDOT).filter(t=>t.id!==T.id).sort((a,b)=>b.created-a.created)[0];
+  if(prev){if(!T.client&&prev.client)setF('client',prev.client);
+    if(!T.rows.some(r=>r.cargo)){T.rows=(prev.rows||[]).map(r=>({cargo:r.cargo||''}));while(T.rows.length<4)T.rows.push({});T._shown=Math.max(1,T.rows.filter(r=>r.cargo).length);drawRows()}}
+  changed();toast(prev?'מולא מהתעודה הקודמת':'מולא: תאריך, נהג, מס\' רכב')};
 async function gpsTo(f,silent){
-  const btn=$(`[data-gps="${f}"]`);btn.textContent='⏳';
-  const[city,err]=await getCity();btn.textContent='📍';
-  if(city){setF(f,city);changed();toast((f==='origin'?'מוצא: ':'יעד: ')+city)}else if(!silent||err!=='nobridge')toast(CITY_ERR[err]||'לא נמצא מיקום');
+  const el=$('#g-'+f);el.textContent='⏳ מאתר…';
+  const[city,err]=await getCity();
+  if(city){T[f]=city;changed();toast((f==='origin'?'מוצא: ':'יעד: ')+city)}else{renderGps();if(!silent||err!=='nobridge')toast(CITY_ERR[err]||'לא נמצא מיקום')}
 }
 $$('[data-gps]').forEach(b=>b.onclick=()=>gpsTo(b.dataset.gps));
-$('#e-ls').onclick=()=>{setF('loadDate',today());setF('loadFrom',nowHM());changed();if(!T.origin)gpsTo('origin',true)};
-$('#e-le').onclick=()=>{if(!T.loadDate)setF('loadDate',today());setF('loadTo',nowHM());changed()};
-$('#e-us').onclick=()=>{setF('unloadDate',today());setF('unloadFrom',nowHM());calcHours();changed();if(!T.dest)gpsTo('dest',true)};
-$('#e-ue').onclick=()=>{if(!T.unloadDate)setF('unloadDate',today());setF('unloadTo',nowHM());T.hoursManual=false;calcHours();changed()};
+$$('[data-pen]').forEach(b=>b.onclick=()=>{const f=b.dataset.pen;
+  openSheet(`<h2>${f==='origin'?'מוצא':'יעד'}</h2><input id="pen-in" value="${esc(T[f]||'')}"><div class="grid2" style="margin-top:10px"><button class="pri" id="pen-ok">שמירה</button><button id="pen-x">ביטול</button></div>`);
+  const i=$('#pen-in');i.focus();$('#pen-ok').onclick=()=>{T[f]=i.value.trim();changed();closeSheet()};$('#pen-x').onclick=closeSheet});
 $('#e-mic').onclick=async()=>{const t=await voice();if(t){setF('notes',((T.notes||'')+' '+t).trim());changed()}};
 
 /* signature pad */
@@ -567,7 +651,7 @@ function rememberReceiver(){
   const name=T.receiver.trim();S.receivers=(S.receivers||[]).filter(r=>r.name!==name);S.receivers.unshift({name,sig:T.sig});
 }
 async function finishTeuda(){
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer);delete T._shown;
   rememberReceiver();
   if(T.driver)S.driver=T.driver;if(T.truck)S.truck=T.truck;if(T.vtype)S.vtype=T.vtype;
   const c=(T.client||'').trim();if(c){S.clients=[c,...(S.clients||[]).filter(x=>x!==c)].slice(0,100);S.lastClient=c}
@@ -580,9 +664,15 @@ $('#e-del').onclick=async()=>{if(!confirm(`למחוק את תעודה ${T.no}?`)
   if(+T.no===S.nextNo-1){S.nextNo--;await saveS()}
   delete TEUDOT[T.id];await DB.del('teudot',T.id);T=null;show('teudot')};
 $('#e-send').onclick=async()=>{await finishTeuda();const cur=T;
-  askFormat(async pdf=>{const url=await formDataUrl(cur,pdf?'png':'jpg');const name=`תעודה-${cur.no}`;
-    shareImages([{url,name:name+(pdf?'.png':'.jpg')}],pdf,`תעודה ${cur.no}${cur.client?' · '+cur.client:''}`,name+'.pdf');
-    cur.sentAt=Date.now();await DB.put('teudot',cur.id,cur)})};
+  const url=await formDataUrl(cur,'png');
+  openSheet(`<h2>תעודה ${cur.no} · בדיקה לפני שליחה</h2><img class="full" src="${url}" style="border:1px solid var(--line)">
+   <div class="grid2" style="margin-top:10px"><button class="pri" id="sf-pdf">📤 PDF</button><button class="pri" id="sf-img">📤 תמונה</button></div>
+   <button style="width:100%;margin-top:8px" id="sf-x">חזרה לעריכה</button>`);
+  $('#sheet .box').classList.add('tall');
+  const go=async pdf=>{const u=pdf?url:await formDataUrl(cur,'jpg');const name=`תעודה-${cur.no}`;closeSheet();
+    shareImages([{url:u,name:name+(pdf?'.png':'.jpg')}],pdf,`תעודה ${cur.no}${cur.client?' · '+cur.client:''}`,name+'.pdf');
+    cur.sentAt=Date.now();await DB.put('teudot',cur.id,cur)};
+  $('#sf-pdf').onclick=()=>go(true);$('#sf-img').onclick=()=>go(false);$('#sf-x').onclick=closeSheet};
 
 /* ---------------- documents ---------------- */
 let docFilter='',pendingKind='doc';
