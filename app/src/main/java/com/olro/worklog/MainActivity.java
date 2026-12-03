@@ -430,6 +430,10 @@ public class MainActivity extends Activity {
     }
 
     private void send(ArrayList<Uri> uris, String mime, String title) {
+        send(uris, mime, title, null);
+    }
+
+    private void send(ArrayList<Uri> uris, String mime, String title, String pkg) {
         Intent i;
         if (uris.size() == 1) {
             i = new Intent(Intent.ACTION_SEND);
@@ -447,6 +451,21 @@ public class MainActivity extends Activity {
         ClipData cd = ClipData.newRawUri("", uris.get(0));
         for (int k = 1; k < uris.size(); k++) cd.addItem(new ClipData.Item(uris.get(k)));
         i.setClipData(cd);
+        if (pkg != null && !pkg.isEmpty()) {
+            String[] pk = pkg.split(",");
+            for (String one : pk) {
+                if (getPackageManager().getLaunchIntentForPackage(one.trim()) != null) {
+                    i.setPackage(one.trim());
+                    try {
+                        startActivity(i);
+                        return;
+                    } catch (Exception ignored) {
+                        i.setPackage(null);
+                    }
+                }
+            }
+            MainActivity.this.toast("WhatsApp לא נמצא — בחרו אפליקציה אחרת");
+        }
         Intent ch = Intent.createChooser(i, "שליחה");
         ch.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivity(ch);
@@ -538,6 +557,16 @@ public class MainActivity extends Activity {
         /** files: JSON array of {name, mime, b64}. */
         @JavascriptInterface
         public boolean shareFiles(String files, final String title) {
+            return shareFilesTo(files, title, "");
+        }
+
+        @JavascriptInterface
+        public boolean sharePdf(String name, String pages, final String title) {
+            return sharePdfTo(name, pages, title, "");
+        }
+
+        @JavascriptInterface
+        public boolean shareFilesTo(String files, final String title, final String pkg) {
             try {
                 JSONArray a = new JSONArray(files);
                 File dir = shareDir();
@@ -555,7 +584,7 @@ public class MainActivity extends Activity {
                 }
                 if (uris.isEmpty()) return false;
                 final String mm = mime;
-                runOnUiThread(() -> send(uris, mm, title));
+                runOnUiThread(() -> send(uris, mm, title, pkg));
                 return true;
             } catch (Exception e) {
                 MainActivity.this.toast("השליחה נכשלה");
@@ -565,7 +594,7 @@ public class MainActivity extends Activity {
 
         /** pages: JSON array of base64 images; each becomes one A4 page. */
         @JavascriptInterface
-        public boolean sharePdf(String name, String pages, final String title) {
+        public boolean sharePdfTo(String name, String pages, final String title, final String pkg) {
             try {
                 JSONArray a = new JSONArray(pages);
                 PdfDocument doc = new PdfDocument();
@@ -592,7 +621,7 @@ public class MainActivity extends Activity {
                 doc.close();
                 final ArrayList<Uri> uris = new ArrayList<>();
                 uris.add(FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", f));
-                runOnUiThread(() -> send(uris, "application/pdf", title));
+                runOnUiThread(() -> send(uris, "application/pdf", title, pkg));
                 return true;
             } catch (Exception e) {
                 MainActivity.this.toast("יצירת PDF נכשלה");

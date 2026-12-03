@@ -181,6 +181,10 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 .tplpick span{display:flex;flex-direction:column}.tplpick small{font-size:12px;color:var(--muted);font-weight:400}
 #pv-fab{position:fixed;left:12px;bottom:130px;width:48px;height:48px;border-radius:50%;background:linear-gradient(160deg,#36e0cf,#13a596);color:#062a2c;font-size:22px;z-index:6;box-shadow:0 6px 16px rgba(0,0,0,.4);display:none;padding:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{background:#143a4f !important;color:#d9f6f3 !important}
+.sug{display:none;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.sugw{display:flex;gap:4px;align-items:stretch;min-width:0}.sugw input{flex:1;min-width:0}
+.sugbtn{flex:0 0 auto;padding:0 10px;border-radius:9px;background:var(--chip);color:var(--teal);font-size:16px}
+.wa{width:100%;padding:16px;font-size:19px;font-weight:700;background:linear-gradient(160deg,#3ddc84,#1faa59) !important;color:#fff !important;border-radius:14px}
 </style>
 </head>
 <body>
@@ -238,7 +242,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
     <div class="page" id="pg0">
       <div class="card">
         <label>שם הלקוח</label>
-        <input data-f="client" list="dl-clients" autocomplete="off" class="bigin">
+        <input data-f="client" data-list="dl-clients" autocomplete="off" class="bigin">
         <div class="gps2">
           <div class="gpsb"><button data-gps="origin"><small>📍 מוצא</small><b id="g-origin">—</b></button><button class="pen" data-pen="origin">✎</button></div>
           <div class="gpsb"><button data-gps="dest"><small>📍 יעד</small><b id="g-dest">—</b></button><button class="pen" data-pen="dest">✎</button></div>
@@ -266,6 +270,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
         <label>שם המקבל</label><input data-f="receiver" autocomplete="off" class="bigin">
         <div class="row" style="margin:8px 0 3px"><label style="margin:0">חתימה</label><button class="ghost sm" id="sig-clear" style="flex:0 0 auto">ניקוי</button></div>
         <div class="sigwrap"><canvas id="sig" width="900" height="360"></canvas></div>
+        <button class="pri" id="e-finish" style="width:100%;margin-top:12px;font-size:18px;font-weight:700;padding:14px">✔ סיים</button>
       </div>
     </div>
   </div>
@@ -281,7 +286,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 <section class="view" id="v-docs">
   <h1>מסמכים</h1>
   <div class="card">
-    <label>לקוח</label><input id="d-client" list="dl-clients" autocomplete="off">
+    <label>לקוח</label><input id="d-client" data-list="dl-clients" autocomplete="off">
     <div class="chk"><input type="checkbox" id="d-scan" checked><span>מצב סריקה (חד ובהיר)</span></div>
     <div class="grid2">
       <button class="pri" id="d-cam">📷 צילום מסמך</button>
@@ -519,10 +524,10 @@ function voice(){return new Promise(res=>{
   const r=new R();r.lang='he-IL';r.onresult=e=>res(e.results[0][0].transcript);r.onerror=()=>res('');r.start()})}
 function b64(dataUrl){return dataUrl.slice(dataUrl.indexOf(',')+1)}
 function mimeOf(dataUrl){return dataUrl.slice(5,dataUrl.indexOf(';'))}
-function shareImages(list,asPdf,title,pdfName){
-  if(B){
-    if(asPdf)B.sharePdf(pdfName||((title||'doc')+'.pdf'),JSON.stringify(list.map(x=>b64(x.url))),title||'');
-    else B.shareFiles(JSON.stringify(list.map(x=>({name:x.name,mime:mimeOf(x.url),b64:b64(x.url)}))),title||'');
+function shareImages(list,asPdf,title,pdfName,pkg){
+  if(B){pkg=pkg||'';const hasTo=!!B.sharePdfTo;
+    if(asPdf){const a=[pdfName||((title||'doc')+'.pdf'),JSON.stringify(list.map(x=>b64(x.url))),title||''];hasTo?B.sharePdfTo(...a,pkg):B.sharePdf(...a)}
+    else{const a=[JSON.stringify(list.map(x=>({name:x.name,mime:mimeOf(x.url),b64:b64(x.url)}))),title||''];hasTo?B.shareFilesTo(...a,pkg):B.shareFiles(...a)}
     return}
   list.forEach(x=>{const a=document.createElement('a');a.href=x.url;a.download=x.name;document.body.appendChild(a);a.click();a.remove()});
 }
@@ -688,9 +693,9 @@ function rowSpec(){const t=tplOf(T);if(!t)return{max:4,cols:null};
   const std=r1.every(c=>ROWN[c]);return{max,cols:std?null:r1}}
 function visRows(){const sp=rowSpec();while(T.rows.length<sp.max)T.rows.push({});let n=0;T.rows.forEach((r,i)=>{if(Object.values(r).some(v=>v&&v!==true))n=i+1});return Math.min(sp.max,Math.max(1,n,T._shown||0))}
 function rowsHtml(){const sp=rowSpec(),n=visRows();
-  if(sp.cols)return T.rows.slice(0,n).map((r,i)=>`<div class="cbox"><div class="row" style="justify-content:space-between"><b style="flex:0">${i+1}</b>${n>1?`<button class="x" data-x="${i}" style="flex:0">✕</button>`:''}</div><div class="grid2">${sp.cols.map((c,ci)=>`<div><label style="margin:2px 0 1px">${esc(c.startsWith('x:')?c.slice(2):ROWN[c]||c)}</label><input data-r="${i}" data-k="${esc(c)}" list="dlr${ci}" autocomplete="off" value="${esc(r[c]||'')}"></div>`).join('')}</div></div>`).join('')+sp.cols.map((c,ci)=>`<datalist id="dlr${ci}">${(((S.hist||{})['r:'+c])||[]).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('');
+  if(sp.cols)return T.rows.slice(0,n).map((r,i)=>`<div class="cbox"><div class="row" style="justify-content:space-between"><b style="flex:0">${i+1}</b>${n>1?`<button class="x" data-x="${i}" style="flex:0">✕</button>`:''}</div><div class="grid2">${sp.cols.map((c,ci)=>`<div><label style="margin:2px 0 1px">${esc(c.startsWith('x:')?c.slice(2):ROWN[c]||c)}</label><input data-r="${i}" data-k="${esc(c)}" data-list="dlr${ci}" autocomplete="off" value="${esc(r[c]||'')}"></div>`).join('')}</div></div>`).join('')+sp.cols.map((c,ci)=>`<datalist id="dlr${ci}">${(((S.hist||{})['r:'+c])||[]).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('');
   return T.rows.slice(0,n).map((r,i)=>`<div class="cbox">
-  <div class="cl1"><input data-r="${i}" data-k="cargo" list="dl-cargo" autocomplete="off" placeholder="סוג המטען" value="${esc(r.cargo||'')}"><input data-r="${i}" data-k="qty" inputmode="numeric" placeholder="כמות" value="${esc(r.qty||'')}">${n>1?`<button class="x" data-x="${i}">✕</button>`:'<span></span>'}</div>
+  <div class="cl1"><input data-r="${i}" data-k="cargo" data-list="dl-cargo" autocomplete="off" placeholder="סוג המטען" value="${esc(r.cargo||'')}"><input data-r="${i}" data-k="qty" inputmode="numeric" placeholder="כמות" value="${esc(r.qty||'')}">${n>1?`<button class="x" data-x="${i}">✕</button>`:'<span></span>'}</div>
   <div class="cl2"><input data-r="${i}" data-k="weight" placeholder="משקל" value="${esc(r.weight||'')}"><input data-r="${i}" data-k="ship" placeholder="מס' ת. משלוח" value="${esc(r.ship||'')}"><button class="sm ocr" data-ocr="${i}">📷</button></div></div>`).join('')}
 function drawRows(){const sp=rowSpec();$('#e-rows').innerHTML=rowsHtml();bindRows();$('#row-add').style.display=visRows()<sp.max?'':'none';$('#rows-title').textContent=sp.cols?'שורות':'מטען';$('#rows-card').style.display=sp.max?'':'none'}
 function fmtW(kg){if(!(kg>0))return'';if(kg>=1000){const t=Math.round(kg/10)/100;return `${String(t)} טון`}return `${Math.round(kg)} ק"ג`}
@@ -710,7 +715,7 @@ function renderExtra(){const t=tplOf(T);let keys=t?[...new Set(t.fields.map(f=>f
   keys.sort((a,b)=>{const ia=XORDER.indexOf(a.slice(2)),ib=XORDER.indexOf(b.slice(2));return(rare.has(a)-rare.has(b))||((ia<0?99:ia)-(ib<0?99:ib))});
   $('#x-card').style.display=keys.length?'':'none';T.extra=T.extra||{};
   const one=(k,i)=>{const nm=k.slice(2),fx=(t.fields.find(f=>f.key===k&&f.fixed)||{}).fixed||'';const auto=valOf({...T,extra:{}},k);const h=((S.hist||{})['x:'+nm]||[]);
-    return `<label>${esc(nm)}${fx?' (קבוע)':''}</label><input data-x="${esc(nm)}" list="dlx${i}" autocomplete="off" placeholder="${esc(fx||auto||(h.length?'לחצו לבחירה מהרשימה':''))}" value="${esc(T.extra[nm]||'')}"><datalist id="dlx${i}">${h.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`};
+    return `<label>${esc(nm)}${fx?' (קבוע)':''}</label><input data-x="${esc(nm)}" data-list="dlx${i}" autocomplete="off" placeholder="${esc(fx||auto||(h.length?'לחצו לבחירה מהרשימה':''))}" value="${esc(T.extra[nm]||'')}"><datalist id="dlx${i}">${h.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`};
   const main=keys.filter(k=>!rare.has(k)),more=keys.filter(k=>rare.has(k));
   $('#x-fields').innerHTML=main.map(one).join('')+(more.length?`<details style="margin-top:8px"><summary class="muted">עוד שדות (${more.length})</summary>${more.map((k,i)=>one(k,i+main.length)).join('')}</details>`:'');
   $$('#x-fields input').forEach(el=>el.oninput=()=>{T.extra[el.dataset.x]=el.value;changed()})}
@@ -917,10 +922,10 @@ function fieldEditor(key){
   const opts=m&&m[2]==='cargo'?S.cargo||[]:key==='client'?S.clients||[]:histK?((S.hist||{})[histK]||[]):[];
   const ph=key.startsWith('x:')?valOf({...T,extra:{}},key):'';
   openSheet(`<h2>${esc(fieldName(key))}</h2>
-   <div class="inbtn"><input id="fe-in" ${isDate?'type="date"':isTime?'type="time"':''} list="fe-dl" autocomplete="off" value="${esc(getVal(key))}" placeholder="${esc(ph)}">
+   <div class="inbtn"><input id="fe-in" ${isDate?'type="date"':isTime?'type="time"':''} autocomplete="off" value="${esc(getVal(key))}" placeholder="${esc(ph)}">
    ${isTime?'<button class="sm" id="fe-now">עכשיו</button>':''}${gps?'<button class="sm" id="fe-gps">📍</button>':''}${isDate?'<button class="sm" id="fe-today">היום</button>':''}</div>
    <datalist id="fe-dl">${opts.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
-   ${opts.length?`<div class="chips">${opts.slice(0,8).map(v=>`<button class="sm chip" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:''}
+   ${opts.length?`<button class="sm" id="fe-list" style="margin-top:8px">▾ מהרשימה (${opts.length})</button><div class="chips" id="fe-chips" style="display:none">${opts.slice(0,20).map(v=>`<button class="sm chip" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:''}
    <div class="grid3" style="margin-top:10px"><button id="fe-prev">→ הקודם</button><button class="pri" id="fe-ok">✔</button><button id="fe-next">הבא ←</button></div>`);
   const inp=$('#fe-in');setTimeout(()=>{inp.focus();if(inp.select&&!isDate&&!isTime)inp.select()},60);
   const commit=()=>{if(inp.value!==getVal(key))setVal(key,inp.value)};
@@ -928,10 +933,41 @@ function fieldEditor(key){
   $('#fe-ok').onclick=()=>{commit();closeSheet()};$('#fe-next').onclick=()=>go(1);$('#fe-prev').onclick=()=>go(-1);
   inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go(1)}};
   $$('#sheet .chip').forEach(b=>b.onclick=()=>{inp.value=b.dataset.v;go(1)});
+  if($('#fe-list'))$('#fe-list').onclick=()=>{const c=$('#fe-chips');c.style.display=c.style.display==='none'?'flex':'none'};
   if($('#fe-now'))$('#fe-now').onclick=()=>{inp.value=nowHM();go(1)};
   if($('#fe-today'))$('#fe-today').onclick=()=>{inp.value=today();go(1)};
   if($('#fe-gps'))$('#fe-gps').onclick=async()=>{const b=$('#fe-gps');b.textContent='⏳';const[city,err]=await getCity();b.textContent='📍';if(city){inp.value=city}else toast(CITY_ERR[err]||'לא נמצא מיקום')};
 }
+/* own suggestion chips instead of the Android datalist popup */
+function sugOpts(el){const dl=document.getElementById(el.dataset.list);return dl?[...dl.options].map(o=>o.value).filter(Boolean):[]}
+function sugBox(w){const b=w.previousElementSibling;return b&&b.classList&&b.classList.contains('sug')?b:null}
+function showSug(el,w,typing){w=w||el;let box=sugBox(w);if(!box){box=document.createElement('div');box.className='sug';w.insertAdjacentElement('beforebegin',box)}
+  const q=el.value.trim().toLowerCase();let opts=sugOpts(el).filter(v=>!q||(v.toLowerCase().includes(q)&&v.toLowerCase()!==q));if(!opts.length&&!typing)opts=sugOpts(el);opts=opts.slice(0,12);
+  box.dataset.mode=typing?'t':'a';box.innerHTML=opts.map(v=>`<button type="button" class="sm chip" data-v="${esc(v)}">${esc(v)}</button>`).join('');box.style.display=opts.length?'flex':'none';
+  box.querySelectorAll('.chip').forEach(b=>b.onpointerdown=e=>{e.preventDefault();el.value=b.dataset.v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));box.style.display='none'})}
+function decorateLists(root){(root||document).querySelectorAll('input[data-list]:not([data-sugd])').forEach(el=>{el.dataset.sugd='1';
+    const w=document.createElement('div');w.className='sugw';el.parentNode.insertBefore(w,el);w.appendChild(el);
+    const btn=document.createElement('button');btn.type='button';btn.className='sugbtn';btn.textContent='▾';w.appendChild(btn);
+    btn.onclick=e=>{e.preventDefault();const box=sugBox(w);if(box&&box.style.display!=='none'){box.style.display='none';return}showSug(el,w)}})}
+new MutationObserver(()=>decorateLists()).observe(document.body,{childList:true,subtree:true});decorateLists();
+document.addEventListener('input',e=>{const el=e.target;if(el.tagName==='INPUT'&&el.dataset.list&&el.parentNode&&el.parentNode.classList.contains('sugw')){const w=el.parentNode;if(el.value.trim())showSug(el,w,true);else{const b=sugBox(w);if(b)b.style.display='none'}}});
+document.addEventListener('focusout',e=>{const el=e.target;if(el.tagName==='INPUT'&&el.dataset.list&&el.parentNode&&el.parentNode.classList.contains('sugw'))setTimeout(()=>{const b=sugBox(el.parentNode);if(b&&b.dataset.mode==='t'&&document.activeElement!==el)b.style.display='none'},200)});
+async function finishFlow(){await finishTeuda();const cur=T;
+  openSheet(`<h2>תעודה ${cur.no}</h2><div class="grid2"><button class="pri" id="fin-share" style="padding:16px;font-size:18px">📤 שתף</button><button id="fin-save" style="padding:16px;font-size:18px">💾 שמור</button></div><button style="width:100%;margin-top:8px" id="fin-x">חזרה לעריכה</button>`);
+  $('#fin-x').onclick=closeSheet;
+  $('#fin-save').onclick=()=>{closeSheet();toast('התעודה נשמרה');show('teudot')};
+  $('#fin-share').onclick=()=>{let pdf=true;
+    openSheet(`<h2>שליחת תעודה ${cur.no}</h2>
+     <button class="wa" id="sh-wa">🟢 WhatsApp</button>
+     <button id="sh-any" style="width:100%;margin-top:8px;padding:14px">📨 דרכים אחרות (מייל, הודעה…)</button>
+     <div class="tabs" id="sh-fmt" style="margin-top:10px"><button class="on" data-f="pdf">PDF</button><button data-f="img">תמונה</button></div>
+     <button style="width:100%;margin-top:6px" id="sh-x">ביטול</button>`);
+    $$('#sh-fmt button').forEach(b=>b.onclick=()=>{pdf=b.dataset.f==='pdf';$$('#sh-fmt button').forEach(x=>x.classList.toggle('on',x===b))});
+    const go=async pkg=>{const url=await formDataUrl(cur,pdf?'png':'jpg');const name=`תעודה-${cur.no}`;closeSheet();
+      shareImages([{url,name:name+(pdf?'.png':'.jpg')}],pdf,`תעודה ${cur.no}${cur.client?' · '+cur.client:''}`,name+'.pdf',pkg);cur.sentAt=Date.now();await DB.put('teudot',cur.id,cur)};
+    $('#sh-wa').onclick=()=>go('com.whatsapp,com.whatsapp.w4b');$('#sh-any').onclick=()=>go('');$('#sh-x').onclick=closeSheet}}
+$('#e-finish').onclick=finishFlow;
+$('#e-send').onclick=async()=>{await finishFlow();$('#fin-share').click()};
 /* ---------------- documents ---------------- */
 let docFilter='',pendingKind='doc';
 function todayClient(){const k=today();const t=Object.values(TEUDOT).filter(t=>(t.date||dkey(new Date(t.created)))===k&&t.client).sort((a,b)=>b.created-a.created)[0];return t?t.client:(S.lastClient||'')}
@@ -985,7 +1021,7 @@ async function sendDocs(list){
 }
 async function viewDoc(id){
   const d=DOCS[id],url=await DB.get('imgs',id);
-  openSheet(`<img class="full" src="${url}"><label>לקוח</label><input id="vd-client" list="dl-clients" value="${esc(d.client||'')}">
+  openSheet(`<img class="full" src="${url}"><label>לקוח</label><input id="vd-client" data-list="dl-clients" value="${esc(d.client||'')}">
    <div class="grid3" style="margin-top:10px"><button class="pri" id="vd-send">📤 שליחה</button><button id="vd-save">שמירה</button><button class="bad" id="vd-del">מחיקה</button></div>`);
   $('#vd-send').onclick=()=>{closeSheet();sendDocs([d])};
   $('#vd-save').onclick=async()=>{d.client=$('#vd-client').value.trim();await DB.put('docs',id,d);closeSheet();renderDocs()};
