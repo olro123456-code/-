@@ -180,6 +180,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 .tplpick img{width:64px;height:76px;object-fit:cover;object-position:top;border-radius:6px;background:#fff;flex:0 0 auto}
 .tplpick span{display:flex;flex-direction:column}.tplpick small{font-size:12px;color:var(--muted);font-weight:400}
 #pv-fab{position:fixed;left:12px;bottom:130px;width:48px;height:48px;border-radius:50%;background:linear-gradient(160deg,#36e0cf,#13a596);color:#062a2c;font-size:22px;z-index:6;box-shadow:0 6px 16px rgba(0,0,0,.4);display:none;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{background:#143a4f !important;color:#d9f6f3 !important}
 </style>
 </head>
 <body>
@@ -227,8 +228,13 @@ nav button[data-v="teudot"].on{color:var(--teal)}
     <button class="sm" id="e-drv" style="flex:0 0 auto" title="פרטי נהג ורכב">⚙</button>
   </div>
 
-  <div class="tabs"><button class="on" data-pg="0">פרטים</button><button data-pg="1">חתימה</button><button data-pg="2">תעודה</button></div>
+  <div class="tabs"><button class="on" data-pg="2">תעודה</button><button data-pg="0">פרטים</button><button data-pg="1">חתימה</button></div>
   <div class="pages" id="pages">
+    <div class="page" id="pg2">
+      <div class="muted" style="text-align:center;margin-bottom:4px">👆 לחצו על מקום בטופס כדי למלא אותו</div>
+      <div class="tabs" id="fontsw" style="margin-bottom:6px"><button data-hand="1">✍ כתב יד</button><button data-hand="0">🖨 דפוס</button></div>
+      <canvas id="pv" width="1290" height="1460"></canvas>
+    </div>
     <div class="page" id="pg0">
       <div class="card">
         <label>שם הלקוח</label>
@@ -261,10 +267,6 @@ nav button[data-v="teudot"].on{color:var(--teal)}
         <div class="row" style="margin:8px 0 3px"><label style="margin:0">חתימה</label><button class="ghost sm" id="sig-clear" style="flex:0 0 auto">ניקוי</button></div>
         <div class="sigwrap"><canvas id="sig" width="900" height="360"></canvas></div>
       </div>
-    </div>
-    <div class="page" id="pg2">
-      <div class="tabs" id="fontsw" style="margin-bottom:6px"><button data-hand="1">✍ כתב יד</button><button data-hand="0">🖨 דפוס</button></div>
-      <canvas id="pv" width="1290" height="1460"></canvas>
     </div>
   </div>
 
@@ -436,7 +438,7 @@ function statsHtml(s){return `<div class="stat"><span>ימי עבודה</span><b
 
 /* ---------------- views ---------------- */
 let VIEW='home';
-function show(v){VIEW=v;{const fb=document.getElementById('pv-fab');if(fb)fb.style.display=v==='edit'?'block':'none'}$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='teudot')));
+function show(v){VIEW=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='teudot')));
   window.scrollTo(0,0);({home:renderHome,cal:renderCal,teudot:renderTeudot,docs:renderDocs,set:renderSet}[v]||(()=>{}))()}
 $$('nav button').forEach(b=>b.onclick=async()=>{if(VIEW==='edit')await leaveEditor();show(b.dataset.v)});
 
@@ -499,7 +501,7 @@ function daySheet(k){
 
 /* ---------------- sheet ---------------- */
 function openSheet(h){$('#sheet-box').innerHTML=h;$('#sheet').classList.add('on')}
-function closeSheet(){askingW='';$('#sheet').classList.remove('on');$('#sheet .box').classList.remove('tall');$('#sheet-box').innerHTML=''}
+function closeSheet(){askingW='';if(typeof SEL!=='undefined'&&SEL){SEL=null;redrawPv()}$('#sheet').classList.remove('on');$('#sheet .box').classList.remove('tall');$('#sheet-box').innerHTML=''}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 
 /* ---------------- native helpers ---------------- */
@@ -542,6 +544,7 @@ const imgCache=new Map();
 function imgOf(src,onload){let i=imgCache.get(src);if(!i){i=new Image();i.onload=()=>onload&&onload();i.src=src;imgCache.set(src,i)}return i}
 function imgReady(src){return new Promise(r=>{const i=imgOf(src);if(i.complete&&i.naturalWidth)r(i);else{i.addEventListener('load',()=>r(i));i.addEventListener('error',()=>r(i))}})}
 const LOGOS=['cubes.png','ck.png','name.png'];
+let REC=null,SG_FIELDS=[];
 function drawForm(c,T,redraw){
   c.save();c.fillStyle='#fff';c.fillRect(0,0,FW,FH);c.direction='rtl';c.textBaseline='alphabetic';
   const tx=(x,y,s,size,o={})=>{c.font=`${o.bold?'700 ':''}${size}px ${o.font||FONT}`;c.fillStyle=o.color||'#000';c.textAlign=o.align||'right';if(o.max)c.fillText(s,x,y,o.max);else c.fillText(s,x,y)};
@@ -550,7 +553,7 @@ function drawForm(c,T,redraw){
   const IF=inkF(),twI=(s,z)=>{c.font=`${z}px ${IF}`;return c.measureText(s).width};
   const ink=(s,x,y,z,align,max)=>{c.save();c.font=`${z}px ${IF}`;c.fillStyle=INK;c.textAlign=align;const j=IF===FONT?0:jit(s);c.translate(x,y+j*3);c.rotate(j*0.025);c.fillText(s,0,0,max);c.restore()};
   const val=(s,right,left,y,size=32)=>{s=String(s??'');if(!s)return;const avail=right-left-16;let z=size;while(z>18&&twI(s,z)>avail)z--;ink(s,right-8,y,z,'right',avail)};
-  const field=(rx,y,label,lx,v)=>{const w=tw(label,30,true);tx(rx,y,label,30,{bold:1});const r=rx-w-8;ln(lx,y+6,r,y+6);val(v,r,lx,y-2)};
+  const field=(rx,y,label,lx,v,key)=>{const w=tw(label,30,true);tx(rx,y,label,30,{bold:1});const r=rx-w-8;ln(lx,y+6,r,y+6);val(v,r,lx,y-2);if(REC&&key)REC.push({key,x:lx,y:y-40,w:r-lx,h:46})};
   // header
   tx(830,40,'שטר מטען להובלה בשכר במשאית',36,{bold:1,align:'center'});
   tx(1210,72,'(לפי צו הפיקוח על מצרכים ושירותים) · (שירותי הובלה ושירותי גרורים התשל"ט - 1978)',22,{bold:1,max:835});
@@ -563,13 +566,13 @@ function drawForm(c,T,redraw){
   tx(530,182,String(T.no||''),54,{bold:1,font:SERIF});
   tx(1222,272,"כתובת לדואר: ת.ד. 2287 יבנה 8151342 | טל': 08-6221920 | פקס: 08-6221922 | sidur@s-guy.co.il",25,{bold:1,max:1140});
   // fields
-  field(607,345,'תאריך:',88,fmtD(T.date));
-  field(607,405,'שם הנהג:',88,T.driver);
-  field(607,458,"מס' הרכב:",88,T.truck);
-  field(607,512,'סוג הרכב:',88,T.vtype);
-  field(1222,405,'שם הלקוח:',760,T.client);
-  field(1222,458,'מוצא:',760,T.origin);
-  field(1222,512,'יעד:',760,T.dest);
+  field(607,345,'תאריך:',88,fmtD(T.date),'date');
+  field(607,405,'שם הנהג:',88,T.driver,'driver');
+  field(607,458,"מס' הרכב:",88,T.truck,'truck');
+  field(607,512,'סוג הרכב:',88,T.vtype,'vtype');
+  field(1222,405,'שם הלקוח:',760,T.client,'client');
+  field(1222,458,'מוצא:',760,T.origin,'origin');
+  field(1222,512,'יעד:',760,T.dest,'dest');
   // table
   const X=[82,283,488,985,1225],Y=[545,605,680,755,830,905];
   c.strokeStyle='#000';c.lineWidth=4;c.strokeRect(X[0],Y[0],X[4]-X[0],Y[5]-Y[0]);
@@ -577,16 +580,17 @@ function drawForm(c,T,redraw){
   ln(X[0],Y[1],X[4],Y[1],3);for(let i=2;i<5;i++)ln(X[0],Y[i],X[4],Y[i],2);
   const heads=['משקל','כמות','סוג המטען',"מס' תעודת משלוח"];
   heads.forEach((h,i)=>tx((X[i]+X[i+1])/2,586,h,28,{bold:1,align:'center'}));
+  if(REC)for(let ri=0;ri<4;ri++)['weight','qty','cargo','ship'].forEach((k,i)=>REC.push({key:`r${ri+1}.${k}`,x:X[i]+4,y:Y[ri+1]+4,w:X[i+1]-X[i]-8,h:Y[ri+2]-Y[ri+1]-8}));
   (T.rows||[]).slice(0,4).forEach((r,ri)=>{const y=Y[ri+1]+50;const vals=[r.weight,r.qty,r.cargo,r.ship];
     vals.forEach((v,i)=>{if(!v)return;v=String(v);const w=X[i+1]-X[i]-16;let z=32;while(z>18&&twI(v,z)>w)z--;ink(v,(X[i]+X[i+1])/2,y,z,'center',w)})});
   // crane work
   tx(660,968,'עבודות מנוף',34,{bold:1,align:'center'});
   const lw=[150,100,100,92];
-  const rowParts=(y,labels,vals)=>{let x=1228;labels.forEach((lab,i)=>{const w=tw(lab,29,true);tx(x,y,lab,29,{bold:1});x-=w+8;const l=Math.max(84,x-lw[i]);ln(l,y+6,x,y+6);val(vals[i],x,l,y-2,30);x=l-12})};
-  rowParts(1042,['תאריך העמסה','משעה','עד שעה'],[fmtD(T.loadDate),T.loadFrom,T.loadTo]);
-  rowParts(1097,['תאריך פריקה','משעה','עד שעה','סה"כ שעות עבודה מנוף'],[fmtD(T.unloadDate),T.unloadFrom,T.unloadTo,T.hours]);
+  const rowParts=(y,labels,vals,keys)=>{let x=1228;labels.forEach((lab,i)=>{const w=tw(lab,29,true);tx(x,y,lab,29,{bold:1});x-=w+8;const l=Math.max(84,x-lw[i]);ln(l,y+6,x,y+6);val(vals[i],x,l,y-2,30);if(REC&&keys)REC.push({key:keys[i],x:l,y:y-38,w:x-l,h:44});x=l-12})};
+  rowParts(1042,['תאריך העמסה','משעה','עד שעה'],[fmtD(T.loadDate),T.loadFrom,T.loadTo],['loadDate','loadFrom','loadTo']);
+  rowParts(1097,['תאריך פריקה','משעה','עד שעה','סה"כ שעות עבודה מנוף'],[fmtD(T.unloadDate),T.unloadFrom,T.unloadTo,T.hours],['unloadDate','unloadFrom','unloadTo','hours']);
   // notes
-  {const w=tw('הערות:',30,true);tx(1228,1152,'הערות:',30,{bold:1});const r=1228-w-8;ln(82,1158,r,1158);
+  {const w=tw('הערות:',30,true);tx(1228,1152,'הערות:',30,{bold:1});const r=1228-w-8;ln(82,1158,r,1158);if(REC)REC.push({key:'notes',x:82,y:1112,w:r-82,h:46});
    const s=(T.notes||'').replace(/\s+/g,' ').trim();if(s){const avail=r-82-16;let z=30;while(z>22&&twI(s,z)>avail)z--;
     if(twI(s,z)<=avail)val(s,r,82,1150,z);else{c.font=`${z}px ${IF}`;const words=s.split(' ');let a='',i=0;while(i<words.length&&c.measureText((a+' '+words[i]).trim()).width<=avail){a=(a+' '+words[i]).trim();i++}
       c.fillStyle=INK;c.textAlign='right';c.fillText(a,r-8,1116,avail);c.fillText(words.slice(i).join(' '),r-8,1150,avail)}}}
@@ -595,8 +599,8 @@ function drawForm(c,T,redraw){
   tx(1230,1262,'אחריות המוביל מוגבלת לפוליסת ביטוח מטענים עד 100,000 דולר',24,{bold:1,max:1150});
   tx(1230,1298,'המזמין מוותר על זכות הקיזוז הנתונה עפ"י כל דין ומתחייב להימנע מכל קיזוז כאמור כנגד התמורה המוסכמת',24,{bold:1,max:1150});
   // receiver
-  {const w=tw('שם המקבל',30,true);tx(1228,1402,'שם המקבל',30,{bold:1});const r=1228-w-10;ln(735,1408,r,1408);val(T.receiver,r,735,1398,34)}
-  {const w=tw('חתימה',30,true);tx(600,1402,'חתימה',30,{bold:1});const r=600-w-10;ln(85,1408,r,1408);
+  {const w=tw('שם המקבל',30,true);tx(1228,1402,'שם המקבל',30,{bold:1});const r=1228-w-10;ln(735,1408,r,1408);if(REC)REC.push({key:'receiver',x:735,y:1360,w:r-735,h:48});val(T.receiver,r,735,1398,34)}
+  {const w=tw('חתימה',30,true);tx(600,1402,'חתימה',30,{bold:1});const r=600-w-10;ln(85,1408,r,1408);if(REC)REC.push({key:'sig',x:85,y:1300,w:r-85,h:108});
    if(T.sig){const im=imgOf(T.sig,redraw);if(im.complete&&im.naturalWidth){const bw=r-85,bh=120,sc=Math.min(bw/im.naturalWidth,bh/im.naturalHeight);const w2=im.naturalWidth*sc,h2=im.naturalHeight*sc;c.drawImage(im,85+(bw-w2)/2,1412-h2,w2,h2)}}}
   c.restore();
 }
@@ -627,7 +631,7 @@ $('#t-new').onclick=()=>newTeuda();
 
 const pv=$('#pv'),pctx=pv.getContext('2d');
 let drawReq=0;
-function redrawPv(){if(drawReq)return;drawReq=requestAnimationFrame(()=>{drawReq=0;if(T)drawTeuda(pctx,T,redrawPv)})}
+function redrawPv(){if(drawReq)return;drawReq=requestAnimationFrame(()=>{drawReq=0;if(!T)return;drawTeuda(pctx,T,redrawPv);if(SEL){const f=(tplOf(T)?tplOf(T).fields:SG_FIELDS).find(f=>f.key===SEL);if(f){pctx.save();pctx.strokeStyle='#ff7a59';pctx.lineWidth=5;pctx.fillStyle='rgba(255,122,89,.15)';pctx.fillRect(f.x-3,f.y-3,f.w+6,f.h+6);pctx.strokeRect(f.x-3,f.y-3,f.w+6,f.h+6);pctx.restore()}}})}
 let stDrag=null,stMoved=false;
 pv.addEventListener('pointerdown',e=>{if(!T||!T.stamp)return;const r=pv.getBoundingClientRect();const x=(e.clientX-r.left)*pv.width/r.width,y=(e.clientY-r.top)*pv.height/r.height;const p=stampPos(T);
   if(Math.hypot(x-p.x,y-p.y)<p.w*0.6){stDrag={dx:x-p.x,dy:y-p.y,p:{...p}};stMoved=false;pv.setPointerCapture(e.pointerId);e.preventDefault()}});
@@ -635,8 +639,9 @@ pv.addEventListener('pointermove',e=>{if(!stDrag)return;const r=pv.getBoundingCl
 pv.addEventListener('pointerup',()=>{if(stDrag){stDrag=null;if(stMoved)changed()}});
 pv.style.touchAction='pan-y';
 pv.addEventListener('click',e=>{if(stMoved){stMoved=false;return}const r=pv.getBoundingClientRect();const x=(e.clientX-r.left)*pv.width/r.width,y=(e.clientY-r.top)*pv.height/r.height;
-  const t=tplOf(T);if(t){if(x>t.w*0.78&&y<t.h*0.12)openSaved();return}
-  if(x>=CUBES.x&&x<=CUBES.x+CUBES.w&&y>=CUBES.y&&y<=CUBES.y+CUBES.h)openSaved()});
+  const t=tplOf(T);if(t){if(x>t.w*0.78&&y<t.h*0.12){openSaved();return}tapField(x,y);return}
+  if(x>=CUBES.x&&x<=CUBES.x+CUBES.w&&y>=CUBES.y&&y<=CUBES.y+CUBES.h){openSaved();return}
+  tapField(x,y)});
 
 const CR=[['loadFrom','▶ התחלת העמסה','ok'],['loadTo','■ סיום העמסה','bad'],['unloadFrom','▶ התחלת פריקה','ok'],['unloadTo','■ סיום פריקה','bad']];
 function crStage(){for(let i=0;i<4;i++)if(!T[CR[i][0]])return i;return 4}
@@ -699,15 +704,21 @@ function askWeight(i){const name=(T.rows[i].cargo||'').trim();if(!name||(S.cargo
   $('#aw-fix').onclick=async()=>{const kg=+$('#aw-kg').value;if(!(kg>0)){toast('נא להזין משקל');return}S.cargoW={...S.cargoW,[name]:kg};if(!S.cargo.includes(name))S.cargo.push(name);await saveS();refreshLists();closeSheet();autoWeight(i);changed()};
   $('#aw-var').onclick=async()=>{S.cargoW={...S.cargoW,[name]:0};if(!S.cargo.includes(name))S.cargo.push(name);await saveS();refreshLists();closeSheet()};
 }
-function renderExtra(){const t=tplOf(T);const keys=t?[...new Set(t.fields.map(f=>f.key).filter(k=>k.startsWith('x:')))]:[];
+const XORDER=['שם הספק','מס הזמנה','מחלקה','סהכ שעות עבודה','סהכ קמ'];
+function renderExtra(){const t=tplOf(T);let keys=t?[...new Set(t.fields.map(f=>f.key).filter(k=>k.startsWith('x:')))]:[];
+  const rare=new Set(t?t.fields.filter(f=>f.rare).map(f=>f.key):[]);
+  keys.sort((a,b)=>{const ia=XORDER.indexOf(a.slice(2)),ib=XORDER.indexOf(b.slice(2));return(rare.has(a)-rare.has(b))||((ia<0?99:ia)-(ib<0?99:ib))});
   $('#x-card').style.display=keys.length?'':'none';T.extra=T.extra||{};
-  $('#x-fields').innerHTML=keys.map((k,i)=>{const nm=k.slice(2),fx=(t.fields.find(f=>f.key===k&&f.fixed)||{}).fixed||'';const h=((S.hist||{})['x:'+nm]||[]);return `<label>${esc(nm)}${fx?' (קבוע)':''}</label><input data-x="${esc(nm)}" list="dlx${i}" autocomplete="off" placeholder="${esc(fx||(h.length?'לחצו לבחירה מהרשימה':''))}" value="${esc(T.extra[nm]||'')}"><datalist id="dlx${i}">${h.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`}).join('');
+  const one=(k,i)=>{const nm=k.slice(2),fx=(t.fields.find(f=>f.key===k&&f.fixed)||{}).fixed||'';const auto=valOf({...T,extra:{}},k);const h=((S.hist||{})['x:'+nm]||[]);
+    return `<label>${esc(nm)}${fx?' (קבוע)':''}</label><input data-x="${esc(nm)}" list="dlx${i}" autocomplete="off" placeholder="${esc(fx||auto||(h.length?'לחצו לבחירה מהרשימה':''))}" value="${esc(T.extra[nm]||'')}"><datalist id="dlx${i}">${h.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`};
+  const main=keys.filter(k=>!rare.has(k)),more=keys.filter(k=>rare.has(k));
+  $('#x-fields').innerHTML=main.map(one).join('')+(more.length?`<details style="margin-top:8px"><summary class="muted">עוד שדות (${more.length})</summary>${more.map((k,i)=>one(k,i+main.length)).join('')}</details>`:'');
   $$('#x-fields input').forEach(el=>el.oninput=()=>{T.extra[el.dataset.x]=el.value;changed()})}
 function rowRoles(cols){const roles={};let grp=null,seenT=false;for(const c of cols){const l=norm(c.startsWith('x:')?c.slice(2):'');
     if(l.includes('התחל')){grp=l.includes('מרחק')?'o':l.includes('שעות')?'t':(seenT?'o':'t');if(grp==='t')seenT=true;roles[grp+'S']=c}
     else if(grp&&l.includes('גמר'))roles[grp+'E']=c;else if(grp&&l.includes('סה'))roles[grp+'T']=c;else if(!roles.place&&!grp)roles.place=c}
   return roles}
-function rowCalc(i){const sp=rowSpec();if(!sp.cols)return;const R=rowRoles(sp.cols),r=T.rows[i];
+function rowCalc(i){const sp=rowSpec();if(!sp.cols)return;const R=rowRoles(sp.cols),r=T.rows[i];if(!r)return;
   if(R.tS&&R.tE&&R.tT&&r[R.tS]&&r[R.tE]){const[a,b]=[r[R.tS],r[R.tE]].map(v=>{const m=String(v).match(/(\d{1,2})[:.](\d{2})/);return m?+m[1]*60+ +m[2]:NaN});if(!isNaN(a)&&!isNaN(b)){let d=b-a;if(d<0)d+=1440;r[R.tT]=durTxt(d)}}
   if(R.oS&&R.oE&&R.oT&&r[R.oS]!==undefined&&r[R.oE]){const d=(+r[R.oE])-(+r[R.oS]);if(!isNaN(d))r[R.oT]=String(d)}}
 async function roadKm(a,b){
@@ -720,7 +731,7 @@ async function rowLocate(i){const cur=T;const[,,lat,lon]=await getCity();if(!lat
   const sp=rowSpec();if(!sp.cols||i===0){changed();return}const R=rowRoles(sp.cols),p=T.rows[i-1];
   if(p&&p._lat&&R.oS&&!r._odoManual){const base=+(p[R.oE]||p[R.oS]);if(!isNaN(base)&&base>0){const km=await roadKm(p,r);if(cur!==T)return;
     r[R.oS]=String(Math.round(base+km));rowCalc(i);drawRows();toast(`נסעת ${km} ק"מ`)}}changed()}
-function rowAutoStart(i){const sp=rowSpec();if(!sp.cols)return;const R=rowRoles(sp.cols),r=T.rows[i];if(R.tS&&!r[R.tS])r[R.tS]=nowHM();
+function rowAutoStart(i){const sp=rowSpec();if(!sp.cols)return;const R=rowRoles(sp.cols),r=T.rows[i];if(!r)return;if(R.tS&&!r[R.tS])r[R.tS]=nowHM();
   if(i>0){const p=T.rows[i-1];if(R.tE&&!p[R.tE])p[R.tE]=nowHM();if(R.oE&&!p[R.oE]&&p[R.oS])p[R.oE]=p[R.oS];if(R.oS&&!r[R.oS]&&p[R.oE])r[R.oS]=p[R.oE];rowCalc(i-1)}rowCalc(i);
   if(!r._lat)rowLocate(i)}
 function bindRows(){
@@ -761,7 +772,7 @@ function fillEditor(){
   $('#e-title').textContent=`תעודה ${T.no}`;
   $$('#v-edit [data-f]').forEach(el=>{el.value=T[el.dataset.f]??''});
   $('#n-box').style.display='none';
-  drawRows();renderGps();renderCrane();renderNotes();renderFontSw();goPage(0,false);
+  drawRows();renderGps();renderCrane();renderNotes();renderFontSw();setTimeout(()=>goPage(2,false),30);
   loadSigPad();redrawPv();
 }
 function openEditor(){show('edit');fillEditor()}
@@ -775,7 +786,7 @@ function goPage(i,smooth=true){const pg=$('#pg'+i);pages.scrollTo({left:pg.offse
 $$('.tabs button[data-pg]').forEach(b=>b.onclick=()=>goPage(+b.dataset.pg));
 function renderFontSw(){$$('#fontsw button').forEach(b=>b.classList.toggle('on',(b.dataset.hand==='1')===(S.hand!==false)))}
 $$('#fontsw button').forEach(b=>b.onclick=async()=>{S.hand=b.dataset.hand==='1';await saveS();renderFontSw();await handReady();redrawPv()});
-pages.addEventListener('scroll',()=>{clearTimeout(pages._t);pages._t=setTimeout(()=>{const w=pages.clientWidth;const i=Math.round(Math.abs(pages.scrollLeft)/w);$$('.tabs button[data-pg]').forEach(b=>b.classList.toggle('on',+b.dataset.pg===i))},80)});
+pages.addEventListener('scroll',()=>{clearTimeout(pages._t);pages._t=setTimeout(()=>{const w=pages.clientWidth;const i=[2,0,1][Math.round(Math.abs(pages.scrollLeft)/w)];$$('.tabs button[data-pg]').forEach(b=>b.classList.toggle('on',+b.dataset.pg===i))},80)});
 
 $('#e-auto').onclick=()=>{
   setF('date',today());if(S.driver)T.driver=S.driver;if(S.truck)T.truck=S.truck;if(S.vtype)T.vtype=S.vtype;
@@ -883,6 +894,44 @@ $('#e-send').onclick=async()=>{await finishTeuda();const cur=T;
   $('#sf-pdf').onclick=()=>go(true);$('#sf-img').onclick=()=>go(false);$('#sf-x').onclick=closeSheet};
 
 $('#pv-fab').onclick=async()=>{if(!T)return;const url=await formDataUrl(T,'png');openSheet(`<img class="full" src="${url}" style="border:1px solid var(--line)"><button style="width:100%;margin-top:8px" id="pf-x">סגירה</button>`);$('#sheet .box').classList.add('tall');$('#pf-x').onclick=closeSheet};
+/* tap on the form to fill a field */
+let SEL=null;
+function tapField(x,y){const L=formFields();let best=null,bd=1e9;for(const f of L){const dx=x<f.x?f.x-x:x>f.x+f.w?x-f.x-f.w:0,dy=y<f.y?f.y-y:y>f.y+f.h?y-f.y-f.h:0;const d=Math.hypot(dx,dy);if(d<bd){bd=d;best=f}}if(best&&bd<60)fieldEditor(best.key)}
+function formFields(){const t=tplOf(T);const f=(t?t.fields:SG_FIELDS).filter(f=>f.key!=='?');
+  const sp=rowSpec(),n=Math.max(1,visRows());
+  return f.filter(x=>{const m=x.key.match(/^r(\d+)\./);return!m||+m[1]<=Math.min(sp.max||4,n+1)}).slice().sort((a,b)=>Math.abs(a.y-b.y)>18?a.y-b.y:b.x-a.x)}
+function getVal(k){const m=k.match(/^r(\d+)\.(.+)$/);if(m)return((T.rows||[])[+m[1]-1]||{})[m[2]]||'';if(k.startsWith('x:'))return(T.extra||{})[k.slice(2)]||'';return T[k]||''}
+function setVal(k,v){const m=k.match(/^r(\d+)\.(.+)$/);
+  if(m){const i=+m[1]-1;while(T.rows.length<=i)T.rows.push({});const r=T.rows[i];r[m[2]]=v;if(m[2]==='weight')r.wManual=!!v;if(m[2]==='qty'||m[2]==='cargo')autoWeight(i);
+    const sp=rowSpec();if(sp.cols){const R=rowRoles(sp.cols);if(m[2]===R.place&&v&&R.tS&&!r[R.tS])rowAutoStart(i);if(m[2]===R.oS)r._odoManual=!!v;rowCalc(i)}T._shown=Math.max(T._shown||0,i+1);drawRows()}
+  else if(k.startsWith('x:')){T.extra=T.extra||{};T.extra[k.slice(2)]=v;renderExtra()}
+  else{setF(k,v);if(k==='unloadFrom'||k==='unloadTo')calcHours()}
+  changed()}
+const isTimeKey=k=>/^(loadFrom|loadTo|unloadFrom|unloadTo)$/.test(k)||(()=>{const m=k.match(/^r\d+\.(.+)$/);if(!m)return false;const sp=rowSpec();if(!sp.cols)return false;const R=rowRoles(sp.cols);return m[1]===R.tS||m[1]===R.tE})();
+function fieldEditor(key){
+  if(key==='sig'){goPage(1);return}
+  if(key==='driverSig'){toast('חתימת הנהג נקבעת בהגדרות');return}
+  SEL=key;redrawPv();const list=formFields(),idx=list.findIndex(f=>f.key===key);
+  const isDate=DATE_KEYS.includes(key),isTime=isTimeKey(key),gps=key==='origin'||key==='dest';
+  const m=key.match(/^r(\d+)\.(.+)$/);const histK=m?(m[2]==='cargo'?null:'r:'+m[2]):(key.startsWith('x:')?key:key==='vtype'?'vtype':null);
+  const opts=m&&m[2]==='cargo'?S.cargo||[]:key==='client'?S.clients||[]:histK?((S.hist||{})[histK]||[]):[];
+  const ph=key.startsWith('x:')?valOf({...T,extra:{}},key):'';
+  openSheet(`<h2>${esc(fieldName(key))}</h2>
+   <div class="inbtn"><input id="fe-in" ${isDate?'type="date"':isTime?'type="time"':''} list="fe-dl" autocomplete="off" value="${esc(getVal(key))}" placeholder="${esc(ph)}">
+   ${isTime?'<button class="sm" id="fe-now">עכשיו</button>':''}${gps?'<button class="sm" id="fe-gps">📍</button>':''}${isDate?'<button class="sm" id="fe-today">היום</button>':''}</div>
+   <datalist id="fe-dl">${opts.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+   ${opts.length?`<div class="chips">${opts.slice(0,8).map(v=>`<button class="sm chip" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:''}
+   <div class="grid3" style="margin-top:10px"><button id="fe-prev">→ הקודם</button><button class="pri" id="fe-ok">✔</button><button id="fe-next">הבא ←</button></div>`);
+  const inp=$('#fe-in');setTimeout(()=>{inp.focus();if(inp.select&&!isDate&&!isTime)inp.select()},60);
+  const commit=()=>{if(inp.value!==getVal(key))setVal(key,inp.value)};
+  const go=d=>{commit();const nx=list[idx+d];if(nx)fieldEditor(nx.key);else{closeSheet()}};
+  $('#fe-ok').onclick=()=>{commit();closeSheet()};$('#fe-next').onclick=()=>go(1);$('#fe-prev').onclick=()=>go(-1);
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go(1)}};
+  $$('#sheet .chip').forEach(b=>b.onclick=()=>{inp.value=b.dataset.v;go(1)});
+  if($('#fe-now'))$('#fe-now').onclick=()=>{inp.value=nowHM();go(1)};
+  if($('#fe-today'))$('#fe-today').onclick=()=>{inp.value=today();go(1)};
+  if($('#fe-gps'))$('#fe-gps').onclick=async()=>{const b=$('#fe-gps');b.textContent='⏳';const[city,err]=await getCity();b.textContent='📍';if(city){inp.value=city}else toast(CITY_ERR[err]||'לא נמצא מיקום')};
+}
 /* ---------------- documents ---------------- */
 let docFilter='',pendingKind='doc';
 function todayClient(){const k=today();const t=Object.values(TEUDOT).filter(t=>(t.date||dkey(new Date(t.created)))===k&&t.client).sort((a,b)=>b.created-a.created)[0];return t?t.client:(S.lastClient||'')}
@@ -950,9 +999,9 @@ const IEC_ROW0=670,IEC_RH=49.1,IEC_ROWS=14;
 function iecFields(){const F=[
   {key:'date',x:95,y:244,w:165,h:36,erase:false},{key:'no',x:350,y:236,w:205,h:44,style:'print',erase:false},
   {key:'x:שם הספק',x:845,y:325,w:320,h:36,fixed:'שחם-גיא',erase:false},{key:'truck',x:445,y:325,w:268,h:36,erase:false},{key:'vtype',x:95,y:325,w:192,h:36,erase:false},
-  {key:'x:סכום',x:860,y:404,w:355,h:28,comb:10,erase:false},{key:'x:מס הזמנה',x:92,y:398,w:243,h:32,comb:10,erase:false},
-  {key:'x:מדור',x:1138,y:484,w:50,h:28,comb:2,erase:false},{key:'x:מחלקה',x:858,y:484,w:77,h:28,comb:3,erase:false},
-  {key:'x:סעיף פקודה',x:527,y:484,w:70,h:28,comb:2,erase:false},{key:'x:תקציב פקודה',x:92,y:484,w:153,h:28,comb:6,erase:false},
+  {key:'x:סכום',x:860,y:404,w:355,h:28,comb:10,erase:false,rare:true},{key:'x:מס הזמנה',x:92,y:398,w:243,h:32,comb:10,erase:false},
+  {key:'x:מדור',x:1138,y:484,w:50,h:28,comb:2,erase:false,rare:true},{key:'x:מחלקה',x:858,y:484,w:77,h:28,comb:3,erase:false},
+  {key:'x:סעיף פקודה',x:527,y:484,w:70,h:28,comb:2,erase:false,rare:true},{key:'x:תקציב פקודה',x:92,y:484,w:153,h:28,comb:6,erase:false,rare:true},
   {key:'x:סהכ שעות עבודה',x:770,y:1362,w:64,h:60,center:true,erase:false},{key:'x:סהכ קמ',x:507,y:1362,w:64,h:60,center:true,erase:false},
   {key:'driver',x:960,y:1452,w:235,h:34,erase:false},{key:'driverSig',x:995,y:1500,w:170,h:34,erase:false}];
   for(let r=0;r<IEC_ROWS;r++)for(const[k,x1,x2,cen]of IEC_COLS)F.push({key:`r${r+1}.${k}`,x:x1+4,y:Math.round(IEC_ROW0+r*IEC_RH+5),w:x2-x1-8,h:Math.round(IEC_RH-10),center:cen,erase:false});
@@ -989,7 +1038,7 @@ function drawIEC(c){const W=1417,H=1640;c.fillStyle='#fff';c.fillRect(0,0,W,H);c
   tx(1300,1482,'שם הנהג',24);ln(960,1488,1195,1488,1.5);tx(1300,1530,'חתימת הנהג',24);ln(995,1536,1165,1536,1.5);
 }
 const BUILTIN_TPLS=[{id:'iec',name:'חברת החשמל',w:1417,h:1640,builtin:true,bg:'',fields:iecFields()}];
-let SG_THUMB='';async function makeSgThumb(){await Promise.all(LOGOS.map(imgReady));const cv=document.createElement('canvas');cv.width=FW;cv.height=FH;const sv=S.hand;drawForm(cv.getContext('2d'),{no:S.nextNo,rows:[{},{},{},{}]});SG_THUMB=cv.toDataURL('image/jpeg',.6)}
+let SG_THUMB='';async function makeSgThumb(){await Promise.all(LOGOS.map(imgReady));const cv=document.createElement('canvas');cv.width=FW;cv.height=FH;const sv=S.hand;drawForm(cv.getContext('2d'),{no:S.nextNo,rows:[{},{},{},{}]});SG_THUMB=cv.toDataURL('image/jpeg',.6);REC=[];drawForm(document.createElement('canvas').getContext('2d'),{rows:[{},{},{},{}]});SG_FIELDS=REC;REC=null}
 async function initBuiltinTpls(){await imgReady('iec_head.png');const cv=document.createElement('canvas');cv.width=1417;cv.height=1640;drawIEC(cv.getContext('2d'));BUILTIN_TPLS[0].bg=cv.toDataURL('image/png')}
 /* ---------------- custom form templates ---------------- */
 const FIELD_DEFS=[['date','תאריך'],['no',"מס' תעודה"],['client','שם הלקוח'],['driver','שם הנהג'],['truck',"מס' הרכב"],['vtype','סוג הרכב'],['origin','מוצא'],['dest','יעד'],
