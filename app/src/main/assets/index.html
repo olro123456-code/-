@@ -4,15 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>יומן עבודה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Hebrew:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f3f4f6;--card:#fff;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;--blue:#2563eb;--green:#16a34a;--red:#dc2626;--amber:#d97706;--purple:#7c3aed;--chip:#e5e7eb;--in:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#111827;--card:#1f2937;--text:#f3f4f6;--muted:#9ca3af;--line:#374151;--chip:#374151;--in:#111827}}
+:root{--bg:#e9f0f5;--card:#fffdf8;--text:#22303d;--muted:#6b7a88;--line:#dfe6ec;--blue:#2f6fb0;--green:#2f9a68;--red:#d65a55;--amber:#d48a1f;--purple:#7a5ac8;--chip:#e6edf2;--in:#ffffff;--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%232f6fb0'%3E%3Cg transform='translate(14 30)'%3E%3Crect width='46' height='26' rx='4'/%3E%3Cpath d='M49 8h12l8 9v9H49z'/%3E%3Ccircle cx='12' cy='30' r='5.5'/%3E%3Ccircle cx='58' cy='30' r='5.5'/%3E%3C/g%3E%3Cg transform='translate(150 102) scale(-0.8 0.8)'%3E%3Crect width='46' height='26' rx='4'/%3E%3Cpath d='M49 8h12l8 9v9H49z'/%3E%3Ccircle cx='12' cy='30' r='5.5'/%3E%3Ccircle cx='58' cy='30' r='5.5'/%3E%3C/g%3E%3Crect x='4' y='72' width='14' height='2.5' rx='1'/%3E%3Crect x='26' y='72' width='14' height='2.5' rx='1'/%3E%3Crect x='96' y='146' width='14' height='2.5' rx='1'/%3E%3Crect x='118' y='146' width='14' height='2.5' rx='1'/%3E%3C/g%3E%3C/svg%3E");--patop:.07;--shadow:0 2px 10px rgba(40,70,100,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#16202a;--card:#1f2b36;--text:#e8eef3;--muted:#93a3b1;--line:#2e3d4a;--chip:#2a3844;--in:#16202a;--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%2399c0e6'%3E%3Cg transform='translate(14 30)'%3E%3Crect width='46' height='26' rx='4'/%3E%3Cpath d='M49 8h12l8 9v9H49z'/%3E%3Ccircle cx='12' cy='30' r='5.5'/%3E%3Ccircle cx='58' cy='30' r='5.5'/%3E%3C/g%3E%3Cg transform='translate(150 102) scale(-0.8 0.8)'%3E%3Crect width='46' height='26' rx='4'/%3E%3Cpath d='M49 8h12l8 9v9H49z'/%3E%3Ccircle cx='12' cy='30' r='5.5'/%3E%3Ccircle cx='58' cy='30' r='5.5'/%3E%3C/g%3E%3Crect x='4' y='72' width='14' height='2.5' rx='1'/%3E%3Crect x='26' y='72' width='14' height='2.5' rx='1'/%3E%3Crect x='96' y='146' width='14' height='2.5' rx='1'/%3E%3Crect x='118' y='146' width='14' height='2.5' rx='1'/%3E%3C/g%3E%3C/svg%3E");--shadow:0 2px 10px rgba(0,0,0,.3)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Heebo","Noto Sans Hebrew",Arial,sans-serif;font-size:16px}
+html,body{margin:0;background-color:var(--bg);color:var(--text);font-family:"Heebo","Noto Sans Hebrew",Arial,sans-serif;font-size:16px}
 main{max-width:640px;margin:0 auto;padding:10px 10px 84px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
 h1{font-size:19px;margin:2px 0 8px}
 h2{font-size:16px;margin:0 0 6px}
-.card{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.card{background:var(--card);border-radius:16px;padding:10px 12px;margin-bottom:9px;box-shadow:var(--shadow);border:1px solid var(--line)}
 .muted{color:var(--muted);font-size:14px}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1}
@@ -22,7 +24,7 @@ h2{font-size:16px;margin:0 0 6px}
 input[type=date],input[type=time]{min-width:0;padding:7px 3px;font-size:14px}
 html,body{overflow-x:hidden}
 button{font:inherit;border:0;border-radius:11px;padding:9px 10px;background:var(--chip);color:var(--text);cursor:pointer}
-button.pri{background:var(--blue);color:#fff}
+button.pri{background:linear-gradient(180deg,#3d80c4,#2f6fb0);color:#fff}
 button.ok{background:var(--green);color:#fff}
 button.bad{background:var(--red);color:#fff}
 button.ghost{background:transparent;color:var(--blue);padding:6px 8px}
@@ -36,11 +38,12 @@ textarea{min-height:44px;resize:vertical}
 .inbtn button{flex:0 0 auto;padding:8px 12px}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .big button{font-size:24px;font-weight:700;padding:26px 8px;border-radius:18px;color:#fff}
-.big .in{background:var(--green)}.big .out{background:var(--red)}
+.big .in{background:linear-gradient(160deg,#43b47f,#2f9a68)}.big .out{background:linear-gradient(160deg,#e47670,#cf544f)}
+.big button{box-shadow:0 4px 14px rgba(40,70,100,.18)}
 .status{font-size:20px;font-weight:700;text-align:center}
 .stat{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed var(--line)}
 .stat:last-child{border:0}
-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);box-shadow:0 -2px 12px rgba(40,70,100,.08);display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
 nav button{flex:1;background:transparent;border-radius:0;padding:6px 2px 8px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button b{font-size:19px;font-weight:400}
 nav button.on{color:var(--blue)}
@@ -72,7 +75,7 @@ nav button.on{color:var(--blue)}
 .cargo .grid3 input{padding:8px}
 .actions{position:sticky;bottom:58px;display:flex;gap:8px;background:var(--bg);padding:6px 0}
 .pvbox{height:78px;overflow:hidden;border-radius:6px;transition:height .2s}.pvbox.open{height:auto}
-details.sec{background:var(--card);border-radius:14px;margin-bottom:8px;padding:0 12px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+details.sec{background:var(--card);border-radius:16px;border:1px solid var(--line);margin-bottom:8px;padding:0 12px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
 details.sec[open]{padding-bottom:10px}
 details.sec summary{list-style:none;padding:11px 0;font-weight:700;display:flex;gap:8px;align-items:center;cursor:pointer}
 details.sec summary::-webkit-details-marker{display:none}
@@ -106,17 +109,24 @@ details.sec[open] summary::after{content:'▴'}
 .bigin{font-size:19px !important;font-weight:700;padding:10px !important}
 .gps2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .gpsb{display:flex;gap:4px;min-width:0}
-.gpsb button[data-gps]{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#dbeafe;color:#1e3a8a;padding:8px 10px}
+.gpsb button[data-gps]{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#e3eef8;color:#24527f;border:1px solid #cfe0f0;padding:8px 10px}
 .gpsb button[data-gps] small{font-size:12px}
 .gpsb button[data-gps] b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .gpsb .pen{flex:0 0 auto;padding:6px 8px;font-size:15px}
 .crow{grid-template-columns:2.2fr .8fr 1fr 1.1fr 26px !important}
 .crow .x{padding:0;background:transparent;color:var(--muted);font-size:15px}
 .crbtn{width:100%;font-size:20px;font-weight:700;padding:16px;margin:8px 0 4px;color:#fff;border-radius:14px}
-.crbtn.ok{background:var(--green)}.crbtn.bad{background:var(--red)}.crbtn.done{background:var(--chip);color:var(--muted)}
+.crbtn.ok{background:linear-gradient(160deg,#43b47f,#2f9a68)}.crbtn.bad{background:linear-gradient(160deg,#e47670,#cf544f)}.crbtn.done{background:var(--chip);color:var(--muted)}
 #n-tog{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #n-tog.has{background:#fef3c7;color:#92400e}
 @media (prefers-color-scheme:dark){.gpsb button[data-gps]{background:#1e3a8a;color:#dbeafe}#n-tog.has{background:#78350f;color:#fef3c7}}
+body::before{content:'';position:fixed;inset:0;background-image:var(--pat);background-size:160px;opacity:var(--patop);pointer-events:none;z-index:0}
+main{position:relative;z-index:1}
+h1{color:#264d73}
+@media (prefers-color-scheme:dark){h1{color:#bcd6ee}}
+#v-home h1::before{content:'🚚 '}
+.status{color:#264d73}
+@media (prefers-color-scheme:dark){.status{color:#e8eef3}}
 </style>
 </head>
 <body>
@@ -200,6 +210,7 @@ details.sec[open] summary::after{content:'▴'}
       </div>
     </div>
     <div class="page" id="pg2">
+      <div class="tabs" id="fontsw" style="margin-bottom:6px"><button data-hand="1">✍ כתב יד</button><button data-hand="0">🖨 דפוס</button></div>
       <canvas id="pv" width="1290" height="1460"></canvas>
     </div>
   </div>
@@ -238,6 +249,7 @@ details.sec[open] summary::after{content:'▴'}
     <label>מס' הרכב</label><input id="s-truck" inputmode="numeric">
     <label>סוג הרכב</label><input id="s-vtype">
     <label>מספר התעודה הבאה</label><input id="s-next" type="number" inputmode="numeric">
+    <div class="chk"><input type="checkbox" id="s-hand"><span>מילוי התעודה בכתב יד</span></div>
   </div>
   <div class="card">
     <h2>סוגי מטען</h2>
@@ -446,6 +458,10 @@ function askFormat(cb){
 const FW=1290,FH=1460,INK='#1d3fa3';
 const FONT='"Noto Sans Hebrew","Heebo",Arial,sans-serif';
 const SERIF='"Noto Serif","Times New Roman",serif';
+const HAND='"Playpen Sans Hebrew",'+FONT;
+const inkF=()=>S.hand===false?FONT:HAND;
+const jit=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))|0;return((h%1000)/1000)};
+function handReady(){if(!document.fonts||S.hand===false)return Promise.resolve();return Promise.race([document.fonts.load('32px "Playpen Sans Hebrew"','שלום 123'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{})}
 const CUBES={x:1068,y:96,w:142,h:131};
 const imgCache=new Map();
 function imgOf(src,onload){let i=imgCache.get(src);if(!i){i=new Image();i.onload=()=>onload&&onload();i.src=src;imgCache.set(src,i)}return i}
@@ -456,7 +472,9 @@ function drawForm(c,T,redraw){
   const tx=(x,y,s,size,o={})=>{c.font=`${o.bold?'700 ':''}${size}px ${o.font||FONT}`;c.fillStyle=o.color||'#000';c.textAlign=o.align||'right';if(o.max)c.fillText(s,x,y,o.max);else c.fillText(s,x,y)};
   const tw=(s,size,bold)=>{c.font=`${bold?'700 ':''}${size}px ${FONT}`;return c.measureText(s).width};
   const ln=(x1,y1,x2,y2,w=2)=>{c.strokeStyle='#000';c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()};
-  const val=(s,right,left,y,size=32)=>{s=String(s??'');if(!s)return;const avail=right-left-16;let z=size;while(z>18&&tw(s,z)>avail)z--;c.font=`${z}px ${FONT}`;c.fillStyle=INK;c.textAlign='right';c.fillText(s,right-8,y,avail)};
+  const IF=inkF(),twI=(s,z)=>{c.font=`${z}px ${IF}`;return c.measureText(s).width};
+  const ink=(s,x,y,z,align,max)=>{c.save();c.font=`${z}px ${IF}`;c.fillStyle=INK;c.textAlign=align;const j=IF===FONT?0:jit(s);c.translate(x,y+j*3);c.rotate(j*0.025);c.fillText(s,0,0,max);c.restore()};
+  const val=(s,right,left,y,size=32)=>{s=String(s??'');if(!s)return;const avail=right-left-16;let z=size;while(z>18&&twI(s,z)>avail)z--;ink(s,right-8,y,z,'right',avail)};
   const field=(rx,y,label,lx,v)=>{const w=tw(label,30,true);tx(rx,y,label,30,{bold:1});const r=rx-w-8;ln(lx,y+6,r,y+6);val(v,r,lx,y-2)};
   // header
   tx(830,40,'שטר מטען להובלה בשכר במשאית',36,{bold:1,align:'center'});
@@ -485,7 +503,7 @@ function drawForm(c,T,redraw){
   const heads=['משקל','כמות','סוג המטען',"מס' תעודת משלוח"];
   heads.forEach((h,i)=>tx((X[i]+X[i+1])/2,586,h,28,{bold:1,align:'center'}));
   (T.rows||[]).slice(0,4).forEach((r,ri)=>{const y=Y[ri+1]+50;const vals=[r.weight,r.qty,r.cargo,r.ship];
-    vals.forEach((v,i)=>{if(!v)return;const w=X[i+1]-X[i]-16;let z=32;while(z>18&&tw(String(v),z)>w)z--;c.font=`${z}px ${FONT}`;c.fillStyle=INK;c.textAlign='center';c.fillText(String(v),(X[i]+X[i+1])/2,y,w)})});
+    vals.forEach((v,i)=>{if(!v)return;v=String(v);const w=X[i+1]-X[i]-16;let z=32;while(z>18&&twI(v,z)>w)z--;ink(v,(X[i]+X[i+1])/2,y,z,'center',w)})});
   // crane work
   tx(660,968,'עבודות מנוף',34,{bold:1,align:'center'});
   const lw=[150,100,100,92];
@@ -494,8 +512,8 @@ function drawForm(c,T,redraw){
   rowParts(1097,['תאריך פריקה','משעה','עד שעה','סה"כ שעות עבודה מנוף'],[fmtD(T.unloadDate),T.unloadFrom,T.unloadTo,T.hours]);
   // notes
   {const w=tw('הערות:',30,true);tx(1228,1152,'הערות:',30,{bold:1});const r=1228-w-8;ln(82,1158,r,1158);
-   const s=(T.notes||'').replace(/\s+/g,' ').trim();if(s){const avail=r-82-16;let z=30;while(z>22&&tw(s,z)>avail)z--;
-    if(tw(s,z)<=avail)val(s,r,82,1150,z);else{c.font=`${z}px ${FONT}`;const words=s.split(' ');let a='',i=0;while(i<words.length&&c.measureText((a+' '+words[i]).trim()).width<=avail){a=(a+' '+words[i]).trim();i++}
+   const s=(T.notes||'').replace(/\s+/g,' ').trim();if(s){const avail=r-82-16;let z=30;while(z>22&&twI(s,z)>avail)z--;
+    if(twI(s,z)<=avail)val(s,r,82,1150,z);else{c.font=`${z}px ${IF}`;const words=s.split(' ');let a='',i=0;while(i<words.length&&c.measureText((a+' '+words[i]).trim()).width<=avail){a=(a+' '+words[i]).trim();i++}
       c.fillStyle=INK;c.textAlign='right';c.fillText(a,r-8,1116,avail);c.fillText(words.slice(i).join(' '),r-8,1150,avail)}}}
   // declaration
   tx(1230,1226,'הצהרה: אני מאשר שקיבלתי/מסרתי את המטען על פי שטר מטען זה במצב תקין ושלם',24,{bold:1,max:1150});
@@ -508,6 +526,7 @@ function drawForm(c,T,redraw){
   c.restore();
 }
 async function formDataUrl(T,type){
+  await handReady();
   await Promise.all([...LOGOS,...(T.sig?[T.sig]:[])].map(imgReady));
   const cv=document.createElement('canvas');cv.width=FW;cv.height=FH;drawForm(cv.getContext('2d'),T);
   return type==='jpg'?cv.toDataURL('image/jpeg',0.92):cv.toDataURL('image/png');
@@ -590,7 +609,7 @@ function fillEditor(){
   $('#e-title').textContent=`תעודה ${T.no}`;
   $$('#v-edit [data-f]').forEach(el=>{el.value=T[el.dataset.f]??''});
   $('#n-box').style.display='none';
-  drawRows();renderGps();renderCrane();renderNotes();goPage(0,false);
+  drawRows();renderGps();renderCrane();renderNotes();renderFontSw();goPage(0,false);
   loadSigPad();redrawPv();
 }
 function openEditor(){show('edit');fillEditor()}
@@ -600,9 +619,11 @@ function calcHours(){if(T.hoursManual&&T.hours)return;if(T.unloadFrom&&T.unloadT
 function setF(f,v){T[f]=v;const el=$(`#v-edit [data-f="${f}"]`);if(el)el.value=v}
 /* pages: swipe or tabs */
 const pages=$('#pages');
-function goPage(i,smooth=true){const pg=$('#pg'+i);pages.scrollTo({left:pg.offsetLeft-pages.offsetLeft,behavior:smooth?'smooth':'auto'});$$('.tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.pg===i))}
-$$('.tabs button').forEach(b=>b.onclick=()=>goPage(+b.dataset.pg));
-pages.addEventListener('scroll',()=>{clearTimeout(pages._t);pages._t=setTimeout(()=>{const w=pages.clientWidth;const i=Math.round(Math.abs(pages.scrollLeft)/w);$$('.tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.pg===i))},80)});
+function goPage(i,smooth=true){const pg=$('#pg'+i);pages.scrollTo({left:pg.offsetLeft-pages.offsetLeft,behavior:smooth?'smooth':'auto'});$$('.tabs button[data-pg]').forEach(b=>b.classList.toggle('on',+b.dataset.pg===i))}
+$$('.tabs button[data-pg]').forEach(b=>b.onclick=()=>goPage(+b.dataset.pg));
+function renderFontSw(){$$('#fontsw button').forEach(b=>b.classList.toggle('on',(b.dataset.hand==='1')===(S.hand!==false)))}
+$$('#fontsw button').forEach(b=>b.onclick=async()=>{S.hand=b.dataset.hand==='1';await saveS();renderFontSw();await handReady();redrawPv()});
+pages.addEventListener('scroll',()=>{clearTimeout(pages._t);pages._t=setTimeout(()=>{const w=pages.clientWidth;const i=Math.round(Math.abs(pages.scrollLeft)/w);$$('.tabs button[data-pg]').forEach(b=>b.classList.toggle('on',+b.dataset.pg===i))},80)});
 
 $('#e-auto').onclick=()=>{
   setF('date',today());if(S.driver)T.driver=S.driver;if(S.truck)T.truck=S.truck;if(S.vtype)T.vtype=S.vtype;
@@ -737,13 +758,13 @@ async function viewDoc(id){
 /* ---------------- settings ---------------- */
 function renderSet(){
   $('#s-driver').value=S.driver||'';$('#s-truck').value=S.truck||'';$('#s-vtype').value=S.vtype||'';$('#s-next').value=S.nextNo;
-  $('#s-cargo').value=(S.cargo||[]).join('\n');$('#s-start').value=S.start||'';
+  $('#s-cargo').value=(S.cargo||[]).join('\n');$('#s-start').value=S.start||'';$('#s-hand').checked=S.hand!==false;
   $('#s-days').innerHTML=WD.map((w,i)=>`<label><input type="checkbox" value="${i}"${S.workDays.includes(i)?' checked':''}>${w}</label>`).join('');
 }
 $('#s-save').onclick=async()=>{
   S.driver=$('#s-driver').value.trim();S.truck=$('#s-truck').value.trim();S.vtype=$('#s-vtype').value.trim();
   S.nextNo=+$('#s-next').value||S.nextNo;S.cargo=$('#s-cargo').value.split('\n').map(s=>s.trim()).filter(Boolean);
-  S.start=$('#s-start').value;S.workDays=$$('#s-days input:checked').map(x=>+x.value);
+  S.start=$('#s-start').value;S.hand=$('#s-hand').checked;S.workDays=$$('#s-days input:checked').map(x=>+x.value);
   await saveS();refreshLists();toast('נשמר')};
 $('#s-exp').onclick=async()=>{
   const data={v:1,app:'worklog',S,days:await DB.all('days'),teudot:await DB.all('teudot'),docs:await DB.all('docs'),imgs:await DB.all('imgs')};
@@ -777,6 +798,7 @@ window.androidBack=()=>{
   return false};
 (async()=>{
   await DB.open();await loadAll();await syncWork();renderHome();
+  handReady().then(()=>{if(VIEW==='edit')redrawPv()});
   setInterval(()=>{if(VIEW==='home')renderHome()},30000);
 })();
 </script>
