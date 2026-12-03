@@ -176,6 +176,10 @@ nav button.on{color:var(--coral)}
 nav button.on b{filter:none}
 nav button[data-v="teudot"] b{width:54px;height:54px;border-radius:50%;background:linear-gradient(160deg,#36e0cf,#13a596);display:flex;align-items:center;justify-content:center;margin-top:-26px;box-shadow:0 0 0 5px #0d2333,0 6px 16px rgba(34,199,184,.45);font-size:24px}
 nav button[data-v="teudot"].on{color:var(--teal)}
+.tplpick{display:flex !important;align-items:center;gap:12px;text-align:right}
+.tplpick img{width:64px;height:76px;object-fit:cover;object-position:top;border-radius:6px;background:#fff;flex:0 0 auto}
+.tplpick span{display:flex;flex-direction:column}.tplpick small{font-size:12px;color:var(--muted);font-weight:400}
+#pv-fab{position:fixed;left:12px;bottom:130px;width:48px;height:48px;border-radius:50%;background:linear-gradient(160deg,#36e0cf,#13a596);color:#062a2c;font-size:22px;z-index:6;box-shadow:0 6px 16px rgba(0,0,0,.4);display:none;padding:0}
 </style>
 </head>
 <body>
@@ -234,8 +238,9 @@ nav button[data-v="teudot"].on{color:var(--teal)}
           <div class="gpsb"><button data-gps="dest"><small>📍 יעד</small><b id="g-dest">—</b></button><button class="pen" data-pen="dest">✎</button></div>
         </div>
       </div>
-      <div class="card">
-        <h2>מטען</h2>
+      <div class="card" id="x-card" style="display:none"><div id="x-fields"></div></div>
+      <div class="card" id="rows-card">
+        <h2 id="rows-title">מטען</h2>
         <div id="e-rows"></div>
         <button class="ghost sm" id="row-add">+ עוד שורה</button>
       </div>
@@ -290,12 +295,13 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 
 <!-- TEMPLATE EDITOR -->
 <section class="view" id="v-tpl">
-  <div class="row" style="margin-bottom:6px"><h1 style="margin:0">בלנק</h1><button class="sm pri" id="tp-save" style="flex:0 0 auto">✔ שמירה</button></div>
-  <input id="tp-name" placeholder="שם הבלנק (למשל: חברה חדשה)">
+  <div class="row" style="margin-bottom:6px"><h1 style="margin:0">טופס</h1><button class="sm pri" id="tp-save" style="flex:0 0 auto">✔ שמירה</button></div>
+  <input id="tp-name" placeholder="שם הטופס (למשל: חברה חדשה)">
   <div class="muted" id="tp-status" style="margin:6px 0"></div>
   <canvas id="tpc" width="1290" height="1460"></canvas>
   <div class="muted" style="margin:6px 0">לחיצה על שדה — לבחור מה יש בו · לחיצה על מקום ריק — להוסיף שדה · גרירה — להזיז</div>
-  <div class="grid2"><button id="tp-rot">↻ סיבוב התמונה</button><button class="bad" id="tp-del">🗑 מחיקת הבלנק</button></div>
+  <div class="grid2" style="margin-bottom:8px"><button id="tp-list">📋 רשימת השדות</button><button id="tp-erase">🧽 מחיקת כתמים</button></div>
+  <div class="grid2"><button id="tp-rot">↻ סיבוב התמונה</button><button class="bad" id="tp-del">🗑 מחיקת הטופס</button></div>
 </section>
 
 <!-- SETTINGS -->
@@ -307,6 +313,8 @@ nav button[data-v="teudot"].on{color:var(--teal)}
     <label>מס' הרכב</label><input id="s-truck" inputmode="numeric">
     <label>סוג הרכב</label><input id="s-vtype">
     <label>מספר התעודה הבאה</label><input id="s-next" type="number" inputmode="numeric">
+    <div class="row" style="margin:8px 0 3px"><label style="margin:0">חתימת הנהג (נשמרת לכל התעודות)</label><button class="ghost sm" id="ds-clear" style="flex:0 0 auto">ניקוי</button></div>
+    <div class="sigwrap"><canvas id="dsig" width="900" height="300" style="width:100%;height:110px;display:block;touch-action:none"></canvas></div>
     <div class="chk"><input type="checkbox" id="s-hand"><span>מילוי התעודה בכתב יד</span></div>
   </div>
   <div class="card">
@@ -322,11 +330,11 @@ nav button[data-v="teudot"].on{color:var(--teal)}
   </div>
   <button class="pri" id="s-save" style="width:100%;margin-bottom:12px">שמירת הגדרות</button>
   <div class="card">
-    <h2>בלנקים</h2>
+    <h2>טפסים</h2>
     <div id="s-tpls"></div>
-    <div class="muted" style="margin:6px 0">צלמו בלנק ריק, ישר ובאור טוב. התוכנה תזהה את השדות לבד, ואתם רק תתקנו.</div>
-    <div class="grid2"><button class="pri" id="s-tpl-cam">📷 בלנק חדש</button><button id="s-tpl-gal">🖼 מהגלריה</button></div>
-    <input type="file" id="f-tpl" accept="image/*" hidden>
+    <div class="muted" style="margin:6px 0">צלמו טופס ריק, ישר ובאור טוב. התוכנה תזהה את השדות לבד, ואתם רק תתקנו.</div>
+    <div class="grid2"><button class="pri" id="s-tpl-cam">📷 טופס חדש</button><button id="s-tpl-gal">🖼 מהגלריה</button></div>
+    <input type="file" id="f-tpl" accept="image/*" hidden><input type="file" id="f-stamp" accept="image/*" hidden>
   </div>
   <div class="card">
     <h2>גיבוי</h2>
@@ -349,6 +357,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 <datalist id="dl-cargo"></datalist>
 <div id="sheet"><div class="box" id="sheet-box"></div></div>
 <div id="toast"></div>
+<button id="pv-fab" title="תצוגת התעודה">👁</button>
 
 <script>
 'use strict';
@@ -380,7 +389,7 @@ const DB={db:null,
   clear(s){return this.req(s,'readwrite',st=>st.clear())},
   all(s){return new Promise((res,rej)=>{const out=[];const t=this.db.transaction(s);const r=t.objectStore(s).openCursor();r.onsuccess=()=>{const c=r.result;if(c){out.push([c.key,c.value]);c.continue()}};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error)})}
 };
-let S={driver:'',truck:'',vtype:'',nextNo:30373,cargo:['משטח פאנלים','משטח אביזרים','קונסטרוקציה חבילה'],cargoW:{'משטח פאנלים':600,'משטח אביזרים':0,'קונסטרוקציה חבילה':0},clients:[],receivers:[],start:'',workDays:[0,1,2,3,4],lastClient:''};
+let S={driver:'',truck:'',vtype:'מנוף 60 טון',nextNo:30373,cargo:['משטח פאנלים','משטח אביזרים','קונסטרוקציה חבילה'],cargoW:{'משטח פאנלים':600,'משטח אביזרים':0,'קונסטרוקציה חבילה':0},clients:[],receivers:[],start:'',workDays:[0,1,2,3,4],lastClient:''};
 let DAYS={}, TEUDOT={}, DOCS={};
 const saveS=()=>DB.put('kv','settings',S);
 
@@ -427,7 +436,7 @@ function statsHtml(s){return `<div class="stat"><span>ימי עבודה</span><b
 
 /* ---------------- views ---------------- */
 let VIEW='home';
-function show(v){VIEW=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='teudot')));
+function show(v){VIEW=v;{const fb=document.getElementById('pv-fab');if(fb)fb.style.display=v==='edit'?'block':'none'}$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='teudot')));
   window.scrollTo(0,0);({home:renderHome,cal:renderCal,teudot:renderTeudot,docs:renderDocs,set:renderSet}[v]||(()=>{}))()}
 $$('nav button').forEach(b=>b.onclick=async()=>{if(VIEW==='edit')await leaveEditor();show(b.dataset.v)});
 
@@ -495,11 +504,11 @@ $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 
 /* ---------------- native helpers ---------------- */
 const CB={};
-window.cityDone=(id,city,err)=>{const f=CB[id];delete CB[id];f&&f(city,err)};
+window.cityDone=(id,city,err,lat,lon)=>{const f=CB[id];delete CB[id];f&&f(city,err,lat,lon)};
 window.voiceDone=(id,text,err)=>{const f=CB[id];delete CB[id];f&&f(text,err)};
 function getCity(){return new Promise(res=>{
   if(!B){res(['','nobridge']);return}
-  const id=uid();CB[id]=(c,e)=>res([c,e]);B.getCity(id)})}
+  const id=uid();CB[id]=(c,e,la,lo)=>res([c,e,la||0,lo||0]);B.getCity(id)})}
 const CITY_ERR={denied:'אין הרשאת מיקום',gps_off:'המיקום (GPS) כבוי בטלפון',timeout:'לא נמצא מיקום, נסו שוב',geocode:'לא הצלחתי לזהות את העיר (צריך אינטרנט)',nobridge:'זיהוי מיקום עובד רק באפליקציה'};
 function voice(){return new Promise(res=>{
   if(B){const id=uid();CB[id]=(t,e)=>res(t||'');B.voice(id);return}
@@ -593,7 +602,7 @@ function drawForm(c,T,redraw){
 }
 async function formDataUrl(T,type){
   await handReady();
-  const tp=tplOf(T);await Promise.all([...LOGOS,...(T.sig?[T.sig]:[]),...(tp?[tp.bg]:[])].map(imgReady));
+  const tp=tplOf(T);await Promise.all([...LOGOS,...(T.sig?[T.sig]:[]),...(tp?[tp.bg]:[]),...(tp&&S.driverSig?[S.driverSig]:[]),...(T.stamp?[T.stamp]:[])].map(imgReady));
   const cv=document.createElement('canvas');[cv.width,cv.height]=formSize(T);drawTeuda(cv.getContext('2d'),T);
   return type==='jpg'?cv.toDataURL('image/jpeg',0.92):cv.toDataURL('image/png');
 }
@@ -604,7 +613,7 @@ function blankRows(){return[{},{},{},{}]}
 async function newTeuda(){
   const tpl=await chooseTemplate();if(tpl===null)return;
   T={id:uid(),no:S.nextNo,created:Date.now(),date:today(),client:'',driver:S.driver||'',truck:S.truck||'',vtype:S.vtype||'',origin:'',dest:'',rows:blankRows(),loadDate:'',loadFrom:'',loadTo:'',unloadDate:'',unloadFrom:'',unloadTo:'',hours:'',hoursManual:false,notes:'',receiver:'',sig:'',sigBy:'',tpl};
-  S.nextNo=(+S.nextNo||0)+1;await saveS();
+  {const tp=tplOf(T);if(tp&&tp.builtin){S.tplNo=S.tplNo||{};if(!S.tplNo[tp.id])S.tplNo[tp.id]=14416;T.no=S.tplNo[tp.id]++;T.date=today()}else if(tp&&tp.fields.some(f=>f.key==='no')){if(!tp.nextNo){const v=+prompt('מה המספר הבא של הטופס הזה? (למשל 14416)')||0;tp.nextNo=v}T.no=tp.nextNo||'';if(tp.nextNo)tp.nextNo++}else if(!tp){S.nextNo=(+S.nextNo||0)+1}else T.no='';}await saveS();
   TEUDOT[T.id]=T;await DB.put('teudot',T.id,T);
   openEditor();
 }
@@ -619,7 +628,13 @@ $('#t-new').onclick=()=>newTeuda();
 const pv=$('#pv'),pctx=pv.getContext('2d');
 let drawReq=0;
 function redrawPv(){if(drawReq)return;drawReq=requestAnimationFrame(()=>{drawReq=0;if(T)drawTeuda(pctx,T,redrawPv)})}
-pv.addEventListener('click',e=>{const r=pv.getBoundingClientRect();const x=(e.clientX-r.left)*pv.width/r.width,y=(e.clientY-r.top)*pv.height/r.height;
+let stDrag=null,stMoved=false;
+pv.addEventListener('pointerdown',e=>{if(!T||!T.stamp)return;const r=pv.getBoundingClientRect();const x=(e.clientX-r.left)*pv.width/r.width,y=(e.clientY-r.top)*pv.height/r.height;const p=stampPos(T);
+  if(Math.hypot(x-p.x,y-p.y)<p.w*0.6){stDrag={dx:x-p.x,dy:y-p.y,p:{...p}};stMoved=false;pv.setPointerCapture(e.pointerId);e.preventDefault()}});
+pv.addEventListener('pointermove',e=>{if(!stDrag)return;const r=pv.getBoundingClientRect();const x=(e.clientX-r.left)*pv.width/r.width,y=(e.clientY-r.top)*pv.height/r.height;T.stampPos={...stDrag.p,x:x-stDrag.dx,y:y-stDrag.dy};stMoved=true;redrawPv()});
+pv.addEventListener('pointerup',()=>{if(stDrag){stDrag=null;if(stMoved)changed()}});
+pv.style.touchAction='pan-y';
+pv.addEventListener('click',e=>{if(stMoved){stMoved=false;return}const r=pv.getBoundingClientRect();const x=(e.clientX-r.left)*pv.width/r.width,y=(e.clientY-r.top)*pv.height/r.height;
   const t=tplOf(T);if(t){if(x>t.w*0.78&&y<t.h*0.12)openSaved();return}
   if(x>=CUBES.x&&x<=CUBES.x+CUBES.w&&y>=CUBES.y&&y<=CUBES.y+CUBES.h)openSaved()});
 
@@ -656,17 +671,23 @@ $('#cr-gear').onclick=()=>{
 $('#e-drv').onclick=()=>{
   const inp=(f,l,type='text',extra='')=>`<label>${l}</label><input type="${type}" data-s="${f}" value="${esc(T[f]??'')}" ${extra}>`;
   openSheet(`<h2>פרטי נהג ורכב</h2><div class="grid2"><div>${inp('date','תאריך','date')}</div><div>${inp('no',"מס' תעודה",'number','inputmode="numeric"')}</div></div>
-   ${inp('driver','שם הנהג')}<div class="grid2"><div>${inp('truck',"מס' הרכב",'text','inputmode="numeric"')}</div><div>${inp('vtype','סוג הרכב')}</div></div>
+   ${inp('driver','שם הנהג')}<div class="grid2"><div>${inp('truck',"מס' הרכב",'text','inputmode="numeric"')}</div><div>${inp('vtype','סוג הרכב','text','list="dl-vtype" autocomplete="off"')}</div></div><datalist id="dl-vtype">${[...new Set(['מנוף 60 טון',...((S.hist||{}).vtype||[])])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
    <div class="chk"><input type="checkbox" id="dv-keep" checked><span>לשמור כברירת מחדל לתעודות הבאות</span></div>
    <button class="pri" id="dv-ok" style="width:100%;margin-top:8px">סגירה</button>`);
   $$('#sheet [data-s]').forEach(el=>el.oninput=()=>{const f=el.dataset.s;T[f]=f==='no'?(+el.value||''):el.value;changed()});
   $('#dv-ok').onclick=async()=>{if($('#dv-keep').checked){S.driver=T.driver||'';S.truck=T.truck||'';S.vtype=T.vtype||'';await saveS()}closeSheet()};
 };
-function visRows(){let n=0;T.rows.forEach((r,i)=>{if(r.cargo||r.qty||r.weight||r.ship)n=i+1});return Math.max(1,n,T._shown||0)}
-function rowsHtml(){const n=visRows();return T.rows.slice(0,n).map((r,i)=>`<div class="cbox">
+function rowSpec(){const t=tplOf(T);if(!t)return{max:4,cols:null};
+  const rk=t.fields.map(f=>f.key.match(/^r(\d+)\.(.+)$/)).filter(Boolean);if(!rk.length)return{max:0,cols:null};
+  const max=Math.max(...rk.map(m=>+m[1]));const r1=t.fields.filter(f=>/^r1\./.test(f.key)).sort((a,b)=>b.x-a.x).map(f=>f.key.slice(3));
+  const std=r1.every(c=>ROWN[c]);return{max,cols:std?null:r1}}
+function visRows(){const sp=rowSpec();while(T.rows.length<sp.max)T.rows.push({});let n=0;T.rows.forEach((r,i)=>{if(Object.values(r).some(v=>v&&v!==true))n=i+1});return Math.min(sp.max,Math.max(1,n,T._shown||0))}
+function rowsHtml(){const sp=rowSpec(),n=visRows();
+  if(sp.cols)return T.rows.slice(0,n).map((r,i)=>`<div class="cbox"><div class="row" style="justify-content:space-between"><b style="flex:0">${i+1}</b>${n>1?`<button class="x" data-x="${i}" style="flex:0">✕</button>`:''}</div><div class="grid2">${sp.cols.map((c,ci)=>`<div><label style="margin:2px 0 1px">${esc(c.startsWith('x:')?c.slice(2):ROWN[c]||c)}</label><input data-r="${i}" data-k="${esc(c)}" list="dlr${ci}" autocomplete="off" value="${esc(r[c]||'')}"></div>`).join('')}</div></div>`).join('')+sp.cols.map((c,ci)=>`<datalist id="dlr${ci}">${(((S.hist||{})['r:'+c])||[]).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('');
+  return T.rows.slice(0,n).map((r,i)=>`<div class="cbox">
   <div class="cl1"><input data-r="${i}" data-k="cargo" list="dl-cargo" autocomplete="off" placeholder="סוג המטען" value="${esc(r.cargo||'')}"><input data-r="${i}" data-k="qty" inputmode="numeric" placeholder="כמות" value="${esc(r.qty||'')}">${n>1?`<button class="x" data-x="${i}">✕</button>`:'<span></span>'}</div>
   <div class="cl2"><input data-r="${i}" data-k="weight" placeholder="משקל" value="${esc(r.weight||'')}"><input data-r="${i}" data-k="ship" placeholder="מס' ת. משלוח" value="${esc(r.ship||'')}"><button class="sm ocr" data-ocr="${i}">📷</button></div></div>`).join('')}
-function drawRows(){$('#e-rows').innerHTML=rowsHtml();bindRows();$('#row-add').style.display=visRows()<4?'':'none'}
+function drawRows(){const sp=rowSpec();$('#e-rows').innerHTML=rowsHtml();bindRows();$('#row-add').style.display=visRows()<sp.max?'':'none';$('#rows-title').textContent=sp.cols?'שורות':'מטען';$('#rows-card').style.display=sp.max?'':'none'}
 function fmtW(kg){if(!(kg>0))return'';if(kg>=1000){const t=Math.round(kg/10)/100;return `${String(t)} טון`}return `${Math.round(kg)} ק"ג`}
 function autoWeight(i){const r=T.rows[i];if(!r||r.wManual)return;const w=(S.cargoW||{})[(r.cargo||'').trim()];
   if(w>0){r.weight=fmtW(w*(+r.qty>0?+r.qty:1));const el=$(`#e-rows [data-r="${i}"][data-k="weight"]`);if(el)el.value=r.weight}}
@@ -678,9 +699,35 @@ function askWeight(i){const name=(T.rows[i].cargo||'').trim();if(!name||(S.cargo
   $('#aw-fix').onclick=async()=>{const kg=+$('#aw-kg').value;if(!(kg>0)){toast('נא להזין משקל');return}S.cargoW={...S.cargoW,[name]:kg};if(!S.cargo.includes(name))S.cargo.push(name);await saveS();refreshLists();closeSheet();autoWeight(i);changed()};
   $('#aw-var').onclick=async()=>{S.cargoW={...S.cargoW,[name]:0};if(!S.cargo.includes(name))S.cargo.push(name);await saveS();refreshLists();closeSheet()};
 }
+function renderExtra(){const t=tplOf(T);const keys=t?[...new Set(t.fields.map(f=>f.key).filter(k=>k.startsWith('x:')))]:[];
+  $('#x-card').style.display=keys.length?'':'none';T.extra=T.extra||{};
+  $('#x-fields').innerHTML=keys.map((k,i)=>{const nm=k.slice(2),fx=(t.fields.find(f=>f.key===k&&f.fixed)||{}).fixed||'';const h=((S.hist||{})['x:'+nm]||[]);return `<label>${esc(nm)}${fx?' (קבוע)':''}</label><input data-x="${esc(nm)}" list="dlx${i}" autocomplete="off" placeholder="${esc(fx||(h.length?'לחצו לבחירה מהרשימה':''))}" value="${esc(T.extra[nm]||'')}"><datalist id="dlx${i}">${h.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`}).join('');
+  $$('#x-fields input').forEach(el=>el.oninput=()=>{T.extra[el.dataset.x]=el.value;changed()})}
+function rowRoles(cols){const roles={};let grp=null,seenT=false;for(const c of cols){const l=norm(c.startsWith('x:')?c.slice(2):'');
+    if(l.includes('התחל')){grp=l.includes('מרחק')?'o':l.includes('שעות')?'t':(seenT?'o':'t');if(grp==='t')seenT=true;roles[grp+'S']=c}
+    else if(grp&&l.includes('גמר'))roles[grp+'E']=c;else if(grp&&l.includes('סה'))roles[grp+'T']=c;else if(!roles.place&&!grp)roles.place=c}
+  return roles}
+function rowCalc(i){const sp=rowSpec();if(!sp.cols)return;const R=rowRoles(sp.cols),r=T.rows[i];
+  if(R.tS&&R.tE&&R.tT&&r[R.tS]&&r[R.tE]){const[a,b]=[r[R.tS],r[R.tE]].map(v=>{const m=String(v).match(/(\d{1,2})[:.](\d{2})/);return m?+m[1]*60+ +m[2]:NaN});if(!isNaN(a)&&!isNaN(b)){let d=b-a;if(d<0)d+=1440;r[R.tT]=durTxt(d)}}
+  if(R.oS&&R.oE&&R.oT&&r[R.oS]!==undefined&&r[R.oE]){const d=(+r[R.oE])-(+r[R.oS]);if(!isNaN(d))r[R.oT]=String(d)}}
+async function roadKm(a,b){
+  const hav=()=>{const R=6371,toR=Math.PI/180,dLa=(b._lat-a._lat)*toR,dLo=(b._lon-a._lon)*toR;const h=Math.sin(dLa/2)**2+Math.cos(a._lat*toR)*Math.cos(b._lat*toR)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))*1.25};
+  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),7000);
+    const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${a._lon},${a._lat};${b._lon},${b._lat}?overview=false`,{signal:ctl.signal});const j=await r.json();
+    if(j.routes&&j.routes[0])return Math.round(j.routes[0].distance/1000)}catch(e){}
+  return Math.round(hav())}
+async function rowLocate(i){const cur=T;const[,,lat,lon]=await getCity();if(!lat||cur!==T)return;const r=T.rows[i];if(!r)return;r._lat=lat;r._lon=lon;
+  const sp=rowSpec();if(!sp.cols||i===0){changed();return}const R=rowRoles(sp.cols),p=T.rows[i-1];
+  if(p&&p._lat&&R.oS&&!r._odoManual){const base=+(p[R.oE]||p[R.oS]);if(!isNaN(base)&&base>0){const km=await roadKm(p,r);if(cur!==T)return;
+    r[R.oS]=String(Math.round(base+km));rowCalc(i);drawRows();toast(`נסעת ${km} ק"מ`)}}changed()}
+function rowAutoStart(i){const sp=rowSpec();if(!sp.cols)return;const R=rowRoles(sp.cols),r=T.rows[i];if(R.tS&&!r[R.tS])r[R.tS]=nowHM();
+  if(i>0){const p=T.rows[i-1];if(R.tE&&!p[R.tE])p[R.tE]=nowHM();if(R.oE&&!p[R.oE]&&p[R.oS])p[R.oE]=p[R.oS];if(R.oS&&!r[R.oS]&&p[R.oE])r[R.oS]=p[R.oE];rowCalc(i-1)}rowCalc(i);
+  if(!r._lat)rowLocate(i)}
 function bindRows(){
   $$('#e-rows input').forEach(el=>{const i=+el.dataset.r,k=el.dataset.k;
-    el.oninput=()=>{const r=T.rows[i];r[k]=el.value;if(k==='weight')r.wManual=!!el.value;if(k==='qty'||k==='cargo')autoWeight(i);changed()};
+    el.oninput=()=>{const r=T.rows[i];r[k]=el.value;{const sp0=rowSpec();if(sp0.cols&&k===rowRoles(sp0.cols).oS)r._odoManual=!!el.value}if(k==='weight')r.wManual=!!el.value;if(k==='qty'||k==='cargo')autoWeight(i);
+      const sp=rowSpec();if(sp.cols){const R=rowRoles(sp.cols);if(k===R.place&&el.value&&R.tS&&!r[R.tS]){rowAutoStart(i);drawRows();const f=$(`#e-rows [data-r="${i}"][data-k="${CSS.escape(k)}"]`);if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}}else if(k!==R.tT&&k!==R.oT){rowCalc(i);[R.tT,R.oT].forEach(c=>{if(!c)return;const o=$(`#e-rows [data-r="${i}"][data-k="${CSS.escape(c)}"]`);if(o)o.value=r[c]||''})}}
+      changed()};
     if(k==='cargo')el.onchange=()=>{autoWeight(i);changed();askWeight(i)};});
   $$('#e-rows [data-x]').forEach(b=>b.onclick=()=>{const i=+b.dataset.x;T.rows.splice(i,1);T.rows.push({});T._shown=Math.max(1,visRows()-1);drawRows();changed()});
   $$('#e-rows [data-ocr]').forEach(b=>b.onclick=()=>scanShip(+b.dataset.ocr,b));
@@ -700,11 +747,16 @@ function scanShip(i,btn){
     $$('#sheet .ocrpick').forEach(b=>b.onclick=()=>{put(b.dataset.v);closeSheet()});$('#op-x').onclick=closeSheet};
   B.scanText(id);
 }
-$('#row-add').onclick=()=>{T._shown=Math.min(4,visRows()+1);drawRows();const l=$$('#e-rows [data-k="cargo"]');l[l.length-1].focus()};
+$('#row-add').onclick=()=>{T._shown=Math.min(rowSpec().max,visRows()+1);if(rowSpec().cols)rowAutoStart(T._shown-1);drawRows();changed();const l=$$('#e-rows .cbox');const i=l[l.length-1]&&l[l.length-1].querySelector('input');if(i)i.focus()};
 function renderGps(){$('#g-origin').textContent=T.origin||'לחצו';$('#g-dest').textContent=T.dest||'לחצו'}
 function renderNotes(){const n=(T.notes||'').trim();$('#n-tog').textContent=n?'📝 '+n:'📝 הערה';$('#n-tog').classList.toggle('has',!!n)}
 $('#n-tog').onclick=()=>{const b=$('#n-box');const o=b.style.display==='none';b.style.display=o?'':'none';if(o)b.querySelector('textarea').focus()};
 function fillEditor(){
+  {const t=tplOf(T),has=k=>!t||t.fields.some(f=>f.key===k);const vis=(el,on)=>{if(el)el.style.display=on?'':'none'};
+   const ci=$('#v-edit [data-f=client]');vis(ci,has('client'));vis(ci&&ci.previousElementSibling,has('client'));
+   vis($('#v-edit .gps2'),has('origin')||has('dest'));vis($('#cr-btn')&&$('#cr-btn').closest('.card'),['loadFrom','loadTo','unloadFrom','unloadTo'].some(has));
+   vis($('#n-tog'),has('notes'));vis(ci&&ci.closest('.card'),has('client')||has('origin')||has('dest'));}
+  renderExtra();
   {const[w,h]=formSize(T);if(pv.width!==w||pv.height!==h){pv.width=w;pv.height=h}}
   $('#e-title').textContent=`תעודה ${T.no}`;
   $$('#v-edit [data-f]').forEach(el=>{el.value=T[el.dataset.f]??''});
@@ -728,6 +780,7 @@ pages.addEventListener('scroll',()=>{clearTimeout(pages._t);pages._t=setTimeout(
 $('#e-auto').onclick=()=>{
   setF('date',today());if(S.driver)T.driver=S.driver;if(S.truck)T.truck=S.truck;if(S.vtype)T.vtype=S.vtype;
   const prev=Object.values(TEUDOT).filter(t=>t.id!==T.id).sort((a,b)=>b.created-a.created)[0];
+  if(prev&&prev.extra&&prev.tpl===T.tpl){T.extra={...prev.extra,...Object.fromEntries(Object.entries(T.extra||{}).filter(([,v])=>v))};renderExtra()}
   if(prev){if(!T.client&&prev.client)setF('client',prev.client);
     if(!T.rows.some(r=>r.cargo)){T.rows=(prev.rows||[]).map(r=>({cargo:r.cargo||''}));while(T.rows.length<4)T.rows.push({});T._shown=Math.max(1,T.rows.filter(r=>r.cargo).length);drawRows()}}
   changed();toast(prev?'מולא מהתעודה הקודמת':'מולא: תאריך, נהג, מס\' רכב')};
@@ -760,13 +813,46 @@ $('#sig-clear').onclick=()=>{sctx.clearRect(0,0,sig.width,sig.height);T.sig='';T
 
 /* hidden: saved receivers (opened only by tapping the cubes logo) */
 function openSaved(){
-  const l=S.receivers||[];
-  openSheet(`<h2>…</h2>${l.length?l.map((r,i)=>`<div class="recv" data-i="${i}"><img src="${r.sig}"><div class="grow" style="flex:1">${esc(r.name)}</div><button class="sm" data-del="${i}">✕</button></div>`).join(''):'<div class="muted">אין נתונים שמורים</div>'}<button style="width:100%;margin-top:10px" id="rv-x">סגירה</button>`);
+  const l=S.receivers||[],st=S.stamps||[];
+  openSheet(`<h2>…</h2>
+   <div class="muted" style="margin-bottom:4px">חתימות</div>${l.length?l.map((r,i)=>`<div class="recv" data-i="${i}"><img src="${r.sig}"><div class="grow" style="flex:1">${esc(r.name)}</div><button class="sm" data-del="${i}">✕</button></div>`).join(''):'<div class="muted">אין</div>'}
+   <div class="muted" style="margin:10px 0 4px">חותמות</div>${st.map((x,i)=>`<div class="recv" data-st="${i}"><img src="${x.img}"><div class="grow" style="flex:1">${esc(x.name||'חותמת')}</div><button class="sm" data-sdel="${i}">✕</button></div>`).join('')}
+   <div class="grid2" style="margin-top:8px"><button class="sm" id="st-new">📷 חותמת חדשה</button><button class="sm" id="st-gal">🖼 מהגלריה</button></div>
+   ${T&&T.stamp?'<button class="sm" id="st-rm" style="width:100%;margin-top:6px">הסרת החותמת מהתעודה</button>':''}
+   <button style="width:100%;margin-top:10px" id="rv-x">סגירה</button>`);
   $('#rv-x').onclick=closeSheet;
-  $$('#sheet .recv').forEach(el=>el.onclick=e=>{const i=+el.dataset.i;
+  $$('#sheet .recv[data-i]').forEach(el=>el.onclick=e=>{const i=+el.dataset.i;
     if(e.target.dataset.del!==undefined){if(confirm('למחוק?')){S.receivers.splice(i,1);saveS();openSaved()}return}
     const r=S.receivers[i];setF('receiver',r.name);T.sig=r.sig;T.sigBy='saved';changed();loadSigPad();closeSheet()});
+  $$('#sheet .recv[data-st]').forEach(el=>el.onclick=e=>{const i=+el.dataset.st;
+    if(e.target.dataset.sdel!==undefined){if(confirm('למחוק את החותמת?')){S.stamps.splice(i,1);saveS();openSaved()}return}
+    T.stamp=S.stamps[i].img;T.stampPos=null;changed();closeSheet();toast('החותמת נוספה — אפשר לגרור אותה בלשונית "תעודה"')});
+  const pick=cap=>{const f=$('#f-stamp');if(cap)f.setAttribute('capture','environment');else f.removeAttribute('capture');f.value='';f.click()};
+  $('#st-new').onclick=()=>pick(true);$('#st-gal').onclick=()=>pick(false);
+  if($('#st-rm'))$('#st-rm').onclick=()=>{T.stamp='';changed();closeSheet()};
 }
+/* stamp capture: crop + remove paper background */
+async function stampFromFile(file){
+  const img=await loadFile(file);const W=Math.min(1200,img.naturalWidth),H=Math.round(img.naturalHeight*W/img.naturalWidth);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(img,0,0,W,H);
+  openSheet(`<h2>סמנו את החותמת</h2><div class="muted">גררו מלבן סביב החותמת</div><canvas id="st-cv" width="${W}" height="${H}" style="width:100%;touch-action:none;border-radius:8px"></canvas>
+   <label>שם</label><input id="st-name" placeholder="למשל: חברת החשמל"><div class="grid2" style="margin-top:8px"><button class="pri" id="st-ok">שמירה</button><button id="st-x">ביטול</button></div>`);
+  $('#sheet .box').classList.add('tall');
+  const sc=$('#st-cv'),x=sc.getContext('2d');let r=null,st=null;const draw=()=>{x.drawImage(cv,0,0);if(r){x.strokeStyle='#ff7a59';x.lineWidth=4;x.strokeRect(r.x,r.y,r.w,r.h)}};draw();
+  const pt=e=>{const b=sc.getBoundingClientRect();return{x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}};
+  sc.onpointerdown=e=>{st=pt(e);sc.setPointerCapture(e.pointerId)};sc.onpointermove=e=>{if(!st)return;const q=pt(e);r={x:Math.min(q.x,st.x),y:Math.min(q.y,st.y),w:Math.abs(q.x-st.x),h:Math.abs(q.y-st.y)};draw()};sc.onpointerup=()=>{st=null};
+  $('#st-x').onclick=closeSheet;
+  $('#st-ok').onclick=async()=>{const R=r&&r.w>20&&r.h>20?r:{x:0,y:0,w:W,h:H};
+    const o=document.createElement('canvas');o.width=Math.round(R.w);o.height=Math.round(R.h);const oc=o.getContext('2d');oc.drawImage(cv,R.x,R.y,R.w,R.h,0,0,o.width,o.height);
+    const d=oc.getImageData(0,0,o.width,o.height),p=d.data;
+    for(let i=0;i<p.length;i+=4){const l=p[i]*.3+p[i+1]*.59+p[i+2]*.11;const a=Math.max(0,Math.min(255,(215-l)*2.2));p[i+3]=a;if(a>0){const k=0.85;p[i]*=k;p[i+1]*=k;p[i+2]*=k}}
+    oc.putImageData(d,0,0);const w=Math.min(500,o.width),h=Math.round(o.height*w/o.width);const f=document.createElement('canvas');f.width=w;f.height=h;f.getContext('2d').drawImage(o,0,0,w,h);
+    S.stamps=[...(S.stamps||[]),{name:$('#st-name').value.trim()||'חותמת',img:f.toDataURL('image/png')}];await saveS();closeSheet();toast('החותמת נשמרה');openSaved()};
+}
+function stampPos(T){if(T.stampPos)return T.stampPos;const t=tplOf(T);
+  if(t&&t.id==='iec')return{x:300,y:1392,w:250,r:-0.12};if(!t)return{x:330,y:1300,w:230,r:-0.1};return{x:t.w*0.3,y:t.h*0.86,w:t.w*0.18,r:-0.1}}
+function drawStamp(c,T,redraw){if(!T.stamp)return;const im=imgOf(T.stamp,redraw);if(!(im.complete&&im.naturalWidth))return;const p=stampPos(T),h=p.w*im.naturalHeight/im.naturalWidth;
+  c.save();c.translate(p.x,p.y);c.rotate(p.r||0);c.globalAlpha=.92;c.drawImage(im,-p.w/2,-h/2,p.w,h);c.restore()}
 function rememberReceiver(){
   if(T.sigBy!=='hand'||!T.sig||!(T.receiver||'').trim())return;
   const name=T.receiver.trim();S.receivers=(S.receivers||[]).filter(r=>r.name!==name);S.receivers.unshift({name,sig:T.sig});
@@ -777,6 +863,7 @@ async function finishTeuda(){
   if(T.driver)S.driver=T.driver;if(T.truck)S.truck=T.truck;if(T.vtype)S.vtype=T.vtype;
   const c=(T.client||'').trim();if(c){S.clients=[c,...(S.clients||[]).filter(x=>x!==c)].slice(0,100);S.lastClient=c}
   for(const r of T.rows){const g=(r.cargo||'').trim();if(g&&!S.cargo.includes(g))S.cargo.push(g)}
+  {S.hist=S.hist||{};const push=(k,v)=>{v=String(v||'').trim();if(!v)return;S.hist[k]=[v,...(S.hist[k]||[]).filter(x=>x!==v)].slice(0,30)};push('vtype',T.vtype);for(const[n,v]of Object.entries(T.extra||{}))push('x:'+n,v);for(const r of T.rows||[])for(const[c,v]of Object.entries(r))if(c.startsWith('x:')&&!/^[\d:.\s]+$/.test(String(v)))push('r:'+c,v)}
   await saveS();TEUDOT[T.id]=T;await DB.put('teudot',T.id,T);refreshLists();
 }
 async function leaveEditor(){if(T)await finishTeuda()}
@@ -795,6 +882,7 @@ $('#e-send').onclick=async()=>{await finishTeuda();const cur=T;
     cur.sentAt=Date.now();await DB.put('teudot',cur.id,cur)};
   $('#sf-pdf').onclick=()=>go(true);$('#sf-img').onclick=()=>go(false);$('#sf-x').onclick=closeSheet};
 
+$('#pv-fab').onclick=async()=>{if(!T)return;const url=await formDataUrl(T,'png');openSheet(`<img class="full" src="${url}" style="border:1px solid var(--line)"><button style="width:100%;margin-top:8px" id="pf-x">סגירה</button>`);$('#sheet .box').classList.add('tall');$('#pf-x').onclick=closeSheet};
 /* ---------------- documents ---------------- */
 let docFilter='',pendingKind='doc';
 function todayClient(){const k=today();const t=Object.values(TEUDOT).filter(t=>(t.date||dkey(new Date(t.created)))===k&&t.client).sort((a,b)=>b.created-a.created)[0];return t?t.client:(S.lastClient||'')}
@@ -855,28 +943,86 @@ async function viewDoc(id){
   $('#vd-del').onclick=async()=>{if(!confirm('למחוק את התמונה?'))return;delete DOCS[id];await DB.del('docs',id);await DB.del('imgs',id);closeSheet();renderDocs()};
 }
 
+/* ---------------- built-in form: חברת החשמל ---------------- */
+const IEC_COLS=[['x:פרטי העבודה ונסיעות',973,1305,false],['x:שעות התחלה',902,973,true],['x:שעות גמר',830,902,true],['x:שעות סהכ',765,830,true],
+  ['x:מד מרחק התחלה',668,765,true],['x:מד מרחק גמר',570,668,true],['x:מד מרחק סהכ',502,570,true],['x:מקבל שם וחתימה',228,502,false],['x:מקבל מדור',185,228,true],['x:מקבל מחלקה',98,185,true]];
+const IEC_ROW0=670,IEC_RH=49.1,IEC_ROWS=14;
+function iecFields(){const F=[
+  {key:'date',x:95,y:244,w:165,h:36,erase:false},{key:'no',x:350,y:236,w:205,h:44,style:'print',erase:false},
+  {key:'x:שם הספק',x:845,y:325,w:320,h:36,fixed:'שחם-גיא',erase:false},{key:'truck',x:445,y:325,w:268,h:36,erase:false},{key:'vtype',x:95,y:325,w:192,h:36,erase:false},
+  {key:'x:סכום',x:860,y:404,w:355,h:28,comb:10,erase:false},{key:'x:מס הזמנה',x:92,y:398,w:243,h:32,comb:10,erase:false},
+  {key:'x:מדור',x:1138,y:484,w:50,h:28,comb:2,erase:false},{key:'x:מחלקה',x:858,y:484,w:77,h:28,comb:3,erase:false},
+  {key:'x:סעיף פקודה',x:527,y:484,w:70,h:28,comb:2,erase:false},{key:'x:תקציב פקודה',x:92,y:484,w:153,h:28,comb:6,erase:false},
+  {key:'x:סהכ שעות עבודה',x:770,y:1362,w:64,h:60,center:true,erase:false},{key:'x:סהכ קמ',x:507,y:1362,w:64,h:60,center:true,erase:false},
+  {key:'driver',x:960,y:1452,w:235,h:34,erase:false},{key:'driverSig',x:995,y:1500,w:170,h:34,erase:false}];
+  for(let r=0;r<IEC_ROWS;r++)for(const[k,x1,x2,cen]of IEC_COLS)F.push({key:`r${r+1}.${k}`,x:x1+4,y:Math.round(IEC_ROW0+r*IEC_RH+5),w:x2-x1-8,h:Math.round(IEC_RH-10),center:cen,erase:false});
+  return F}
+function drawIEC(c){const W=1417,H=1640;c.fillStyle='#fff';c.fillRect(0,0,W,H);c.direction='rtl';
+  const tx=(x,y,s,sz,o={})=>{c.font=`${o.b===false?'':'700 '}${sz}px ${FONT}`;c.fillStyle='#000';c.textAlign=o.a||'right';c.fillText(s,x,y)};
+  const ln=(x1,y1,x2,y2,w=2)=>{c.strokeStyle='#000';c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()};
+  const comb=(x1,x2,y,n)=>{ln(x1,y,x2,y,2.5);for(let i=0;i<=n;i++){const x=x1+(x2-x1)*i/n;ln(x,y,x,y-24,2.5)}};
+  const head=imgOf('iec_head.png');if(head.complete&&head.naturalWidth)c.drawImage(head,1035,35,280,177);
+  tx(1068,278,'דו"ח, קבלן שרות, יומי מס\'',40);ln(345,284,560,284);tx(342,278,'תאריך',27);ln(90,284,262,284);
+  tx(1290,362,'שם הספק',27);ln(840,366,1172,366);tx(826,362,"מס' רכב",27);ln(440,366,718,366);tx(398,362,'סוג רכב',27);ln(90,366,292,366);
+  tx(1290,428,'סכום',27);comb(860,1215,434,10);tx(892,456,'21',15,{a:'center'});tx(1022,456,'ש"ח',15,{a:'center'});tx(1212,456,'30 א"ג',15);
+  comb(92,335,430,10);tx(330,456,"מס' הזמנה מערכת תחבורה",17);
+  tx(1290,508,'מדור',27);comb(1138,1188,514,2);tx(1145,532,'41',13,{a:'center'});tx(1182,532,'42',13,{a:'center'});
+  tx(1065,508,'מחלקה',27);comb(858,935,514,3);tx(866,532,'38',13,{a:'center'});tx(928,532,'40',13,{a:'center'});
+  tx(775,508,'סעיף -פקודה',25);comb(527,597,514,2);tx(535,532,'36',13,{a:'center'});tx(590,532,'37',13,{a:'center'});
+  tx(430,508,'תקציב -פקודה',25);comb(92,245,514,6);tx(100,532,'31',13,{a:'center'});tx(238,532,'36',13,{a:'center'});
+  // table
+  const T0=534,H1=578,H2=670,TB=IEC_ROW0+IEC_ROWS*IEC_RH,L=98,R=1305;
+  c.lineWidth=3;c.strokeStyle='#000';c.strokeRect(L,T0,R-L,1560-T0);
+  ln(L,H2,R,H2,2.5);ln(L,H1,973,H1,2);
+  for(let r=1;r<IEC_ROWS;r++)ln(L,IEC_ROW0+r*IEC_RH,R,IEC_ROW0+r*IEC_RH,1.5);
+  for(const x of[973,765,502])ln(x,T0,x,TB,2.5);
+  for(const x of[902,830,668,570,228,185])ln(x,H1,x,TB,1.8);
+  tx(1139,612,'פרטי העבודה',24,{a:'center'});tx(1139,642,'ונסיעות',24,{a:'center'});
+  tx(869,566,'שעות עבודת הנהג',24,{a:'center'});tx(633,566,'מד מרחק',24,{a:'center'});tx(365,566,'מקבל השרות',24,{a:'center'});
+  const vt=(x,s)=>{c.save();c.translate(x,624);c.rotate(-Math.PI/2);c.font=`700 21px ${FONT}`;c.textAlign='center';c.fillStyle='#000';c.fillText(s,0,8);c.restore()};
+  vt(937,'התחלה');vt(866,'גמר');vt(797,'סה"כ');vt(206,'מדור');
+  tx(716,632,'התחלה',23,{a:'center'});tx(619,632,'גמר',23,{a:'center'});tx(536,632,'סה"כ',23,{a:'center'});tx(365,632,'שם וחתימה',23,{a:'center'});tx(141,632,'מחלקה',23,{a:'center'});
+  // footer
+  ln(L,TB,R,TB,2.5);ln(L,TB+70,R,TB+70,2.5);for(const x of[837,768,573,505])ln(x,TB,x,TB+70,2);
+  tx(1035,TB+28,'סה"כ שעות עבודה',22);tx(766,TB+28,'סה"כ ק"מ',22);tx(502,TB+28,'אישור המחלקה המעסיקה',22);
+  ln(770,TB+70,770,1560,2.5);tx(766,TB+98,'אישור רכז התחבורה',22);
+  tx(1300,1482,'שם הנהג',24);ln(960,1488,1195,1488,1.5);tx(1300,1530,'חתימת הנהג',24);ln(995,1536,1165,1536,1.5);
+}
+const BUILTIN_TPLS=[{id:'iec',name:'חברת החשמל',w:1417,h:1640,builtin:true,bg:'',fields:iecFields()}];
+let SG_THUMB='';async function makeSgThumb(){await Promise.all(LOGOS.map(imgReady));const cv=document.createElement('canvas');cv.width=FW;cv.height=FH;const sv=S.hand;drawForm(cv.getContext('2d'),{no:S.nextNo,rows:[{},{},{},{}]});SG_THUMB=cv.toDataURL('image/jpeg',.6)}
+async function initBuiltinTpls(){await imgReady('iec_head.png');const cv=document.createElement('canvas');cv.width=1417;cv.height=1640;drawIEC(cv.getContext('2d'));BUILTIN_TPLS[0].bg=cv.toDataURL('image/png')}
 /* ---------------- custom form templates ---------------- */
 const FIELD_DEFS=[['date','תאריך'],['no',"מס' תעודה"],['client','שם הלקוח'],['driver','שם הנהג'],['truck',"מס' הרכב"],['vtype','סוג הרכב'],['origin','מוצא'],['dest','יעד'],
  ['loadDate','תאריך העמסה'],['loadFrom','העמסה משעה'],['loadTo','העמסה עד שעה'],['unloadDate','תאריך פריקה'],['unloadFrom','פריקה משעה'],['unloadTo','פריקה עד שעה'],['hours','סה"כ שעות'],
- ['notes','הערות'],['receiver','שם המקבל'],['sig','חתימה']];
+ ['notes','הערות'],['receiver','שם המקבל'],['sig','חתימת המקבל'],['driverSig','חתימת הנהג']];
 for(let i=1;i<=4;i++)FIELD_DEFS.push([`r${i}.cargo`,`סוג מטען ${i}`],[`r${i}.qty`,`כמות ${i}`],[`r${i}.weight`,`משקל ${i}`],[`r${i}.ship`,`ת. משלוח ${i}`]);
 const FIELD_NAME=Object.fromEntries(FIELD_DEFS);
 const DATE_KEYS=['date','loadDate','unloadDate'];
-function tplOf(T){return T&&T.tpl&&T.tpl!=='builtin'?(S.templates||[]).find(t=>t.id===T.tpl)||null:null}
+function tplOf(T){if(!T||!T.tpl||T.tpl==='builtin')return null;return BUILTIN_TPLS.find(t=>t.id===T.tpl)||(S.templates||[]).find(t=>t.id===T.tpl)||null}
 function formSize(T){const t=tplOf(T);return t?[t.w,t.h]:[FW,FH]}
+const ROWN={cargo:'סוג מטען',qty:'כמות',weight:'משקל',ship:'ת. משלוח'};
+function fieldName(k){const m=k.match(/^r(\d+)\.(.+)$/);if(m)return(m[2].startsWith('x:')?m[2].slice(2):(ROWN[m[2]]||m[2]))+' '+m[1];return k.startsWith('x:')?k.slice(2):(FIELD_NAME[k]||k)}
 function valOf(T,key){
-  const m=key.match(/^r(\d)\.(\w+)$/);if(m){const r=(T.rows||[])[+m[1]-1]||{};return r[m[2]]||''}
+  if(key.startsWith('x:')){const v=(T.extra||{})[key.slice(2)];if(v)return v;
+    const nk=norm(key.slice(2));if(nk.includes('סהכ')&&!/^r\d/.test(key)&&(nk.includes('שעות')||nk.includes('קמ'))){const sp=rowSpec();if(sp.cols){const R=rowRoles(sp.cols);let tot=0,any=false;
+      for(const r of T.rows||[]){if(nk.includes('שעות')&&R.tT&&r[R.tT]){const m=String(r[R.tT]).match(/(\d+):(\d{2})/);if(m){tot+=+m[1]*60+ +m[2];any=true}}if(nk.includes('קמ')&&R.oT&&r[R.oT]&&!isNaN(+r[R.oT])){tot+=+r[R.oT];any=true}}
+      if(any)return nk.includes('שעות')?durTxt(tot):String(tot)}}const t=tplOf(T);const f=t&&t.fields.find(f=>f.key===key&&f.fixed);return f?f.fixed:''}
+  const m=key.match(/^r(\d+)\.(.+)$/);if(m){const r=(T.rows||[])[+m[1]-1]||{};return r[m[2]]||''}
   const v=T[key];return DATE_KEYS.includes(key)?fmtD(v):(v??'');
 }
-function drawTeuda(c,T,redraw){const t=tplOf(T);if(t)drawCustom(c,T,t,redraw);else drawForm(c,T,redraw)}
+function drawTeuda(c,T,redraw){const t=tplOf(T);if(t)drawCustom(c,T,t,redraw);else drawForm(c,T,redraw);drawStamp(c,T,redraw)}
 function drawCustom(c,T,t,redraw){
   c.save();c.fillStyle='#fff';c.fillRect(0,0,t.w,t.h);
   const bg=imgOf(t.bg,redraw);if(bg.complete&&bg.naturalWidth)c.drawImage(bg,0,0,t.w,t.h);
   const IF=inkF();c.direction='rtl';
+  for(const f of t.fields){if(f.erase!==false&&!f.comb&&f.key!=='?'){c.fillStyle='#fff';c.fillRect(f.x+2,f.y+2,f.w-4,f.h-4)}}
   for(const f of t.fields){
     if(f.key==='?')continue;
-    if(f.key==='sig'){if(T.sig){const im=imgOf(T.sig,redraw);if(im.complete&&im.naturalWidth){const sc=Math.min(f.w/im.naturalWidth,(f.h*1.6)/im.naturalHeight);const w2=im.naturalWidth*sc,h2=im.naturalHeight*sc;c.drawImage(im,f.x+(f.w-w2)/2,f.y+f.h-h2,w2,h2)}}continue}
+    if(f.key==='driverSig'||f.key==='sig'){const src=f.key==='sig'?T.sig:S.driverSig;if(src){const im=imgOf(src,redraw);if(im.complete&&im.naturalWidth){const sc=Math.min(f.w/im.naturalWidth,(f.h*1.6)/im.naturalHeight);const w2=im.naturalWidth*sc,h2=im.naturalHeight*sc;c.drawImage(im,f.x+(f.w-w2)/2,f.y+f.h-h2,w2,h2)}}continue}
     const s=String(valOf(T,f.key)||'');if(!s)continue;
+    if(f.style==='print'){c.font=`700 44px ${SERIF}`;c.fillStyle='#000';c.textAlign='center';c.fillText(s,f.x+f.w/2,f.y+f.h*0.8);continue}
+    if(f.comb>0){const cw=f.w/f.comb,z=Math.min(Math.round(f.h*0.8),Math.round(cw*1.05),40);c.font=`${z}px ${IF}`;c.fillStyle=INK;c.textAlign='center';
+      [...s].forEach((ch,i)=>{const j=IF===FONT?0:jit(ch+i);c.save();c.translate(f.x+cw*(i+0.5),f.y+f.h*0.8+j*3);c.rotate(j*0.04);c.fillText(ch,0,0);c.restore()});continue}
     let z=Math.min(Math.round(f.h*0.8),40);c.font=`${z}px ${IF}`;while(z>14&&c.measureText(s).width>f.w-10){z--;c.font=`${z}px ${IF}`}
     const j=IF===FONT?0:jit(s);c.save();c.fillStyle=INK;
     if(f.center){c.textAlign='center';c.translate(f.x+f.w/2,f.y+f.h*0.78+j*3)}else{c.textAlign='right';c.translate(f.x+f.w-6,f.y+f.h*0.78+j*3)}
@@ -901,31 +1047,37 @@ function detectLayout(cv){
   for(let i=0;i<longs.length&&!table;i++){const grp=[longs[i]];for(let j=i+1;j<longs.length;j++){const p=grp[grp.length-1];if(longs[j].y-p.y<=170*k&&Math.abs(longs[j].x1-grp[0].x1)<60*k)grp.push(longs[j]);else if(longs[j].y-p.y>170*k)break}
     if(grp.length>=3){const ys=[];for(const g of grp)if(!ys.length||g.y-ys[ys.length-1]>12*k)ys.push(g.y);
       const x1=Math.min(...grp.map(g=>g.x1)),x2=Math.max(...grp.map(g=>g.x2)),y1=ys[0],y2=ys[ys.length-1];
-      const xs=[x1,x2];for(const v of vs)if(v.x>x1-10&&v.x<x2+10&&v.y1<=y1+25*k&&v.y2>=y2-25*k)xs.push(v.x);
+      const xs=[x1,x2];for(const v of vs)if(v.x>x1-10&&v.x<x2+10&&v.y2>=y2-25*k&&(v.y2-v.y1)>=0.45*(y2-y1))xs.push(v.x);
       xs.sort((a,b)=>a-b);const cx=[];for(const x of xs)if(!cx.length||x-cx[cx.length-1]>20*k)cx.push(x);
       if(cx.length>=3&&ys.length>=3)table={x1,x2,y1,y2,xs:cx,ys}}}
   const lines=hs.filter(s=>!(table&&s.y>=table.y1-8*k&&s.y<=table.y2+8*k&&s.x1>=table.x1-20*k)&&s.x2-s.x1<=0.95*W);
+  for(const ln of lines){const y=Math.round(ln.y),ticks=[];let run=0,start=0;
+    for(let x=ln.x1;x<=ln.x2;x++){let up=0;for(let dy=4;dy<=26*k;dy++){const yy=y-Math.round(dy);if(yy<0||!dark[yy*W+x])break;up++}
+      if(up>=14*k){if(!run)start=x;run++}else if(run){ticks.push((start+x-1)/2);run=0}}
+    if(run)ticks.push((start+ln.x2)/2);
+    if(ticks.length>=4){const g=ticks.slice(1).map((t,i)=>t-ticks[i]);const avg=g.reduce((a,b)=>a+b,0)/g.length;
+      if(avg>14*k&&g.every(v=>Math.abs(v-avg)<avg*0.35))ln.comb={n:ticks.length-1,x0:ticks[0],x1:ticks[ticks.length-1]}}}
   return{W,H,k,lines,table};
 }
 const norm=s=>String(s||'').replace(/["'״׳`:.,()\[\]|\-_]/g,'').replace(/\s+/g,' ').trim();
 function matchKey(label,ctx){const s=norm(label);if(!s)return null;
   const has=w=>s.includes(w);
-  if(has('חתימ'))return'sig';if(has('מקבל'))return'receiver';if(has('הערות')||has('הערה'))return'notes';
+  if(has('חתימ')&&has('נהג'))return'driverSig';if(has('חתימ'))return'sig';if(has('מקבל'))return'receiver';if(has('הערות')||has('הערה'))return'notes';
   if(has('שעות'))return'hours';
   if(has('משעה'))return ctx==='unload'?'unloadFrom':'loadFrom';
   if(has('עד')&&has('שעה'))return ctx==='unload'?'unloadTo':'loadTo';
   if(has('תאריך')&&(has('העמס')))return'loadDate';if(has('תאריך')&&has('פריק'))return'unloadDate';
   if(has('תאריך'))return'date';if(has('לקוח'))return'client';if(has('נהג'))return'driver';
   if(has('סוג')&&has('רכב'))return'vtype';if(has('רכב')||has('משאית'))return'truck';
-  if(has('מוצא'))return'origin';if(has('יעד'))return'dest';return null}
+  if(has('מוצא'))return'origin';if(has('יעד'))return'dest';if(has('הזמנ'))return'x:מס הזמנה';if(s==='מס'||s.endsWith(' מס'))return'no';if(has('מחלק'))return'x:מחלקה';if(has('ספק'))return'x:שם הספק';return null}
 function matchCol(label){const s=norm(label);if(s.includes('משקל'))return'weight';if(s.includes('כמות'))return'qty';if(s.includes('משלוח')||s.includes('תעודה'))return'ship';if(s.includes('מטען')||s.includes('סוג')||s.includes('תיאור'))return'cargo';return null}
 function buildFields(L,words){
   const k=L.k,fields=[],used=new Set();const have=!!(words&&words.length);
-  const add=(key,f)=>{if(key&&key!=='?'){if(used.has(key))key='?';else used.add(key)}fields.push({key:key||'?',...f})};
+  const add=(key,f)=>{if(key&&key!=='?'){if(used.has(key))key='?';else used.add(key)}if(key==='x:שם הספק')f.fixed=f.fixed||'שחם-גיא';fields.push({key:key||'?',...f})};
   let fromCount=0,toCount=0;
   const sorted=L.lines.slice().sort((a,b)=>a.y-b.y||b.x2-a.x2);
   for(const ln of sorted){
-    const box={x:Math.round(ln.x1+4*k),y:Math.round(ln.y-46*k),w:Math.round(ln.x2-ln.x1-8*k),h:Math.round(44*k)};
+    const box=ln.comb?{x:Math.round(ln.comb.x0),y:Math.round(ln.y-40*k),w:Math.round(ln.comb.x1-ln.comb.x0),h:Math.round(38*k),comb:ln.comb.n}:{x:Math.round(ln.x1+4*k),y:Math.round(ln.y-46*k),w:Math.round(ln.x2-ln.x1-8*k),h:Math.round(44*k)};
     if(!have){if(ln.x2-ln.x1>=160*k)add('?',box);continue}
     const band=words.filter(w=>{const cy=(w.y0+w.y1)/2;return cy>ln.y-58*k&&cy<ln.y+10*k});
     let right=band.filter(w=>w.x0>=ln.x2-20*k&&w.x0<=ln.x2+420*k).sort((a,b)=>a.x0-b.x0);
@@ -937,16 +1089,28 @@ function buildFields(L,words){
     else if(!ctx&&norm(label).includes('עד'))ctx=toCount++?'unload':'load';
     let key=matchKey(label,ctx);
     if(!key){const left=band.filter(w=>w.x1<=ln.x1+20*k&&w.x1>=ln.x1-300*k).sort((a,b)=>b.x1-a.x1);if(left[0])key=matchKey(left[0].t,ctx)}
+    if(!key&&!norm(label)){const below=words.filter(w=>{const cy=(w.y0+w.y1)/2;return cy>ln.y+4*k&&cy<ln.y+40*k&&w.x1>ln.x1-10&&w.x0<ln.x2+10}).sort((a,b)=>b.x0-a.x0);if(below.length){label=below.map(w=>w.t).join(' ');key=matchKey(label,ctx)}}
+    if(!key){const nl=norm(label);if(nl.length>=2&&nl.length<=18&&/[\u0590-\u05FF]/.test(nl))key='x:'+nl}
     if(key){add(key,box);continue}
     const inside=words.some(w=>{const ix=Math.min(w.x1,box.x+box.w)-Math.max(w.x0,box.x),iy=Math.min(w.y1,box.y+box.h+6*k)-Math.max(w.y0,box.y);return ix>0&&iy>0&&ix*iy>0.3*(w.x1-w.x0)*(w.y1-w.y0)});
     if(!inside&&ln.x2-ln.x1>=200*k&&ln.x2-ln.x1<0.6*L.W)add('?',box);
   }
   const t=L.table;
-  if(t){const cols=[];for(let c=0;c<t.xs.length-1;c++){const x1=t.xs[c],x2=t.xs[c+1];
-      const hw=have?words.filter(w=>{const cx=(w.x0+w.x1)/2,cy=(w.y0+w.y1)/2;return cx>x1&&cx<x2&&cy>t.ys[0]&&cy<t.ys[1]}):[];
-      cols.push({x1,x2,key:matchCol(hw.map(w=>w.t).join(' '))})}
-    for(let r=1;r<t.ys.length-1&&r<=4;r++)for(const col of cols){const box={x:Math.round(col.x1+5*k),y:Math.round(t.ys[r]+5*k),w:Math.round(col.x2-col.x1-10*k),h:Math.round(t.ys[r+1]-t.ys[r]-10*k),center:true};
-      add(col.key?`r${r}.${col.key}`:'?',box)}}
+  if(t){const nR=t.ys.length-1;
+    const inCell=(w,x1,x2,y1,y2)=>{const cx=(w.x0+w.x1)/2,cy=(w.y0+w.y1)/2;return cx>x1&&cx<x2&&cy>y1&&cy<y2};
+    const rowHasText=r=>have&&words.some(w=>inCell(w,t.x1,t.x2,t.ys[r],t.ys[r+1]));
+    let hdr=1;if(have){hdr=0;while(hdr<nR-1&&rowHasText(hdr))hdr++;if(hdr===0)hdr=1}
+    const cols=[];
+    for(let c=0;c<t.xs.length-1;c++){const x1=t.xs[c],x2=t.xs[c+1];
+      const sub=have?norm(words.filter(w=>inCell(w,x1,x2,t.ys[hdr-1],t.ys[hdr])).sort((a,b)=>b.x0-a.x0).map(w=>w.t).join(' ')):'';
+      const grp=hdr>1&&have?norm(words.filter(w=>{const cy=(w.y0+w.y1)/2;return cy>t.ys[0]&&cy<t.ys[hdr-1]&&w.x1>x1-5&&w.x0<x2+5}).sort((a,b)=>b.x0-a.x0).map(w=>w.t).join(' ')):'';
+      cols.push({x1,x2,sub,grp,std:matchCol(sub)||(!sub?matchCol(grp):null)})}
+    const labs=cols.map(c=>c.sub||c.grp);
+    cols.forEach((c,i)=>{if(c.std){c.key=c.std;return}let l=labs[i];if(!l){c.key=null;return}
+      if(labs.filter(x=>x===l).length>1&&c.grp)l=(c.grp.split(' ').slice(0,2).join(' ')+' '+l).trim();c.key='x:'+l.slice(0,28)});
+    let n=0;for(let r=hdr;r<nR&&n<20;r++){if(have&&rowHasText(r)&&n>0)break;n++;
+      for(const col of cols){const box={x:Math.round(col.x1+5*k),y:Math.round(t.ys[r]+5*k),w:Math.round(col.x2-col.x1-10*k),h:Math.round(t.ys[r+1]-t.ys[r]-10*k),center:true};
+        add(col.key?`r${n}.${col.key}`:'?',box)}}}
   const out=[];for(const f of fields){const dup=out.find(g=>{const ix=Math.min(f.x+f.w,g.x+g.w)-Math.max(f.x,g.x),iy=Math.min(f.y+f.h,g.y+g.h)-Math.max(f.y,g.y);return ix>0&&iy>0&&ix*iy>0.4*Math.min(f.w*f.h,g.w*g.h)});
     if(!dup)out.push(f);else if(dup.key==='?'&&f.key!=='?')Object.assign(dup,f)}
   return out;
@@ -974,36 +1138,52 @@ function tpStatus(t){$('#tp-status').textContent=t}
 function drawTp(){if(!TP)return;tpc.width=TP.w;tpc.height=TP.h;const bg=imgOf(TP.bg,drawTp);tctx.fillStyle='#fff';tctx.fillRect(0,0,TP.w,TP.h);if(bg.complete&&bg.naturalWidth)tctx.drawImage(bg,0,0,TP.w,TP.h);
   const k=TP.w/1290;tctx.lineWidth=3*k;
   TP.fields.forEach((f,i)=>{const ok=f.key!=='?';tctx.fillStyle=ok?'rgba(47,154,104,.18)':'rgba(212,138,31,.25)';tctx.strokeStyle=ok?'#2f9a68':'#d48a1f';
-    tctx.fillRect(f.x,f.y,f.w,f.h);tctx.strokeRect(f.x,f.y,f.w,f.h);
-    const lab=ok?FIELD_NAME[f.key]:'?';tctx.font=`700 ${Math.round(20*k)}px ${FONT}`;const tw=tctx.measureText(lab).width+12*k;
+    tctx.fillRect(f.x,f.y,f.w,f.h);tctx.strokeRect(f.x,f.y,f.w,f.h);if(f.comb>0)for(let q=1;q<f.comb;q++){const xx=f.x+f.w*q/f.comb;tctx.beginPath();tctx.moveTo(xx,f.y+f.h*0.5);tctx.lineTo(xx,f.y+f.h);tctx.stroke()}
+    const lab=ok?fieldName(f.key):'?';tctx.font=`700 ${Math.round(20*k)}px ${FONT}`;const tw=tctx.measureText(lab).width+12*k;
     tctx.fillStyle=ok?'#2f9a68':'#d48a1f';tctx.fillRect(f.x+f.w-tw,f.y-24*k,tw,24*k);tctx.fillStyle='#fff';tctx.textAlign='right';tctx.direction='rtl';tctx.fillText(lab,f.x+f.w-6*k,f.y-6*k)});
   const unk=TP.fields.filter(f=>f.key==='?').length;
   tpStatus(`${TP.fields.length-unk} שדות זוהו`+(unk?` · ${unk} לא ידועים (כתום) — לחצו עליהם`:''));
 }
 function tpPt(e){const r=tpc.getBoundingClientRect();return{x:(e.clientX-r.left)*TP.w/r.width,y:(e.clientY-r.top)*TP.h/r.height}}
-let tpDrag=null;
-tpc.addEventListener('pointerdown',e=>{if(!TP)return;const p=tpPt(e);const i=TP.fields.findIndex(f=>p.x>=f.x&&p.x<=f.x+f.w&&p.y>=f.y-24&&p.y<=f.y+f.h);
+let tpDrag=null,tpErase=false,erRect=null;
+$('#tp-erase').onclick=()=>{tpErase=!tpErase;$('#tp-erase').classList.toggle('pri',tpErase);$('#tp-erase').textContent=tpErase?'✔ סיום מחיקה':'🧽 מחיקת כתמים';tpStatus(tpErase?'גררו מלבן על הכתם או הכיתוב — הוא יימחק':'')};
+async function bakeErase(r){const im=await imgReady(TP.bg);const c=document.createElement('canvas');c.width=TP.w;c.height=TP.h;const x=c.getContext('2d');x.drawImage(im,0,0,TP.w,TP.h);x.fillStyle='#fff';x.fillRect(r.x,r.y,r.w,r.h);TP.bg=c.toDataURL('image/jpeg',.88);drawTp()}
+tpc.addEventListener('pointerdown',e=>{if(!TP)return;const p=tpPt(e);if(tpErase){erRect={sx:p.x,sy:p.y,x:p.x,y:p.y,w:0,h:0};tpc.setPointerCapture(e.pointerId);return}const i=TP.fields.findIndex(f=>p.x>=f.x&&p.x<=f.x+f.w&&p.y>=f.y-24&&p.y<=f.y+f.h);
   tpDrag={i,sx:p.x,sy:p.y,moved:false,ox:i>=0?TP.fields[i].x:0,oy:i>=0?TP.fields[i].y:0};if(i>=0)tpc.setPointerCapture(e.pointerId)});
-tpc.addEventListener('pointermove',e=>{if(!tpDrag||tpDrag.i<0)return;const p=tpPt(e);const dx=p.x-tpDrag.sx,dy=p.y-tpDrag.sy;if(Math.hypot(dx,dy)>12)tpDrag.moved=true;
+tpc.addEventListener('pointermove',e=>{if(erRect){const p=tpPt(e);erRect.x=Math.min(p.x,erRect.sx);erRect.y=Math.min(p.y,erRect.sy);erRect.w=Math.abs(p.x-erRect.sx);erRect.h=Math.abs(p.y-erRect.sy);drawTp();tctx.fillStyle='rgba(255,122,89,.35)';tctx.fillRect(erRect.x,erRect.y,erRect.w,erRect.h);return}if(!tpDrag||tpDrag.i<0)return;const p=tpPt(e);const dx=p.x-tpDrag.sx,dy=p.y-tpDrag.sy;if(Math.hypot(dx,dy)>12)tpDrag.moved=true;
   if(tpDrag.moved){const f=TP.fields[tpDrag.i];f.x=Math.round(tpDrag.ox+dx);f.y=Math.round(tpDrag.oy+dy);drawTp()}});
-tpc.addEventListener('pointerup',e=>{if(!tpDrag)return;const d=tpDrag;tpDrag=null;if(d.moved)return;
+tpc.addEventListener('pointerup',e=>{if(erRect){const r=erRect;erRect=null;if(r.w>6&&r.h>6)bakeErase(r);else drawTp();return}if(!tpDrag)return;const d=tpDrag;tpDrag=null;if(d.moved)return;
   if(d.i>=0)fieldSheet(d.i);else{const k=TP.w/1290;TP.fields.push({key:'?',x:Math.round(d.sx-130*k),y:Math.round(d.sy-22*k),w:Math.round(260*k),h:Math.round(44*k)});drawTp();fieldSheet(TP.fields.length-1)}});
 function fieldSheet(i){const f=TP.fields[i];const usedK=new Set(TP.fields.map(x=>x.key));
-  openSheet(`<h2>מה יש כאן?</h2><select id="fs-key"><option value="?">— לא נבחר —</option>${FIELD_DEFS.map(([k,l])=>`<option value="${k}"${k===f.key?' selected':''}>${l}${usedK.has(k)&&k!==f.key?' ✓':''}</option>`).join('')}</select>
+  const customs=[...new Set([...TP.fields.map(x=>x.key),...(S.templates||[]).flatMap(t=>t.fields.map(x=>x.key))].filter(k=>k.startsWith('x:')))];
+  openSheet(`<h2>מה יש כאן?</h2><select id="fs-key"><option value="?">— לא נבחר —</option>${FIELD_DEFS.map(([k,l])=>`<option value="${k}"${k===f.key?' selected':''}>${l}${usedK.has(k)&&k!==f.key?' ✓':''}</option>`).join('')}${customs.map(k=>`<option value="${esc(k)}"${k===f.key?' selected':''}>${esc(k.slice(2))}</option>`).join('')}<option value="+">➕ שדה אחר (שם חדש)…</option></select>
+   <div id="fs-fixwrap" style="display:${f.key.startsWith('x:')?'':'none'}"><label>ערך קבוע — ימולא תמיד לבד (אפשר להשאיר ריק)</label><input id="fs-fix" value="${esc(f.fixed||'')}" placeholder="למשל: שחם-גיא"></div>
+   <div class="chk"><input type="checkbox" id="fs-erase" ${f.erase!==false?'checked':''}><span>לנקות את מה שכתוב מתחת לשדה</span></div>
+   <label>משבצות — ספרה בכל משבצת (0 = שורה רגילה)</label><input id="fs-comb" type="number" inputmode="numeric" value="${f.comb||0}">
    <div class="grid2" style="margin-top:10px"><div><label>רוחב</label><div class="grid2"><button data-sz="w-">−</button><button data-sz="w+">+</button></div></div><div><label>גובה</label><div class="grid2"><button data-sz="h-">−</button><button data-sz="h+">+</button></div></div></div>
    <div class="grid2" style="margin-top:12px"><button class="pri" id="fs-ok">אישור</button><button class="bad" id="fs-del">מחיקת השדה</button></div>`);
-  $('#fs-key').onchange=e=>{const k=e.target.value;if(k!=='?'){const o=TP.fields.findIndex((x,j)=>j!==i&&x.key===k);if(o>=0)TP.fields[o].key='?'}f.key=k;f.center=/^r\d\./.test(k)?true:f.center;drawTp()};
+  $('#fs-key').onchange=e=>{let k=e.target.value;if(k==='+'){const n=(prompt('שם השדה (למשל: מחלקה)')||'').trim();if(!n){e.target.value=f.key;return}k='x:'+n}if(k!=='?'){const o=TP.fields.findIndex((x,j)=>j!==i&&x.key===k);if(o>=0)TP.fields[o].key='?'}f.key=k;f.center=/^r\d+\./.test(k)?true:f.center;$('#fs-fixwrap').style.display=k.startsWith('x:')?'':'none';drawTp()};
+  $('#fs-fix').oninput=e=>{f.fixed=e.target.value.trim()};
+  $('#fs-erase').onchange=e=>{f.erase=e.target.checked};
+  $('#fs-comb').oninput=e=>{f.comb=Math.max(0,Math.min(40,+e.target.value||0));drawTp()};
   $$('#sheet [data-sz]').forEach(b=>b.onclick=()=>{const k=TP.w/1290,st=b.dataset.sz;if(st==='w-')f.w=Math.max(40*k,f.w-30*k);if(st==='w+'){f.w+=30*k;f.x-=30*k}if(st==='h-')f.h=Math.max(20*k,f.h-6*k);if(st==='h+'){f.h+=6*k;f.y-=6*k}drawTp()});
   $('#fs-ok').onclick=closeSheet;$('#fs-del').onclick=()=>{TP.fields.splice(i,1);drawTp();closeSheet()};
 }
+$('#tp-list').onclick=()=>{const have=new Set(TP.fields.map(f=>f.key));const xs=[...have].filter(k=>k.startsWith('x:'));
+  const row=(k,l)=>`<div class="item"><div class="grow">${have.has(k)?'✅':'⬜'} ${esc(l)}</div>${have.has(k)?'':`<button class="sm" data-addk="${esc(k)}">+ הוספה</button>`}</div>`;
+  openSheet(`<h2>שדות בטופס</h2><div class="muted">✅ נמצא · ⬜ חסר — לחצו "הוספה" ואז גררו את השדה למקום הנכון</div>${FIELD_DEFS.filter(([k])=>!/^r[2-4]\./.test(k)).map(([k,l])=>row(k,l)).join('')}${xs.map(k=>row(k,k.slice(2))).join('')}
+   <button class="pri" id="tl-new" style="width:100%;margin-top:8px">➕ שדה אחר (שם חדש)</button><button style="width:100%;margin-top:6px" id="tl-x">סגירה</button>`);
+  const addAt=k=>{const kk=TP.w/1290;TP.fields.push({key:k,x:Math.round(TP.w/2-130*kk),y:Math.round(TP.h/2-22*kk),w:Math.round(260*kk),h:Math.round(44*kk),center:/^r\d\./.test(k)});closeSheet();drawTp();toast('השדה נוסף באמצע — גררו אותו למקום')};
+  $$('#sheet [data-addk]').forEach(b=>b.onclick=()=>addAt(b.dataset.addk));
+  $('#tl-new').onclick=()=>{const n=(prompt('שם השדה (למשל: שם הספק)')||'').trim();if(n)addAt('x:'+n)};$('#tl-x').onclick=closeSheet};
 $('#tp-rot').onclick=async()=>{const im=await imgReady(TP.bg);const c=document.createElement('canvas');c.width=1290;c.height=Math.round(1290*im.naturalWidth/im.naturalHeight);const x=c.getContext('2d');
   x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(im,0,0,c.height,c.width);TP.bg=c.toDataURL('image/jpeg',.85);TP.w=c.width;TP.h=c.height;tpStatus('מזהה מחדש…');
   await analyzeTp(c)};
-$('#tp-save').onclick=async()=>{TP.name=$('#tp-name').value.trim()||'בלנק';S.templates=(S.templates||[]).filter(t=>t.id!==TP.id);S.templates.push(TP);await saveS();toast('הבלנק נשמר');TP=null;show('set')};
-$('#tp-del').onclick=async()=>{if(!confirm('למחוק את הבלנק?'))return;S.templates=(S.templates||[]).filter(t=>t.id!==TP.id);await saveS();TP=null;show('set')};
+$('#tp-save').onclick=async()=>{TP.name=$('#tp-name').value.trim()||'טופס';S.templates=(S.templates||[]).filter(t=>t.id!==TP.id);S.templates.push(TP);await saveS();toast('הטופס נשמר');TP=null;show('set')};
+$('#tp-del').onclick=async()=>{if(!confirm('למחוק את הטופס?'))return;S.templates=(S.templates||[]).filter(t=>t.id!==TP.id);await saveS();TP=null;show('set')};
 async function analyzeTp(cv){
   const L=detectLayout(cv);let words=[];
-  try{tpStatus('קורא את הטקסט בבלנק… (צריך אינטרנט)');words=await ocrWords(cv,p=>tpStatus(`קורא את הטקסט… ${Math.round(p*100)}%`))}
+  try{tpStatus('קורא את הטקסט בטופס… (צריך אינטרנט)');words=await ocrWords(cv,p=>tpStatus(`קורא את הטקסט… ${Math.round(p*100)}%`))}
   catch(e){toast('אין חיבור — סמנו את השדות ידנית')}
   TP.fields=buildFields(L,words);drawTp();
 }
@@ -1015,19 +1195,32 @@ async function newTemplate(file){
 }
 function editTemplate(id){const t=(S.templates||[]).find(x=>x.id===id);if(!t)return;TP=JSON.parse(JSON.stringify(t));tpIsNew=false;$('#tp-name').value=TP.name||'';show('tpl');drawTp()}
 function renderTplList(){const l=S.templates||[];
-  $('#s-tpls').innerHTML=`<div class="item"><div class="grow"><div class="t">שחם-גיא</div><div class="muted">מובנה</div></div></div>`+l.map(t=>`<div class="item"><div class="grow"><div class="t">${esc(t.name||'בלנק')}</div><div class="muted">${t.fields.filter(f=>f.key!=='?').length} שדות</div></div><button class="sm" data-tpe="${t.id}">✎ עריכה</button></div>`).join('');
-  $$('#s-tpls [data-tpe]').forEach(b=>b.onclick=()=>editTemplate(b.dataset.tpe))}
+  $('#s-tpls').innerHTML=`<div class="item"><div class="grow"><div class="t">שחם-גיא</div><div class="muted">מובנה · ברירת מחדל</div></div></div><div class="item"><div class="grow"><div class="t">חברת החשמל</div><div class="muted">מובנה · המספר הבא: ${(S.tplNo||{}).iec||14416}</div></div><button class="sm" id="iec-no">מספר</button></div>`+l.map(t=>`<div class="item"><div class="grow"><div class="t">${esc(t.name||'טופס')}</div><div class="muted">${t.fields.filter(f=>f.key!=='?').length} שדות</div></div><button class="sm" data-tpe="${t.id}">✎ עריכה</button></div>`).join('');
+  $$('#s-tpls [data-tpe]').forEach(b=>b.onclick=()=>editTemplate(b.dataset.tpe));
+  $('#iec-no').onclick=async()=>{const v=+prompt('המספר הבא של חברת החשמל',(S.tplNo||{}).iec||14416);if(v){S.tplNo={...(S.tplNo||{}),iec:v};await saveS();renderTplList()}}}
 $('#s-tpl-cam').onclick=()=>{const f=$('#f-tpl');f.setAttribute('capture','environment');f.value='';f.click()};
 $('#s-tpl-gal').onclick=()=>{const f=$('#f-tpl');f.removeAttribute('capture');f.value='';f.click()};
 $('#f-tpl').onchange=e=>{const f=e.target.files[0];if(f)newTemplate(f)};
-function chooseTemplate(){return new Promise(res=>{const l=S.templates||[];if(!l.length){res('builtin');return}
-  openSheet(`<h2>איזה בלנק?</h2><button class="tplpick" data-t="builtin">שחם-גיא</button>${l.map(t=>`<button class="tplpick" data-t="${t.id}">${esc(t.name||'בלנק')}</button>`).join('')}<button style="width:100%;margin-top:6px" id="ct-x">ביטול</button>`);
+$('#f-stamp').onchange=e=>{const f=e.target.files[0];if(f)stampFromFile(f)};
+function chooseTemplate(){return new Promise(res=>{const l=[...BUILTIN_TPLS,...(S.templates||[])];
+  openSheet(`<h2>איזה טופס?</h2><button class="tplpick" data-t="builtin"><img src="${SG_THUMB||''}" alt=""><span>שחם-גיא<small>ברירת מחדל</small></span></button>${l.map(t=>`<button class="tplpick" data-t="${t.id}"><img src="${t.bg}" alt=""><span>${esc(t.name||'טופס')}</span></button>`).join('')}<button style="width:100%;margin-top:6px" id="ct-x">ביטול</button>`);
   $$('#sheet .tplpick').forEach(b=>b.onclick=()=>{closeSheet();res(b.dataset.t)});$('#ct-x').onclick=()=>{closeSheet();res(null)}})}
 
 /* ---------------- settings ---------------- */
+const dsig=$('#dsig'),dctx=dsig.getContext('2d');let dDraw=false,dLast=null,dDirty=false;
+function loadDsig(){dctx.clearRect(0,0,dsig.width,dsig.height);if(S.driverSig)imgReady(S.driverSig).then(im=>{const sc=Math.min(dsig.width/im.naturalWidth,dsig.height/im.naturalHeight);dctx.drawImage(im,(dsig.width-im.naturalWidth*sc)/2,(dsig.height-im.naturalHeight*sc)/2,im.naturalWidth*sc,im.naturalHeight*sc)})}
+const dp=e=>{const r=dsig.getBoundingClientRect();return{x:(e.clientX-r.left)*dsig.width/r.width,y:(e.clientY-r.top)*dsig.height/r.height}};
+dsig.addEventListener('pointerdown',e=>{dDraw=true;dsig.setPointerCapture(e.pointerId);dLast=dp(e);if(!dDirty)dctx.clearRect(0,0,dsig.width,dsig.height);dDirty=true;dctx.lineCap='round';dctx.lineJoin='round';dctx.strokeStyle='#0b1f6b';dctx.lineWidth=5});
+dsig.addEventListener('pointermove',e=>{if(!dDraw)return;const q=dp(e);dctx.beginPath();dctx.moveTo(dLast.x,dLast.y);dctx.lineTo(q.x,q.y);dctx.stroke();dLast=q});
+const dEnd=async()=>{if(!dDraw)return;dDraw=false;
+  const d=dctx.getImageData(0,0,dsig.width,dsig.height).data;let x0=dsig.width,y0=dsig.height,x1=0,y1=0;for(let y=0;y<dsig.height;y++)for(let x=0;x<dsig.width;x++)if(d[(y*dsig.width+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<=x0)return;const c=document.createElement('canvas');c.width=x1-x0+16;c.height=y1-y0+16;c.getContext('2d').drawImage(dsig,x0-8,y0-8,c.width,c.height,0,0,c.width,c.height);S.driverSig=c.toDataURL('image/png');await saveS();toast('חתימת הנהג נשמרה')};
+dsig.addEventListener('pointerup',dEnd);dsig.addEventListener('pointercancel',dEnd);
+$('#ds-clear').onclick=async()=>{dctx.clearRect(0,0,dsig.width,dsig.height);dDirty=false;S.driverSig='';await saveS()};
+
 function renderSet(){
   $('#s-driver').value=S.driver||'';$('#s-truck').value=S.truck||'';$('#s-vtype').value=S.vtype||'';$('#s-next').value=S.nextNo;
-  $('#s-cargo').value=(S.cargo||[]).map(c=>{const w=(S.cargoW||{})[c];return w>0?`${c} = ${w}`:c}).join('\n');$('#s-start').value=S.start||'';renderTplList();$('#s-hand').checked=S.hand!==false;
+  $('#s-cargo').value=(S.cargo||[]).map(c=>{const w=(S.cargoW||{})[c];return w>0?`${c} = ${w}`:c}).join('\n');$('#s-start').value=S.start||'';renderTplList();loadDsig();$('#s-hand').checked=S.hand!==false;
   $('#s-days').innerHTML=WD.map((w,i)=>`<label><input type="checkbox" value="${i}"${S.workDays.includes(i)?' checked':''}>${w}</label>`).join('');
 }
 $('#s-save').onclick=async()=>{
@@ -1054,6 +1247,7 @@ function refreshLists(){
 async function loadAll(){
   const s=await DB.get('kv','settings');if(s)S={...S,...s};
   if(!S.start){S.start=today();await saveS()}
+  if(!S.vtype){S.vtype='מנוף 60 טון';await saveS()}
   DAYS={};for(const[k,v]of await DB.all('days'))DAYS[k]=v;
   TEUDOT={};for(const[k,v]of await DB.all('teudot'))TEUDOT[k]=v;
   DOCS={};for(const[k,v]of await DB.all('docs'))DOCS[k]=v;
@@ -1068,6 +1262,7 @@ window.androidBack=()=>{
   return false};
 (async()=>{
   await DB.open();await loadAll();await syncWork();renderHome();
+  initBuiltinTpls().then(makeSgThumb);
   handReady().then(()=>{if(VIEW==='edit')redrawPv()});
   setInterval(()=>{if(VIEW==='home')renderHome()},15000);
 })();

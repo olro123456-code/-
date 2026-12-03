@@ -291,8 +291,12 @@ public class MainActivity extends Activity {
     // ---------- location ----------
 
     private void cityDone(String id, String city, String err) {
+        cityDone(id, city, err, 0, 0);
+    }
+
+    private void cityDone(String id, String city, String err, double lat, double lon) {
         final String code = "window.cityDone&&window.cityDone(" + JSONObject.quote(id) + "," + JSONObject.quote(city)
-                + "," + JSONObject.quote(err) + ")";
+                + "," + JSONObject.quote(err) + "," + lat + "," + lon + ")";
         ui.post(() -> js(code));
     }
 
@@ -400,10 +404,10 @@ public class MainActivity extends Activity {
                     else if (x.getSubAdminArea() != null) city = x.getSubAdminArea();
                     else if (x.getFeatureName() != null) city = x.getFeatureName();
                 }
-                if (city.isEmpty()) cityDone(id, "", "geocode");
-                else cityDone(id, city, "");
+                if (city.isEmpty()) cityDone(id, "", "geocode", l.getLatitude(), l.getLongitude());
+                else cityDone(id, city, "", l.getLatitude(), l.getLongitude());
             } catch (Exception e) {
-                cityDone(id, "", "geocode");
+                cityDone(id, "", "geocode", l.getLatitude(), l.getLongitude());
             }
         }).start();
     }
