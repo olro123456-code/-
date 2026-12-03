@@ -64,7 +64,7 @@ final class WorkStore {
                 o.put("ts", now);
                 o.put("since", in);
                 q.put(o);
-                p.edit().putLong("in", 0).putLong("last", now).putString("q", q.toString()).apply();
+                p.edit().putLong("in", 0).putLong("last", now).putLong("lastDur", in > 0 ? now - in : 0).putString("q", q.toString()).apply();
                 return in > 0 ? "נרשם סיום " + hm(now) + " · " + dur(now - in) + " שעות" : "נרשם סיום " + hm(now);
             }
         } catch (Exception e) {
@@ -85,7 +85,19 @@ final class WorkStore {
     }
 
     static void setState(Context c, long in, long last) {
-        sp(c).edit().putLong("in", Math.max(0, in)).putLong("last", Math.max(0, last)).apply();
+        SharedPreferences p = sp(c);
+        long oldIn = p.getLong("in", 0);
+        SharedPreferences.Editor e = p.edit().putLong("in", Math.max(0, in)).putLong("last", Math.max(0, last));
+        if (in <= 0 && last > 0 && oldIn > 0 && last > oldIn) e.putLong("lastDur", last - oldIn);
+        e.apply();
+    }
+
+    static long inSince(Context c) {
+        return sp(c).getLong("in", 0);
+    }
+
+    static boolean isWorking(Context c) {
+        return sp(c).getLong("in", 0) > 0;
     }
 
     static String status(Context c) {
@@ -94,7 +106,10 @@ final class WorkStore {
         long last = p.getLong("last", 0);
         long now = System.currentTimeMillis();
         if (in > 0) return "בעבודה מ-" + hm(in);
-        if (last > 0 && sameDay(last, now)) return "סיימת היום ב-" + hm(last);
+        if (last > 0 && sameDay(last, now)) {
+            long d = p.getLong("lastDur", 0);
+            return "סיימת ב-" + hm(last) + (d > 0 ? " · " + dur(d) + " ש'" : "");
+        }
         return "לא בעבודה";
     }
 }
