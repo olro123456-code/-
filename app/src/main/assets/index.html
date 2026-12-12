@@ -981,7 +981,7 @@ $('#sig-clear').onclick=()=>{sctx.clearRect(0,0,sig.width,sig.height);T.sig='';T
 function openSaved(){
   const l=S.receivers||[],st=S.stamps||[];
   openSheet(`<h2>…</h2>
-   <div class="muted" style="margin-bottom:4px">חתימות</div>${l.length?l.map((r,i)=>`<div class="recv" data-i="${i}"><img src="${r.sig}"><div class="grow" style="flex:1">${esc(r.name)}</div><button class="sm" data-del="${i}">✕</button></div>`).join(''):'<div class="muted">אין</div>'}
+   <div class="muted" style="margin-bottom:4px">חתימות</div>${l.length?l.map((r,i)=>`<div class="recv" data-i="${i}"><img src="${r.sig}"><div class="grow" style="flex:1">${esc(r.name)}${coOf(r.name,r.co)?`<div class="muted">${esc(coOf(r.name,r.co))}</div>`:''}</div><button class="sm" data-del="${i}">✕</button></div>`).join(''):'<div class="muted">אין</div>'}
    <div class="muted" style="margin:10px 0 4px">חותמות</div>${st.map((x,i)=>`<div class="recv" data-st="${i}"><img src="${x.img}"><div class="grow" style="flex:1">${esc(x.name||'חותמת')}</div><button class="sm" data-sdel="${i}">✕</button></div>`).join('')}
    <div class="grid2" style="margin-top:8px"><button class="sm" id="st-new">📷 חותמת חדשה</button><button class="sm" id="st-gal">🖼 מהגלריה</button></div>
    ${T&&T.stamp?'<div class="grid2" style="margin-top:6px"><button class="sm" id="st-move">✋ הזזת החותמת</button><button class="sm" id="st-rm">הסרת החותמת</button></div>':''}
@@ -989,7 +989,7 @@ function openSaved(){
   $('#rv-x').onclick=closeSheet;
   $$('#sheet .recv[data-i]').forEach(el=>el.onclick=e=>{const i=+el.dataset.i;
     if(e.target.dataset.del!==undefined){if(confirm('למחוק?')){S.receivers.splice(i,1);saveS();openSaved()}return}
-    const r=S.receivers[i];setF('receiver',r.name);T.sig=r.sig;T.sigBy='saved';changed();loadSigPad();closeSheet()});
+    const r=S.receivers[i];setF('receiver',r.name);T.receiverCo=coOf(r.name,r.co);T.sig=r.sig;T.sigBy='saved';changed();loadSigPad();closeSheet()});
   $$('#sheet .recv[data-st]').forEach(el=>el.onclick=e=>{const i=+el.dataset.st;
     if(e.target.dataset.sdel!==undefined){if(confirm('למחוק את החותמת?')){S.stamps.splice(i,1);saveS();openSaved()}return}
     T.stamp=S.stamps[i].img;T.stampPos=null;changed();closeSheet();stampAdjust(true)});
@@ -1022,7 +1022,7 @@ function drawStamp(c,T,redraw){if(!T.stamp)return;const im=imgOf(T.stamp,redraw)
   c.save();c.translate(p.x,p.y);c.rotate(p.r||0);c.globalAlpha=.92;c.drawImage(im,-p.w/2,-h/2,p.w,h);c.restore()}
 function rememberReceiver(){
   if(T.sigBy!=='hand'||!T.sig||!(T.receiver||'').trim())return;
-  const name=T.receiver.trim();S.receivers=(S.receivers||[]).filter(r=>r.name!==name);S.receivers.unshift({name,sig:T.sig});
+  const name=T.receiver.trim();S.receivers=(S.receivers||[]).filter(r=>r.name!==name);S.receivers.unshift({name,co:(T.receiverCo||'').trim(),sig:T.sig});
 }
 async function finishTeuda(){
   clearTimeout(saveTimer);delete T._shown;
@@ -1111,16 +1111,22 @@ async function finishFlow(){await finishTeuda();const cur=T;
 /* signature pop-up: sign, press save, back to the form */
 document.body.appendChild($('#pg1'));
 /* who signed: name and company are kept on the teuda and remembered for next time */
-const rcvTxt=T=>{const n=(T.receiver||'').trim(),c=(T.receiverCo||'').trim();return n&&c?n+', '+c:n||c}
-function rememberSigner(){const n=(T.receiver||'').trim();if(!n)return;const c=(T.receiverCo||'').trim();
+/* the made-up test signer ('Вася Пупкин') belongs to 'Пупкин Баум', in the same script as the name */
+const PUPKIN=/pupkin|пупкин|פופקין|פּוּפְּקִין/i;
+const pupkinCo=n=>/[\u0590-\u05FF]/.test(n)?'פופקין באום':/[\u0400-\u04FF]/.test(n)?'Пупкин Баум':'Pupkin Baum';
+function coOf(name,co){co=(co||'').trim();if(co)return co;const n=(name||'').trim();if(!n)return'';
+  const x=(S.signers||[]).find(x=>x.name===n&&x.co)||(S.receivers||[]).find(x=>x.name===n&&x.co);if(x)return x.co;
+  return PUPKIN.test(n)?pupkinCo(n):''}
+const rcvTxt=T=>{const n=(T.receiver||'').trim(),c=coOf(n,T.receiverCo);return n&&c?n+', '+c:n||c}
+function rememberSigner(){const n=(T.receiver||'').trim();if(!n)return;const c=coOf(n,T.receiverCo);
   S.signers=[{name:n,co:c},...(S.signers||[]).filter(x=>x.name!==n)].slice(0,30);saveS()}
-function renderSigners(){const l=S.signers||[];$('#sg-chips').innerHTML=l.slice(0,12).map((x,i)=>`<button class="sm chip" data-sg="${i}">${esc(x.name)}${x.co?' · '+esc(x.co):''}</button>`).join('');
-  $$('#sg-chips [data-sg]').forEach(b=>b.onclick=()=>{const x=l[+b.dataset.sg];T.receiver=x.name;T.receiverCo=x.co||'';
+function renderSigners(){const l=S.signers||[];$('#sg-chips').innerHTML=l.slice(0,12).map((x,i)=>`<button class="sm chip" data-sg="${i}">${esc(x.name)}${coOf(x.name,x.co)?' · '+esc(coOf(x.name,x.co)):''}</button>`).join('');
+  $$('#sg-chips [data-sg]').forEach(b=>b.onclick=()=>{const x=l[+b.dataset.sg];T.receiver=x.name;T.receiverCo=coOf(x.name,x.co);
     $('#pg1 [data-f=receiver]').value=T.receiver;$('#pg1 [data-f=receiverCo]').value=T.receiverCo;changed()})}
-function openSig(){$('#pg1 [data-f=receiver]').value=T.receiver||'';$('#pg1 [data-f=receiverCo]').value=T.receiverCo||'';renderSigners();$('#pg1').classList.add('on');loadSigPad()}
+function openSig(){$('#pg1 [data-f=receiver]').value=T.receiver||'';if(!(T.receiverCo||'').trim()&&(T.receiver||'').trim())T.receiverCo=coOf(T.receiver,'');$('#pg1 [data-f=receiverCo]').value=T.receiverCo||'';renderSigners();$('#pg1').classList.add('on');loadSigPad()}
 /* typing a name we know fills its company, if the company is still empty */
-$('#pg1 [data-f=receiver]').addEventListener('change',()=>{const n=(T.receiver||'').trim(),x=(S.signers||[]).find(x=>x.name===n);
-  if(x&&x.co&&!(T.receiverCo||'').trim()){T.receiverCo=x.co;$('#pg1 [data-f=receiverCo]').value=x.co;changed()}});
+$('#pg1 [data-f=receiver]').addEventListener('change',()=>{const n=(T.receiver||'').trim(),co=coOf(n,'');
+  if(co&&!(T.receiverCo||'').trim()){T.receiverCo=co;$('#pg1 [data-f=receiverCo]').value=co;changed()}});
 function closeSig(){$('#pg1').classList.remove('on')}
 const sigOpen=()=>$('#pg1').classList.contains('on');
 $('#e-finish').onclick=()=>{rememberSigner();closeSig();redrawPv();if(T&&T.sig)toast('החתימה נשמרה')};
@@ -1493,6 +1499,7 @@ async function loadAll(){
   if(!S.start){S.start=today();await saveS()}
   if(!S.vtype){S.vtype='מנוף 60 טון';await saveS()}
   if(!S.handV2){S.hand=true;S.handV2=1;await saveS()}
+  if(!S.pupkinV1){S.pupkinV1=1;for(const l of [S.receivers||[],S.signers||[]])for(const r of l)if(r&&!r.co&&PUPKIN.test(r.name||''))r.co=pupkinCo(r.name);await saveS()}
   DAYS={};for(const[k,v]of await DB.all('days'))DAYS[k]=v;
   TEUDOT={};for(const[k,v]of await DB.all('teudot'))TEUDOT[k]=v;
   DOCS={};for(const[k,v]of await DB.all('docs'))DOCS[k]=v;
