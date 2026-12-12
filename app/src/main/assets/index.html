@@ -682,7 +682,8 @@ function drawForm(c,T,redraw){
   tx(1230,1262,'אחריות המוביל מוגבלת לפוליסת ביטוח מטענים עד 100,000 דולר',24,{bold:1,max:1150});
   tx(1230,1298,'המזמין מוותר על זכות הקיזוז הנתונה עפ"י כל דין ומתחייב להימנע מכל קיזוז כאמור כנגד התמורה המוסכמת',24,{bold:1,max:1150});
   // receiver
-  {const w=tw('שם המקבל',30,true);tx(1228,1402,'שם המקבל',30,{bold:1});const r=1228-w-10;ln(735,1408,r,1408);if(REC)REC.push({key:'receiver',x:735,y:1360,w:r-735,h:48});val(rcvTxt(T),r,735,1398,34)}
+  {const w=tw('שם המקבל',30,true);tx(1228,1402,'שם המקבל',30,{bold:1});const r=1228-w-10;ln(735,1408,r,1408);if(REC)REC.push({key:'receiver',x:735,y:1322,w:r-735,h:86});
+   const co=coOf(T.receiver,T.receiverCo,T);if(co&&(T.receiver||'').trim())val(co,r,735,1356,28);val((T.receiver||'').trim()||co,r,735,1398,34)}
   {const w=tw('חתימה',30,true);tx(600,1402,'חתימה',30,{bold:1});const r=600-w-10;ln(85,1408,r,1408);if(REC)REC.push({key:'sig',x:85,y:1300,w:r-85,h:108});
    if(T.sig){const im=imgOf(T.sig,redraw);if(im.complete&&im.naturalWidth){const bw=r-85,bh=120,sc=Math.min(bw/im.naturalWidth,bh/im.naturalHeight);const w2=im.naturalWidth*sc,h2=im.naturalHeight*sc;c.drawImage(im,85+(bw-w2)/2,1412-h2,w2,h2)}}}
   if(REC&&EX)for(let i=REC0;i<REC.length;i++)REC[i]={...REC[i],y:REC[i].y+EX};
@@ -989,7 +990,7 @@ function openSaved(){
   $('#rv-x').onclick=closeSheet;
   $$('#sheet .recv[data-i]').forEach(el=>el.onclick=e=>{const i=+el.dataset.i;
     if(e.target.dataset.del!==undefined){if(confirm('למחוק?')){S.receivers.splice(i,1);saveS();openSaved()}return}
-    const r=S.receivers[i];setF('receiver',r.name);T.receiverCo=coOf(r.name,r.co);T.sig=r.sig;T.sigBy='saved';changed();loadSigPad();closeSheet()});
+    const r=S.receivers[i];setF('receiver',r.name);T.receiverCo=coOf(r.name,r.co,T);T.sig=r.sig;T.sigBy='saved';changed();loadSigPad();closeSheet()});
   $$('#sheet .recv[data-st]').forEach(el=>el.onclick=e=>{const i=+el.dataset.st;
     if(e.target.dataset.sdel!==undefined){if(confirm('למחוק את החותמת?')){S.stamps.splice(i,1);saveS();openSaved()}return}
     T.stamp=S.stamps[i].img;T.stampPos=null;changed();closeSheet();stampAdjust(true)});
@@ -1114,19 +1115,28 @@ document.body.appendChild($('#pg1'));
 /* the made-up test signer ('Вася Пупкин') belongs to 'Пупкин Баум', in the same script as the name */
 const PUPKIN=/pupkin|пупкин|פופקין|פּוּפְּקִין/i;
 const pupkinCo=n=>/[\u0590-\u05FF]/.test(n)?'פופקין באום':/[\u0400-\u04FF]/.test(n)?'Пупкин Баум':'Pupkin Baum';
-function coOf(name,co){co=(co||'').trim();if(co)return co;const n=(name||'').trim();if(!n)return'';
+/* Daniel signs for Volta Solar (Oleg's word); the spelling from his notes wins when one has it */
+const DANIEL=/daniel|דניאל|даниэль|даниель/i,VOLTA=/volta|וולטה|ווֹלטה|вольта/i;
+const voltaName=()=>{const t=Object.values(TEUDOT||{}).find(t=>VOLTA.test(t.client||''));return t?t.client.trim():'Volta Solar'};
+function coOf(name,co,t){co=(co||'').trim();if(co)return co;const n=(name||'').trim();if(!n)return'';
   const x=(S.signers||[]).find(x=>x.name===n&&x.co)||(S.receivers||[]).find(x=>x.name===n&&x.co);if(x)return x.co;
-  return PUPKIN.test(n)?pupkinCo(n):''}
-const rcvTxt=T=>{const n=(T.receiver||'').trim(),c=coOf(n,T.receiverCo);return n&&c?n+', '+c:n||c}
-function rememberSigner(){const n=(T.receiver||'').trim();if(!n)return;const c=coOf(n,T.receiverCo);
-  S.signers=[{name:n,co:c},...(S.signers||[]).filter(x=>x.name!==n)].slice(0,30);saveS()}
-function renderSigners(){const l=S.signers||[];$('#sg-chips').innerHTML=l.slice(0,12).map((x,i)=>`<button class="sm chip" data-sg="${i}">${esc(x.name)}${coOf(x.name,x.co)?' · '+esc(coOf(x.name,x.co)):''}</button>`).join('');
-  $$('#sg-chips [data-sg]').forEach(b=>b.onclick=()=>{const x=l[+b.dataset.sg];T.receiver=x.name;T.receiverCo=coOf(x.name,x.co);
+  if(PUPKIN.test(n))return pupkinCo(n);if(DANIEL.test(n))return voltaName();
+  return t&&(t.client||'').trim()||''}
+/* the saved signature that goes with a name, if any */
+function sigOf(name){const n=(name||'').trim();if(!n)return'';const x=(S.signers||[]).find(x=>x.name===n&&x.sig)||(S.receivers||[]).find(x=>x.name===n&&x.sig);return x?x.sig:''}
+const rcvTxt=T=>{const n=(T.receiver||'').trim(),c=coOf(n,T.receiverCo,T);return n&&c?n+', '+c:n||c}
+function rememberSigner(){const n=(T.receiver||'').trim();if(!n)return;const c=coOf(n,T.receiverCo,T);
+  if(c&&!(T.receiverCo||'').trim())T.receiverCo=c;
+  const sig=T.sig&&T.sigBy==='hand'?T.sig:sigOf(n);
+  S.signers=[{name:n,co:c,sig},...(S.signers||[]).filter(x=>x.name!==n)].slice(0,30);saveS()}
+function renderSigners(){const l=S.signers||[];$('#sg-chips').innerHTML=l.slice(0,12).map((x,i)=>`<button class="sm chip" data-sg="${i}">${esc(x.name)}${coOf(x.name,x.co)?' · '+esc(coOf(x.name,x.co)):''}${(x.sig||sigOf(x.name))?' ✍':''}</button>`).join('');
+  $$('#sg-chips [data-sg]').forEach(b=>b.onclick=()=>{const x=l[+b.dataset.sg];T.receiver=x.name;T.receiverCo=coOf(x.name,x.co,T);{const sg=x.sig||sigOf(x.name);if(sg){T.sig=sg;T.sigBy='saved';loadSigPad();toast('החתימה השמורה הוכנסה · אפשר לחתום מחדש')}}
     $('#pg1 [data-f=receiver]').value=T.receiver;$('#pg1 [data-f=receiverCo]').value=T.receiverCo;changed()})}
-function openSig(){$('#pg1 [data-f=receiver]').value=T.receiver||'';if(!(T.receiverCo||'').trim()&&(T.receiver||'').trim())T.receiverCo=coOf(T.receiver,'');$('#pg1 [data-f=receiverCo]').value=T.receiverCo||'';renderSigners();$('#pg1').classList.add('on');loadSigPad()}
+function openSig(){$('#pg1 [data-f=receiver]').value=T.receiver||'';if(!(T.receiverCo||'').trim()&&(T.receiver||'').trim())T.receiverCo=coOf(T.receiver,'',T);$('#pg1 [data-f=receiverCo]').value=T.receiverCo||'';renderSigners();$('#pg1').classList.add('on');loadSigPad()}
 /* typing a name we know fills its company, if the company is still empty */
-$('#pg1 [data-f=receiver]').addEventListener('change',()=>{const n=(T.receiver||'').trim(),co=coOf(n,'');
-  if(co&&!(T.receiverCo||'').trim()){T.receiverCo=co;$('#pg1 [data-f=receiverCo]').value=co;changed()}});
+$('#pg1 [data-f=receiver]').addEventListener('change',()=>{const n=(T.receiver||'').trim(),co=coOf(n,'',T);
+  if(co&&!(T.receiverCo||'').trim()){T.receiverCo=co;$('#pg1 [data-f=receiverCo]').value=co;changed()}
+  const sg=sigOf(n);if(sg&&!T.sig){T.sig=sg;T.sigBy='saved';loadSigPad();changed();toast('החתימה השמורה הוכנסה · אפשר לחתום מחדש')}});
 function closeSig(){$('#pg1').classList.remove('on')}
 const sigOpen=()=>$('#pg1').classList.contains('on');
 $('#e-finish').onclick=()=>{rememberSigner();closeSig();redrawPv();if(T&&T.sig)toast('החתימה נשמרה')};
@@ -1502,6 +1512,12 @@ async function loadAll(){
   if(!S.pupkinV1){S.pupkinV1=1;for(const l of [S.receivers||[],S.signers||[]])for(const r of l)if(r&&!r.co&&PUPKIN.test(r.name||''))r.co=pupkinCo(r.name);await saveS()}
   DAYS={};for(const[k,v]of await DB.all('days'))DAYS[k]=v;
   TEUDOT={};for(const[k,v]of await DB.all('teudot'))TEUDOT[k]=v;
+  if(!S.signersV2){S.signersV2=1;const seen=new Set((S.signers||[]).map(x=>x.name));const add=[];
+    for(const t of Object.values(TEUDOT).sort((a,b)=>b.created-a.created)){const n=(t.receiver||'').trim();if(!n||seen.has(n))continue;seen.add(n);
+      add.push({name:n,co:(t.receiverCo||'').trim()||(DANIEL.test(n)?voltaName():(t.client||'').trim()),sig:t.sigBy==='hand'&&t.sig?t.sig:''})}
+    S.signers=[...(S.signers||[]),...add].slice(0,30);
+    for(const l of [S.receivers||[],S.signers])for(const r of l)if(r&&!r.co&&DANIEL.test(r.name||''))r.co=voltaName();
+    await saveS()}
   DOCS={};for(const[k,v]of await DB.all('docs'))DOCS[k]=v;
   refreshLists();
 }
