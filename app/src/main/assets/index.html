@@ -67,6 +67,7 @@ nav button.on{color:var(--blue)}
 .item .t{font-weight:700}
 .badge{font-size:12px;border-radius:8px;padding:2px 7px;background:var(--chip)}
 .badge.sent{background:#dcfce7;color:#166534}
+#t-list .item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tick{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
 .tick.on{background:#ef5f3a;border-color:#ef5f3a;color:#fff}
 .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
@@ -228,7 +229,8 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 
 <!-- TEUDOT LIST -->
 <section class="view" id="v-teudot">
-  <div class="row" style="margin-bottom:6px"><h1 style="margin:0">תעודות</h1><button class="sm" id="t-delmode" style="flex:0 0 auto">🗑 מחיקה</button></div>
+  <h1>תעודות</h1>
+  <div class="muted" style="margin:-4px 0 8px">לחיצה ארוכה על תעודה — מחיקה</div>
   <button class="pri" id="t-new" style="width:100%;margin-bottom:12px">+ תעודה חדשה</button>
   <div class="card" id="t-selbar" style="display:none">
     <div class="muted" id="t-selinfo" style="margin-bottom:8px">סמנו תעודות למחיקה</div>
@@ -654,20 +656,36 @@ let TSEL=null;/* Set of selected ids while in delete mode */
 function renderTeudot(){
   const l=Object.values(TEUDOT).sort((a,b)=>b.created-a.created).slice(0,TSEL?100000:200);
   const drafts=Object.values(TEUDOT).filter(t=>!t.sentAt).length;
-  $('#t-selbar').style.display=TSEL?'':'none';$('#t-new').style.display=TSEL?'none':'';$('#t-delmode').style.display=TSEL?'none':'';
+  $('#t-selbar').style.display=TSEL?'':'none';$('#t-new').style.display=TSEL?'none':'';
   if(TSEL){$('#t-selinfo').textContent=TSEL.size?`נבחרו ${TSEL.size}`:'סמנו תעודות למחיקה';$('#t-seldrafts').textContent=`כל הטיוטות (${drafts})`;$('#t-seldel').textContent=TSEL.size?`מחיקה (${TSEL.size})`:'מחיקה';$('#t-seldel').disabled=!TSEL.size}
   $('#t-list').innerHTML=l.length?l.map(t=>`<div class="item" data-id="${t.id}">${TSEL?`<span class="tick${TSEL.has(t.id)?' on':''}">${TSEL.has(t.id)?'✓':''}</span>`:''}<div class="grow"><div class="t">מס' ${t.no} · ${fmtD(t.date||dkey(new Date(t.created)))}</div><div class="muted">${esc(t.client||'ללא לקוח')}${t.origin||t.dest?' · '+esc(t.origin||'?')+' ← '+esc(t.dest||'?'):''}</div></div><span class="badge${t.sentAt?' sent':''}">${t.sentAt?'נשלחה':'טיוטה'}</span></div>`).join(''):'<div class="muted">עדיין אין תעודות</div>';
-  $$('#t-list .item').forEach(el=>el.onclick=()=>{const id=el.dataset.id;if(TSEL){TSEL.has(id)?TSEL.delete(id):TSEL.add(id);renderTeudot()}else openTeuda(id)});
+  $$('#t-list .item').forEach(el=>{longPress(el,()=>teudaMenu(el.dataset.id));
+    el.onclick=()=>{if(el._lp){el._lp=false;return}const id=el.dataset.id;if(TSEL){TSEL.has(id)?TSEL.delete(id):TSEL.add(id);renderTeudot()}else openTeuda(id)}});
 }
-$('#t-delmode').onclick=()=>{TSEL=new Set();renderTeudot()};
+/* long press (about half a second) without moving the finger */
+function longPress(el,fn){let t=0,x0=0,y0=0;const stop=()=>{clearTimeout(t);t=0};
+  el.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;el._lp=false;stop();t=setTimeout(()=>{t=0;el._lp=true;if(navigator.vibrate)navigator.vibrate(30);fn()},550)});
+  el.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-x0,e.clientY-y0)>12)stop()});
+  ['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,stop));
+  el.addEventListener('contextmenu',e=>e.preventDefault())}
+async function deleteTeudot(ids){const nos=new Set();
+  for(const id of ids){const t=TEUDOT[id];if(!t)continue;if(!tplOf(t))nos.add(+t.no);delete TEUDOT[id];await DB.del('teudot',id)}
+  /* give back the numbers at the end of the series, like deleting one teuda in the editor does */
+  const used=new Set(Object.values(TEUDOT).filter(t=>!tplOf(t)).map(t=>+t.no));let back=false;
+  while(nos.has(S.nextNo-1)&&!used.has(S.nextNo-1)){S.nextNo--;back=true}if(back)await saveS()}
+function teudaMenu(id){const t=TEUDOT[id];if(!t)return;
+  openSheet(`<h2>תעודה ${esc(t.no)}${t.client?' · '+esc(t.client):''}</h2>
+   <button class="bad" id="tm-del" style="width:100%;padding:14px;font-size:17px">🗑 מחיקה</button>
+   <button id="tm-many" style="width:100%;margin-top:8px">☑ בחירת כמה תעודות למחיקה</button>
+   <button style="width:100%;margin-top:8px" id="tm-x">ביטול</button>`);
+  $('#tm-x').onclick=closeSheet;
+  $('#tm-del').onclick=async()=>{if(!confirm(`למחוק את תעודה ${t.no}?${t.sentAt?'\nהתעודה כבר נשלחה.':''}`))return;closeSheet();await deleteTeudot([id]);renderTeudot();toast(`תעודה ${t.no} נמחקה`)};
+  $('#tm-many').onclick=()=>{closeSheet();TSEL=new Set([id]);renderTeudot()}}
 $('#t-selx').onclick=()=>{TSEL=null;renderTeudot()};
 $('#t-seldrafts').onclick=()=>{const d=Object.values(TEUDOT).filter(t=>!t.sentAt).map(t=>t.id);const all=d.length&&d.every(id=>TSEL.has(id));d.forEach(id=>all?TSEL.delete(id):TSEL.add(id));renderTeudot()};
 $('#t-seldel').onclick=async()=>{if(!TSEL||!TSEL.size)return;const ids=[...TSEL];const sent=ids.filter(id=>TEUDOT[id]&&TEUDOT[id].sentAt).length;
   if(!confirm(`למחוק ${ids.length} תעודות?${sent?`\n${sent} מהן כבר נשלחו.`:''}\nאי אפשר לבטל את זה.`))return;
-  const nos=new Set();for(const id of ids){const t=TEUDOT[id];if(!t)continue;if(!tplOf(t))nos.add(+t.no);delete TEUDOT[id];await DB.del('teudot',id)}
-  /* give back the numbers at the end of the series, like deleting one teuda does */
-  const used=new Set(Object.values(TEUDOT).filter(t=>!tplOf(t)).map(t=>+t.no));let back=false;
-  while(nos.has(S.nextNo-1)&&!used.has(S.nextNo-1)){S.nextNo--;back=true}if(back)await saveS();
+  await deleteTeudot(ids);
   TSEL=null;renderTeudot();toast(`נמחקו ${ids.length} תעודות`)};
 $('#t-new').onclick=()=>newTeuda();
 
