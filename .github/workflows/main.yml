@@ -18,7 +18,14 @@ jobs:
           gradle-version: '8.9'
       - name: Build
         run: gradle assembleDebug --no-daemon
+      - name: Name the APK WorkLog-<version>.apk
+        id: name
+        run: |
+          VER=$(sed -n 's/.*versionName *"\([^"]*\)".*/\1/p' app/build.gradle | head -1)
+          mkdir -p out
+          cp app/build/outputs/apk/debug/*.apk "out/WorkLog-$VER.apk"
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: worklog-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: WorkLog-${{ steps.name.outputs.ver }}
+          path: out/WorkLog-${{ steps.name.outputs.ver }}.apk
