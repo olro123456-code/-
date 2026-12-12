@@ -7,6 +7,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Hebrew:wght@400;500&display=swap" rel="stylesheet">
 <style>
+/* Gveret Levin: Hebrew handwriting font (SIL OFL 1.1, see fonts/OFL-GveretLevin.txt), bundled so it works offline */
+@font-face{font-family:'Gveret Levin';font-style:normal;font-weight:400;font-display:block;src:url(fonts/gveret-levin-hebrew.woff2) format('woff2');unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:'Gveret Levin';font-style:normal;font-weight:400;font-display:block;src:url(fonts/gveret-levin-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
+<style>
 :root{--bg:#0e2131;--card:#16324a;--card2:#1b3b56;--text:#eaf3f8;--muted:#8fa9bb;--line:#24475f;--blue:#22c7b8;--teal:#22c7b8;--coral:#ff7a59;--green:#22c7b8;--red:#ff7a59;--amber:#f5a524;--purple:#9b7bff;--chip:#1f3f58;--in:#102a3d;--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%2399d6e6'%3E%3Cg transform='translate(14 30)'%3E%3Crect width='46' height='26' rx='4'/%3E%3Cpath d='M49 8h12l8 9v9H49z'/%3E%3Ccircle cx='12' cy='30' r='5.5'/%3E%3Ccircle cx='58' cy='30' r='5.5'/%3E%3C/g%3E%3Cg transform='translate(150 102) scale(-0.8 0.8)'%3E%3Crect width='46' height='26' rx='4'/%3E%3Cpath d='M49 8h12l8 9v9H49z'/%3E%3Ccircle cx='12' cy='30' r='5.5'/%3E%3Ccircle cx='58' cy='30' r='5.5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");--patop:.05;--shadow:0 6px 20px rgba(0,0,0,.28)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background-color:var(--bg);color:var(--text);font-family:"Heebo","Noto Sans Hebrew",Arial,sans-serif;font-size:16px}
@@ -555,13 +560,13 @@ function askFormat(cb){
 }
 
 /* ---------------- the form drawing ---------------- */
-const FW=1290,FH=1460,INK='#1d3fa3';
+const FW=1290,FH=1460,INK='#0f2fb3';
 const FONT='"Noto Sans Hebrew","Heebo",Arial,sans-serif';
 const SERIF='"Noto Serif","Times New Roman",serif';
-const HAND='"Playpen Sans Hebrew",'+FONT;
+const HAND='"Gveret Levin","Playpen Sans Hebrew",'+FONT;
 const inkF=()=>S.hand===false?FONT:HAND;
 const jit=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))|0;return((h%1000)/1000)};
-function handReady(){if(!document.fonts||S.hand===false)return Promise.resolve();return Promise.race([document.fonts.load('32px "Playpen Sans Hebrew"','שלום 123'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{})}
+function handReady(){if(!document.fonts||S.hand===false)return Promise.resolve();return Promise.race([Promise.all([document.fonts.load('32px "Gveret Levin"','שלום'),document.fonts.load('32px "Gveret Levin"','0123456789:.')]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{})}
 const CUBES={x:1068,y:96,w:142,h:131};
 const imgCache=new Map();
 function imgOf(src,onload){let i=imgCache.get(src);if(!i){i=new Image();i.onload=()=>onload&&onload();i.src=src;imgCache.set(src,i)}return i}
@@ -1386,6 +1391,7 @@ async function loadAll(){
   const s=await DB.get('kv','settings');if(s)S={...S,...s};
   if(!S.start){S.start=today();await saveS()}
   if(!S.vtype){S.vtype='מנוף 60 טון';await saveS()}
+  if(!S.handV2){S.hand=true;S.handV2=1;await saveS()}
   DAYS={};for(const[k,v]of await DB.all('days'))DAYS[k]=v;
   TEUDOT={};for(const[k,v]of await DB.all('teudot'))TEUDOT[k]=v;
   DOCS={};for(const[k,v]of await DB.all('docs'))DOCS[k]=v;
