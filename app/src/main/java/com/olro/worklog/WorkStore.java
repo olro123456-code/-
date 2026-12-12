@@ -53,9 +53,9 @@ final class WorkStore {
         try {
             JSONObject o = new JSONObject();
             long lastTap = p.getLong("lastTap", 0);
-            if (now - lastTap >= 0 && now - lastTap < 15000) {
-                // a second tap right after the first is almost always a mistake
-                return in > 0 ? "נרשמה הגעה ב-" + hm(in) + " · לסיום לחצו שוב בעוד כמה שניות" : "הסיום כבר נרשם";
+            if (now - lastTap >= 0 && now - lastTap < 3000) {
+                // a second tap within 3 seconds is an accidental double tap
+                return in > 0 ? "נרשמה הגעה ב-" + hm(in) + " · לסיום לחצו שוב" : "הסיום כבר נרשם";
             }
             if ("in".equals(type)) {
                 if (in > 0) return "כבר נרשמה הגעה ב-" + hm(in);
