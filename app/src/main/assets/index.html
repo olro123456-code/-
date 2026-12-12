@@ -62,6 +62,8 @@ nav button.on{color:var(--blue)}
 .item .t{font-weight:700}
 .badge{font-size:12px;border-radius:8px;padding:2px 7px;background:var(--chip)}
 .badge.sent{background:#dcfce7;color:#166534}
+.tick{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+.tick.on{background:#ef5f3a;border-color:#ef5f3a;color:#fff}
 .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:#ddd}
 .thumbs .k{position:relative}
@@ -219,8 +221,12 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 
 <!-- TEUDOT LIST -->
 <section class="view" id="v-teudot">
-  <h1>תעודות</h1>
+  <div class="row" style="margin-bottom:6px"><h1 style="margin:0">תעודות</h1><button class="sm" id="t-delmode" style="flex:0 0 auto">🗑 מחיקה</button></div>
   <button class="pri" id="t-new" style="width:100%;margin-bottom:12px">+ תעודה חדשה</button>
+  <div class="card" id="t-selbar" style="display:none">
+    <div class="muted" id="t-selinfo" style="margin-bottom:8px">סמנו תעודות למחיקה</div>
+    <div class="grid3"><button id="t-seldrafts">כל הטיוטות</button><button class="bad" id="t-seldel">מחיקה</button><button id="t-selx">ביטול</button></div>
+  </div>
   <div class="card" id="t-list"></div>
 </section>
 
@@ -328,6 +334,11 @@ nav button[data-v="teudot"].on{color:var(--teal)}
     <h2>סוגי מטען</h2>
     <div class="muted">שורה לכל סוג. משקל קבוע: שם = ק"ג (לדוגמה: משטח פאנלים = 600)</div>
     <textarea id="s-cargo" rows="5"></textarea>
+  </div>
+  <div class="card">
+    <h2>תזכורת ללחוץ "סיימתי"</h2>
+    <div class="muted">אם שכחתם ללחוץ "סיימתי", הטלפון יזכיר. התזכורת חוזרת כל שעה, עד 3 פעמים.</div>
+    <label>להזכיר אחרי</label><select id="s-rem"><option value="0">כבוי</option><option value="6">6 שעות</option><option value="7">7 שעות</option><option value="8">8 שעות</option><option value="9">9 שעות</option><option value="10">10 שעות</option><option value="11">11 שעות</option><option value="12">12 שעות</option></select>
   </div>
   <div class="card">
     <h2>ימי עבודה</h2>
@@ -443,7 +454,7 @@ function statsHtml(s){return `<div class="stat"><span>ימי עבודה</span><b
 
 /* ---------------- views ---------------- */
 let VIEW='home';
-function show(v){VIEW=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='teudot')));
+function show(v){if(v!=='teudot')TSEL=null;VIEW=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='teudot')));
   window.scrollTo(0,0);({home:renderHome,cal:renderCal,teudot:renderTeudot,docs:renderDocs,set:renderSet}[v]||(()=>{}))()}
 $$('nav button').forEach(b=>b.onclick=async()=>{if(VIEW==='edit')await leaveEditor();show(b.dataset.v)});
 
@@ -627,11 +638,25 @@ async function newTeuda(){
   openEditor();
 }
 function openTeuda(id){T=TEUDOT[id];if(!T)return;T.rows=T.rows||blankRows();while(T.rows.length<4)T.rows.push({});openEditor()}
+let TSEL=null;/* Set of selected ids while in delete mode */
 function renderTeudot(){
-  const l=Object.values(TEUDOT).sort((a,b)=>b.created-a.created).slice(0,200);
-  $('#t-list').innerHTML=l.length?l.map(t=>`<div class="item" data-id="${t.id}"><div class="grow"><div class="t">מס' ${t.no} · ${fmtD(t.date||dkey(new Date(t.created)))}</div><div class="muted">${esc(t.client||'ללא לקוח')}${t.origin||t.dest?' · '+esc(t.origin||'?')+' ← '+esc(t.dest||'?'):''}</div></div><span class="badge${t.sentAt?' sent':''}">${t.sentAt?'נשלחה':'טיוטה'}</span></div>`).join(''):'<div class="muted">עדיין אין תעודות</div>';
-  $$('#t-list .item').forEach(el=>el.onclick=()=>openTeuda(el.dataset.id));
+  const l=Object.values(TEUDOT).sort((a,b)=>b.created-a.created).slice(0,TSEL?100000:200);
+  const drafts=Object.values(TEUDOT).filter(t=>!t.sentAt).length;
+  $('#t-selbar').style.display=TSEL?'':'none';$('#t-new').style.display=TSEL?'none':'';$('#t-delmode').style.display=TSEL?'none':'';
+  if(TSEL){$('#t-selinfo').textContent=TSEL.size?`נבחרו ${TSEL.size}`:'סמנו תעודות למחיקה';$('#t-seldrafts').textContent=`כל הטיוטות (${drafts})`;$('#t-seldel').textContent=TSEL.size?`מחיקה (${TSEL.size})`:'מחיקה';$('#t-seldel').disabled=!TSEL.size}
+  $('#t-list').innerHTML=l.length?l.map(t=>`<div class="item" data-id="${t.id}">${TSEL?`<span class="tick${TSEL.has(t.id)?' on':''}">${TSEL.has(t.id)?'✓':''}</span>`:''}<div class="grow"><div class="t">מס' ${t.no} · ${fmtD(t.date||dkey(new Date(t.created)))}</div><div class="muted">${esc(t.client||'ללא לקוח')}${t.origin||t.dest?' · '+esc(t.origin||'?')+' ← '+esc(t.dest||'?'):''}</div></div><span class="badge${t.sentAt?' sent':''}">${t.sentAt?'נשלחה':'טיוטה'}</span></div>`).join(''):'<div class="muted">עדיין אין תעודות</div>';
+  $$('#t-list .item').forEach(el=>el.onclick=()=>{const id=el.dataset.id;if(TSEL){TSEL.has(id)?TSEL.delete(id):TSEL.add(id);renderTeudot()}else openTeuda(id)});
 }
+$('#t-delmode').onclick=()=>{TSEL=new Set();renderTeudot()};
+$('#t-selx').onclick=()=>{TSEL=null;renderTeudot()};
+$('#t-seldrafts').onclick=()=>{const d=Object.values(TEUDOT).filter(t=>!t.sentAt).map(t=>t.id);const all=d.length&&d.every(id=>TSEL.has(id));d.forEach(id=>all?TSEL.delete(id):TSEL.add(id));renderTeudot()};
+$('#t-seldel').onclick=async()=>{if(!TSEL||!TSEL.size)return;const ids=[...TSEL];const sent=ids.filter(id=>TEUDOT[id]&&TEUDOT[id].sentAt).length;
+  if(!confirm(`למחוק ${ids.length} תעודות?${sent?`\n${sent} מהן כבר נשלחו.`:''}\nאי אפשר לבטל את זה.`))return;
+  const nos=new Set();for(const id of ids){const t=TEUDOT[id];if(!t)continue;if(!tplOf(t))nos.add(+t.no);delete TEUDOT[id];await DB.del('teudot',id)}
+  /* give back the numbers at the end of the series, like deleting one teuda does */
+  const used=new Set(Object.values(TEUDOT).filter(t=>!tplOf(t)).map(t=>+t.no));let back=false;
+  while(nos.has(S.nextNo-1)&&!used.has(S.nextNo-1)){S.nextNo--;back=true}if(back)await saveS();
+  TSEL=null;renderTeudot();toast(`נמחקו ${ids.length} תעודות`)};
 $('#t-new').onclick=()=>newTeuda();
 
 const pv=$('#pv'),pctx=pv.getContext('2d');
@@ -887,17 +912,6 @@ $('#e-save').onclick=async()=>{await finishTeuda();toast('נשמר');show('teudo
 $('#e-del').onclick=async()=>{if(!confirm(`למחוק את תעודה ${T.no}?`))return;
   if(+T.no===S.nextNo-1){S.nextNo--;await saveS()}
   delete TEUDOT[T.id];await DB.del('teudot',T.id);T=null;show('teudot')};
-$('#e-send').onclick=async()=>{await finishTeuda();const cur=T;
-  const url=await formDataUrl(cur,'png');
-  openSheet(`<h2>תעודה ${cur.no} · בדיקה לפני שליחה</h2><img class="full" src="${url}" style="border:1px solid var(--line)">
-   <div class="grid2" style="margin-top:10px"><button class="pri" id="sf-pdf">📤 PDF</button><button class="pri" id="sf-img">📤 תמונה</button></div>
-   <button style="width:100%;margin-top:8px" id="sf-x">חזרה לעריכה</button>`);
-  $('#sheet .box').classList.add('tall');
-  const go=async pdf=>{const u=pdf?url:await formDataUrl(cur,'jpg');const name=`תעודה-${cur.no}`;closeSheet();
-    shareImages([{url:u,name:name+(pdf?'.png':'.jpg')}],pdf,`תעודה ${cur.no}${cur.client?' · '+cur.client:''}`,name+'.pdf');
-    cur.sentAt=Date.now();await DB.put('teudot',cur.id,cur)};
-  $('#sf-pdf').onclick=()=>go(true);$('#sf-img').onclick=()=>go(false);$('#sf-x').onclick=closeSheet};
-
 $('#pv-fab').onclick=async()=>{if(!T)return;const url=await formDataUrl(T,'png');openSheet(`<img class="full" src="${url}" style="border:1px solid var(--line)"><button style="width:100%;margin-top:8px" id="pf-x">סגירה</button>`);$('#sheet .box').classList.add('tall');$('#pf-x').onclick=closeSheet};
 /* tap on the form to fill a field */
 let SEL=null;
@@ -952,19 +966,20 @@ function decorateLists(root){(root||document).querySelectorAll('input[data-list]
 new MutationObserver(()=>decorateLists()).observe(document.body,{childList:true,subtree:true});decorateLists();
 document.addEventListener('input',e=>{const el=e.target;if(el.tagName==='INPUT'&&el.dataset.list&&el.parentNode&&el.parentNode.classList.contains('sugw')){const w=el.parentNode;if(el.value.trim())showSug(el,w,true);else{const b=sugBox(w);if(b)b.style.display='none'}}});
 document.addEventListener('focusout',e=>{const el=e.target;if(el.tagName==='INPUT'&&el.dataset.list&&el.parentNode&&el.parentNode.classList.contains('sugw'))setTimeout(()=>{const b=sugBox(el.parentNode);if(b&&b.dataset.mode==='t'&&document.activeElement!==el)b.style.display='none'},200)});
+function teudaFile(t){return `תעודה-${t.no}-${fmtD(t.date||dkey(new Date(t.created))).replace(/\./g,'-')}`}
+/* save the teuda as a JPG in the phone's gallery (Pictures/WorkLog); the same teuda overwrites its old picture */
+function saveToGallery(t,url){if(!B||!B.saveImage)return false;try{return B.saveImage(teudaFile(t)+'.jpg',b64(url),'image/jpeg')}catch(e){return false}}
 async function finishFlow(){await finishTeuda();const cur=T;
   openSheet(`<h2>תעודה ${cur.no}</h2><div class="grid2"><button class="pri" id="fin-share" style="padding:16px;font-size:18px">📤 שתף</button><button id="fin-save" style="padding:16px;font-size:18px">💾 שמור</button></div><button style="width:100%;margin-top:8px" id="fin-x">חזרה לעריכה</button>`);
   $('#fin-x').onclick=closeSheet;
-  $('#fin-save').onclick=()=>{closeSheet();toast('התעודה נשמרה');show('teudot')};
-  $('#fin-share').onclick=()=>{let pdf=true;
-    openSheet(`<h2>שליחת תעודה ${cur.no}</h2>
+  $('#fin-save').onclick=async()=>{closeSheet();const url=await formDataUrl(cur,'jpg');const ok=saveToGallery(cur,url);toast(ok?'התעודה נשמרה, גם כתמונה בגלריה (תיקיית WorkLog)':'התעודה נשמרה');show('teudot')};
+  $('#fin-share').onclick=()=>{
+    openSheet(`<h2>שליחת תעודה ${cur.no}</h2><div class="muted" style="margin-bottom:8px">נשלחת כתמונה ונשמרת גם בגלריה</div>
      <button class="wa" id="sh-wa">🟢 WhatsApp</button>
      <button id="sh-any" style="width:100%;margin-top:8px;padding:14px">📨 דרכים אחרות (מייל, הודעה…)</button>
-     <div class="tabs" id="sh-fmt" style="margin-top:10px"><button class="on" data-f="pdf">PDF</button><button data-f="img">תמונה</button></div>
      <button style="width:100%;margin-top:6px" id="sh-x">ביטול</button>`);
-    $$('#sh-fmt button').forEach(b=>b.onclick=()=>{pdf=b.dataset.f==='pdf';$$('#sh-fmt button').forEach(x=>x.classList.toggle('on',x===b))});
-    const go=async pkg=>{const url=await formDataUrl(cur,pdf?'png':'jpg');const name=`תעודה-${cur.no}`;closeSheet();
-      shareImages([{url,name:name+(pdf?'.png':'.jpg')}],pdf,`תעודה ${cur.no}${cur.client?' · '+cur.client:''}`,name+'.pdf',pkg);cur.sentAt=Date.now();await DB.put('teudot',cur.id,cur)};
+    const go=async pkg=>{const url=await formDataUrl(cur,'jpg');const name=teudaFile(cur);closeSheet();saveToGallery(cur,url);
+      shareImages([{url,name:name+'.jpg'}],false,`תעודה ${cur.no}${cur.client?' · '+cur.client:''}`,'',pkg);cur.sentAt=Date.now();await DB.put('teudot',cur.id,cur)};
     $('#sh-wa').onclick=()=>go('com.whatsapp,com.whatsapp.w4b');$('#sh-any').onclick=()=>go('');$('#sh-x').onclick=closeSheet}}
 $('#e-finish').onclick=finishFlow;
 $('#e-send').onclick=async()=>{await finishFlow();$('#fin-share').click()};
@@ -1306,8 +1321,10 @@ $('#ds-clear').onclick=async()=>{dctx.clearRect(0,0,dsig.width,dsig.height);dDir
 function renderSet(){
   $('#s-driver').value=S.driver||'';$('#s-truck').value=S.truck||'';$('#s-vtype').value=S.vtype||'';$('#s-next').value=S.nextNo;
   $('#s-cargo').value=(S.cargo||[]).map(c=>{const w=(S.cargoW||{})[c];return w>0?`${c} = ${w}`:c}).join('\n');$('#s-start').value=S.start||'';renderTplList();loadDsig();$('#s-hand').checked=S.hand!==false;
+  $('#s-rem').value=String(Math.round(+((B&&B.getRemindHours)?B.getRemindHours():(localStorage.remH||8))));
   $('#s-days').innerHTML=WD.map((w,i)=>`<label><input type="checkbox" value="${i}"${S.workDays.includes(i)?' checked':''}>${w}</label>`).join('');
 }
+$('#s-rem').onchange=e=>{const v=e.target.value;if(B&&B.setRemindHours)B.setRemindHours(v);else localStorage.remH=v;toast(+v?`תזכורת אחרי ${v} שעות עבודה`:'התזכורת כבויה')};
 $('#s-save').onclick=async()=>{
   S.driver=$('#s-driver').value.trim();S.truck=$('#s-truck').value.trim();S.vtype=$('#s-vtype').value.trim();
   S.nextNo=+$('#s-next').value||S.nextNo;{const cw={...S.cargoW},list=[];for(const line of $('#s-cargo').value.split('\n')){const m=line.split('=');const n=m[0].trim();if(!n)continue;list.push(n);if(m.length>1){const w=+m[1].trim();cw[n]=w>0?w:0}else if(cw[n]>0)cw[n]=0}S.cargo=list;S.cargoW=cw}
@@ -1339,6 +1356,9 @@ async function loadAll(){
   refreshLists();
 }
 window.androidPing=async()=>{const n=await syncWork();if(VIEW==='home')renderHome();else if(VIEW==='cal'&&n)renderCal()};
+let bootDone;const BOOT=new Promise(r=>bootDone=r);
+window.androidOpenDay=async()=>{await BOOT;await syncWork();const st=workState();const k=st.in?dkey(new Date(st.in)):today();
+  if(VIEW==='edit')await leaveEditor();show('home');daySheet(k)};
 window.androidBack=()=>{
   if($('#sheet').classList.contains('on')){closeSheet();return true}
   if(VIEW==='edit'){leaveEditor().then(()=>show('teudot'));return true}
@@ -1350,6 +1370,7 @@ window.androidBack=()=>{
   initBuiltinTpls().then(makeSgThumb);
   handReady().then(()=>{if(VIEW==='edit')redrawPv()});
   setInterval(()=>{if(VIEW==='home')renderHome()},15000);
+  bootDone();
 })();
 </script>
 </body>

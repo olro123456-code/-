@@ -64,6 +64,9 @@ public class MainActivity extends Activity {
     private static final int REQ_VOICE = 8;
     private static final int REQ_LOC = 9;
     private static final int REQ_OCR = 10;
+    private static final int REQ_NOTIF = 11;
+    /** Set by the reminder notification: open today's day sheet to fix the finish time. */
+    static final String EXTRA_OPEN_DAY = "openDay";
 
     private static MainActivity current;
     private WebView web;
@@ -75,6 +78,8 @@ public class MainActivity extends Activity {
     private String ocrId;
     private Uri ocrUri;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private boolean pageReady;
+    private boolean openDayPending;
 
     /** Called by the widget when a button was pressed, so an open page refreshes. */
     public static void ping() {
@@ -107,7 +112,15 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
 
+        openDayPending = getIntent() != null && getIntent().getBooleanExtra(EXTRA_OPEN_DAY, false);
+
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                pageReady = true;
+                if (openDayPending) openDaySoon();
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return loader.shouldInterceptRequest(r.getUrl());
@@ -192,6 +205,36 @@ public class MainActivity extends Activity {
         });
 
         web.loadUrl(HOME);
+        askNotificationPermission();
+        Reminder.sync(this);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.getBooleanExtra(EXTRA_OPEN_DAY, false)) {
+            openDayPending = true;
+            if (pageReady) openDaySoon();
+        }
+    }
+
+    private void openDaySoon() {
+        // the page needs a moment after load to read its data
+        ui.postDelayed(() -> {
+            if (!openDayPending) return;
+            openDayPending = false;
+            js("window.androidOpenDay&&window.androidOpenDay()");
+        }, 700);
+    }
+
+    private void askNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33 || WorkStore.remindAfterHours(this) <= 0) return;
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;
+        try {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -412,6 +455,49 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    // ---------- gallery ----------
+
+    private boolean saveImageToGallery(String name, String b64, String mime) {
+        try {
+            String fn = safe(name);
+            String rel = Environment.DIRECTORY_PICTURES + "/WorkLog";
+            byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+            android.content.ContentResolver cr = getContentResolver();
+            Uri coll = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+            Uri uri = null;
+            // replace our own earlier copy of the same teuda instead of piling up copies
+            try (android.database.Cursor cur = cr.query(coll, new String[]{MediaStore.Images.Media._ID},
+                    MediaStore.Images.Media.DISPLAY_NAME + "=? AND " + MediaStore.Images.Media.RELATIVE_PATH + " LIKE ?",
+                    new String[]{fn, rel + "%"}, null)) {
+                if (cur != null && cur.moveToFirst()) uri = android.content.ContentUris.withAppendedId(coll, cur.getLong(0));
+            } catch (Exception ignored) {
+            }
+            OutputStream os = null;
+            if (uri != null) {
+                try {
+                    os = cr.openOutputStream(uri, "wt");
+                } catch (Exception e) {
+                    os = null;
+                }
+            }
+            if (os == null) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Images.Media.DISPLAY_NAME, fn);
+                v.put(MediaStore.Images.Media.MIME_TYPE, mime == null || mime.isEmpty() ? "image/jpeg" : mime);
+                v.put(MediaStore.Images.Media.RELATIVE_PATH, rel);
+                uri = cr.insert(coll, v);
+                if (uri == null) return false;
+                os = cr.openOutputStream(uri);
+                if (os == null) return false;
+            }
+            os.write(bytes);
+            os.close();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     // ---------- sharing ----------
 
     private File shareDir() {
@@ -497,6 +583,31 @@ public class MainActivity extends Activity {
                 WorkWidget.push(MainActivity.this);
             } catch (Exception ignored) {
             }
+        }
+
+        /** Hours after arrival for the "forgot to finish?" reminder. 0 = off. */
+        @JavascriptInterface
+        public String getRemindHours() {
+            return String.valueOf(WorkStore.remindAfterHours(MainActivity.this));
+        }
+
+        @JavascriptInterface
+        public void setRemindHours(String h) {
+            float v;
+            try {
+                v = Float.parseFloat(h);
+            } catch (Exception e) {
+                return;
+            }
+            WorkStore.setRemindAfterHours(MainActivity.this, v);
+            WorkWidget.push(MainActivity.this);
+            if (v > 0) runOnUiThread(MainActivity.this::askNotificationPermission);
+        }
+
+        /** Saves a JPEG/PNG (base64) into the phone's gallery, folder Pictures/WorkLog. Same name = replaced. */
+        @JavascriptInterface
+        public boolean saveImage(String name, String b64, String mime) {
+            return saveImageToGallery(name, b64, mime);
         }
 
         @JavascriptInterface

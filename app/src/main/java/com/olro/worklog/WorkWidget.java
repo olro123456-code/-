@@ -11,7 +11,7 @@ import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.Toast;
 
-/** Home-screen widget with two buttons: arrived / finished. Pressing records the time without opening the app. */
+/** Home-screen widget: one round button. Tap = arrived (timer runs), tap again = finished. Records without opening the app. */
 public class WorkWidget extends AppWidgetProvider {
 
     static final String A_IN = "com.olro.worklog.IN";
@@ -34,25 +34,25 @@ public class WorkWidget extends AppWidgetProvider {
             boolean working = WorkStore.isWorking(app);
             if (working) {
                 long in = WorkStore.inSince(app);
-                v.setTextViewText(R.id.wtitle, "בעבודה מ-" + WorkStore.hm(in));
+                long due = Reminder.dueAt(app);
+                boolean late = due > 0 && System.currentTimeMillis() >= due;
+                v.setInt(R.id.wbtn, "setBackgroundResource", late ? R.drawable.w_btn_late : R.drawable.w_btn_on);
+                v.setImageViewResource(R.id.wicon, R.drawable.ic_w_stop);
                 v.setChronometer(R.id.wtimer, SystemClock.elapsedRealtime() - (System.currentTimeMillis() - in), null, true);
                 v.setViewVisibility(R.id.wtimer, View.VISIBLE);
-                v.setViewVisibility(R.id.wstatus, View.GONE);
+                v.setTextViewText(R.id.wlabel, app.getString(R.string.w_out));
+                v.setTextViewTextSize(R.id.wlabel, android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+                v.setTextViewText(R.id.wsub, "מ-" + WorkStore.hm(in));
             } else {
-                v.setTextViewText(R.id.wtitle, app.getString(R.string.app_name));
-                v.setTextViewText(R.id.wstatus, WorkStore.status(app));
+                v.setInt(R.id.wbtn, "setBackgroundResource", R.drawable.w_btn_idle);
+                v.setImageViewResource(R.id.wicon, R.drawable.ic_w_play);
                 v.setChronometer(R.id.wtimer, SystemClock.elapsedRealtime(), null, false);
                 v.setViewVisibility(R.id.wtimer, View.GONE);
-                v.setViewVisibility(R.id.wstatus, View.VISIBLE);
+                v.setTextViewText(R.id.wlabel, app.getString(R.string.w_in));
+                v.setTextViewTextSize(R.id.wlabel, android.util.TypedValue.COMPLEX_UNIT_SP, 18);
+                v.setTextViewText(R.id.wsub, WorkStore.status(app));
             }
-            v.setInt(R.id.w_in, "setBackgroundResource", working ? R.drawable.w_circle_off : R.drawable.w_circle_green);
-            v.setInt(R.id.w_out, "setBackgroundResource", working ? R.drawable.w_circle_red : R.drawable.w_circle_off);
-            v.setOnClickPendingIntent(R.id.w_in, bc(app, A_IN, 21));
-            v.setOnClickPendingIntent(R.id.w_out, bc(app, A_OUT, 22));
-            Intent open = new Intent(app, MainActivity.class);
-            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            v.setOnClickPendingIntent(R.id.wtext,
-                    PendingIntent.getActivity(app, 23, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            v.setOnClickPendingIntent(R.id.wbtn, bc(app, working ? A_OUT : A_IN, working ? 22 : 21));
             m.updateAppWidget(cn, v);
         } catch (Throwable ignored) {
         }

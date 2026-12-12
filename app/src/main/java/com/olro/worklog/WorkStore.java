@@ -26,7 +26,7 @@ final class WorkStore {
         return String.format(Locale.US, "%02d:%02d", k.get(Calendar.HOUR_OF_DAY), k.get(Calendar.MINUTE));
     }
 
-    private static String dur(long ms) {
+    static String dur(long ms) {
         long m = Math.max(0, ms / 60000);
         return String.format(Locale.US, "%d:%02d", m / 60, m % 60);
     }
@@ -52,19 +52,26 @@ final class WorkStore {
         }
         try {
             JSONObject o = new JSONObject();
+            long lastTap = p.getLong("lastTap", 0);
+            if (now - lastTap >= 0 && now - lastTap < 15000) {
+                // a second tap right after the first is almost always a mistake
+                return in > 0 ? "נרשמה הגעה ב-" + hm(in) + " · לסיום לחצו שוב בעוד כמה שניות" : "הסיום כבר נרשם";
+            }
             if ("in".equals(type)) {
                 if (in > 0) return "כבר נרשמה הגעה ב-" + hm(in);
                 o.put("t", "in");
                 o.put("ts", now);
                 q.put(o);
-                p.edit().putLong("in", now).putString("q", q.toString()).apply();
+                p.edit().putLong("in", now).putLong("lastTap", now).putString("q", q.toString()).commit();
+                Reminder.sync(c);
                 return "נרשמה הגעה " + hm(now);
             } else {
                 o.put("t", "out");
                 o.put("ts", now);
                 o.put("since", in);
                 q.put(o);
-                p.edit().putLong("in", 0).putLong("last", now).putLong("lastDur", in > 0 ? now - in : 0).putString("q", q.toString()).apply();
+                p.edit().putLong("in", 0).putLong("last", now).putLong("lastTap", now).putLong("lastDur", in > 0 ? now - in : 0).putString("q", q.toString()).commit();
+                Reminder.sync(c);
                 return in > 0 ? "נרשם סיום " + hm(now) + " · " + dur(now - in) + " שעות" : "נרשם סיום " + hm(now);
             }
         } catch (Exception e) {
@@ -89,7 +96,24 @@ final class WorkStore {
         long oldIn = p.getLong("in", 0);
         SharedPreferences.Editor e = p.edit().putLong("in", Math.max(0, in)).putLong("last", Math.max(0, last));
         if (in <= 0 && last > 0 && oldIn > 0 && last > oldIn) e.putLong("lastDur", last - oldIn);
-        e.apply();
+        e.commit();
+        Reminder.sync(c);
+    }
+
+    // ---------- reminder settings ----------
+
+    /** Hours of work after which the "did you forget to finish?" reminder comes. 0 = off. */
+    static float remindAfterHours(Context c) {
+        return sp(c).getFloat("remH", 8f);
+    }
+
+    static void setRemindAfterHours(Context c, float h) {
+        sp(c).edit().putFloat("remH", Math.max(0f, Math.min(24f, h))).commit();
+        Reminder.sync(c);
+    }
+
+    static SharedPreferences prefs(Context c) {
+        return sp(c);
     }
 
     static long inSince(Context c) {
