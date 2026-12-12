@@ -283,7 +283,9 @@ nav button[data-v="teudot"].on{color:var(--teal)}
     <div class="sigov" id="pg1">
       <div class="card">
         <h2>חתימת המקבל</h2>
+        <div class="chips" id="sg-chips" style="margin-bottom:6px"></div>
         <label>שם המקבל</label><input data-f="receiver" autocomplete="off" class="bigin">
+        <label>חברה</label><input data-f="receiverCo" autocomplete="off">
         <div class="row" style="margin:8px 0 3px"><label style="margin:0">חתימה</label><button class="ghost sm" id="sig-clear" style="flex:0 0 auto">ניקוי</button></div>
         <div class="sigwrap"><canvas id="sig" width="900" height="360"></canvas></div>
         <button class="pri" id="e-finish" style="width:100%;margin-top:12px;font-size:18px;font-weight:700;padding:14px">✔ שמירה</button>
@@ -680,7 +682,7 @@ function drawForm(c,T,redraw){
   tx(1230,1262,'אחריות המוביל מוגבלת לפוליסת ביטוח מטענים עד 100,000 דולר',24,{bold:1,max:1150});
   tx(1230,1298,'המזמין מוותר על זכות הקיזוז הנתונה עפ"י כל דין ומתחייב להימנע מכל קיזוז כאמור כנגד התמורה המוסכמת',24,{bold:1,max:1150});
   // receiver
-  {const w=tw('שם המקבל',30,true);tx(1228,1402,'שם המקבל',30,{bold:1});const r=1228-w-10;ln(735,1408,r,1408);if(REC)REC.push({key:'receiver',x:735,y:1360,w:r-735,h:48});val(T.receiver,r,735,1398,34)}
+  {const w=tw('שם המקבל',30,true);tx(1228,1402,'שם המקבל',30,{bold:1});const r=1228-w-10;ln(735,1408,r,1408);if(REC)REC.push({key:'receiver',x:735,y:1360,w:r-735,h:48});val(rcvTxt(T),r,735,1398,34)}
   {const w=tw('חתימה',30,true);tx(600,1402,'חתימה',30,{bold:1});const r=600-w-10;ln(85,1408,r,1408);if(REC)REC.push({key:'sig',x:85,y:1300,w:r-85,h:108});
    if(T.sig){const im=imgOf(T.sig,redraw);if(im.complete&&im.naturalWidth){const bw=r-85,bh=120,sc=Math.min(bw/im.naturalWidth,bh/im.naturalHeight);const w2=im.naturalWidth*sc,h2=im.naturalHeight*sc;c.drawImage(im,85+(bw-w2)/2,1412-h2,w2,h2)}}}
   if(REC&&EX)for(let i=REC0;i<REC.length;i++)REC[i]={...REC[i],y:REC[i].y+EX};
@@ -700,7 +702,7 @@ function blankRows(){return[{},{},{},{}]}
 function defOf(k){if(S[k])return S[k];const t=Object.values(TEUDOT).filter(t=>t&&t[k]).sort((a,b)=>b.created-a.created)[0];return t?t[k]:''}
 async function newTeuda(){
   const tpl=await chooseTemplate();if(tpl===null)return;
-  T={id:uid(),no:S.nextNo,created:Date.now(),date:today(),client:'',driver:defOf('driver'),truck:defOf('truck'),vtype:defOf('vtype'),origin:'',dest:'',rows:blankRows(),loadDate:'',loadFrom:'',loadTo:'',unloadDate:'',unloadFrom:'',unloadTo:'',hours:'',hoursManual:false,notes:'',receiver:'',sig:'',sigBy:'',tpl};
+  T={id:uid(),no:S.nextNo,created:Date.now(),date:today(),client:'',driver:defOf('driver'),truck:defOf('truck'),vtype:defOf('vtype'),origin:'',dest:'',rows:blankRows(),loadDate:'',loadFrom:'',loadTo:'',unloadDate:'',unloadFrom:'',unloadTo:'',hours:'',hoursManual:false,notes:'',receiver:'',receiverCo:'',sig:'',sigBy:'',tpl};
   {const tp=tplOf(T);if(tp&&tp.builtin){S.tplNo=S.tplNo||{};if(!S.tplNo[tp.id])S.tplNo[tp.id]=14416;T.no=S.tplNo[tp.id]++;T.date=today()}else if(tp&&tp.fields.some(f=>f.key==='no')){if(!tp.nextNo){const v=+prompt('מה המספר הבא של הטופס הזה? (למשל 14416)')||0;tp.nextNo=v}T.no=tp.nextNo||'';if(tp.nextNo)tp.nextNo++}else if(!tp){S.nextNo=(+S.nextNo||0)+1}else T.no='';}await saveS();
   TEUDOT[T.id]=T;await DB.put('teudot',T.id,T);
   openEditor();
@@ -1024,7 +1026,7 @@ function rememberReceiver(){
 }
 async function finishTeuda(){
   clearTimeout(saveTimer);delete T._shown;
-  rememberReceiver();
+  rememberReceiver();rememberSigner();
   if(T.driver)S.driver=T.driver;if(T.truck)S.truck=T.truck;if(T.vtype)S.vtype=T.vtype;
   const c=(T.client||'').trim();if(c){S.clients=[c,...(S.clients||[]).filter(x=>x!==c)].slice(0,100);S.lastClient=c}
   for(const r of T.rows){const g=(r.cargo||'').trim();if(g&&!S.cargo.includes(g))S.cargo.push(g)}
@@ -1053,7 +1055,7 @@ function setVal(k,v){const m=k.match(/^r(\d+)\.(.+)$/);
   changed()}
 const isTimeKey=k=>/^(loadFrom|loadTo|unloadFrom|unloadTo)$/.test(k)||(()=>{const m=k.match(/^r\d+\.(.+)$/);if(!m)return false;const sp=rowSpec();if(!sp.cols)return false;const R=rowRoles(sp.cols);return m[1]===R.tS||m[1]===R.tE})();
 function fieldEditor(key){
-  if(key==='sig'){openSig();return}
+  if(key==='sig'||key==='receiver'){openSig();return}
   if(key==='driverSig'){toast('חתימת הנהג נקבעת בהגדרות');return}
   SEL=key;redrawPv();const list=formFields(),idx=list.findIndex(f=>f.key===key);
   const isDate=DATE_KEYS.includes(key),isTime=isTimeKey(key),gps=key==='origin'||key==='dest';
@@ -1108,10 +1110,20 @@ async function finishFlow(){await finishTeuda();const cur=T;
     $('#sh-wa').onclick=()=>go('com.whatsapp,com.whatsapp.w4b');$('#sh-any').onclick=()=>go('');$('#sh-x').onclick=closeSheet}}
 /* signature pop-up: sign, press save, back to the form */
 document.body.appendChild($('#pg1'));
-function openSig(){$('#pg1 [data-f=receiver]').value=T.receiver||'';$('#pg1').classList.add('on');loadSigPad()}
+/* who signed: name and company are kept on the teuda and remembered for next time */
+const rcvTxt=T=>{const n=(T.receiver||'').trim(),c=(T.receiverCo||'').trim();return n&&c?n+', '+c:n||c}
+function rememberSigner(){const n=(T.receiver||'').trim();if(!n)return;const c=(T.receiverCo||'').trim();
+  S.signers=[{name:n,co:c},...(S.signers||[]).filter(x=>x.name!==n)].slice(0,30);saveS()}
+function renderSigners(){const l=S.signers||[];$('#sg-chips').innerHTML=l.slice(0,12).map((x,i)=>`<button class="sm chip" data-sg="${i}">${esc(x.name)}${x.co?' · '+esc(x.co):''}</button>`).join('');
+  $$('#sg-chips [data-sg]').forEach(b=>b.onclick=()=>{const x=l[+b.dataset.sg];T.receiver=x.name;T.receiverCo=x.co||'';
+    $('#pg1 [data-f=receiver]').value=T.receiver;$('#pg1 [data-f=receiverCo]').value=T.receiverCo;changed()})}
+function openSig(){$('#pg1 [data-f=receiver]').value=T.receiver||'';$('#pg1 [data-f=receiverCo]').value=T.receiverCo||'';renderSigners();$('#pg1').classList.add('on');loadSigPad()}
+/* typing a name we know fills its company, if the company is still empty */
+$('#pg1 [data-f=receiver]').addEventListener('change',()=>{const n=(T.receiver||'').trim(),x=(S.signers||[]).find(x=>x.name===n);
+  if(x&&x.co&&!(T.receiverCo||'').trim()){T.receiverCo=x.co;$('#pg1 [data-f=receiverCo]').value=x.co;changed()}});
 function closeSig(){$('#pg1').classList.remove('on')}
 const sigOpen=()=>$('#pg1').classList.contains('on');
-$('#e-finish').onclick=()=>{closeSig();redrawPv();if(T&&T.sig)toast('החתימה נשמרה')};
+$('#e-finish').onclick=()=>{rememberSigner();closeSig();redrawPv();if(T&&T.sig)toast('החתימה נשמרה')};
 $('#e-send').onclick=async()=>{await finishFlow();$('#fin-share').click()};
 /* ---------------- documents ---------------- */
 let docFilter='',pendingKind='doc';
@@ -1233,6 +1245,7 @@ function formSize(T){const t=tplOf(T);return t?[t.w,t.h]:[FW,FH+sgExtra(T)]}
 const ROWN={cargo:'סוג מטען',qty:'כמות',weight:'משקל',ship:'ת. משלוח'};
 function fieldName(k){const m=k.match(/^r(\d+)\.(.+)$/);if(m)return(m[2].startsWith('x:')?m[2].slice(2):(ROWN[m[2]]||m[2]))+' '+m[1];return k.startsWith('x:')?k.slice(2):(FIELD_NAME[k]||k)}
 function valOf(T,key){
+  if(key==='receiver')return rcvTxt(T);
   if(key.startsWith('x:')){const v=(T.extra||{})[key.slice(2)];if(v)return v;
     const nk=norm(key.slice(2));if(nk.includes('סהכ')&&!/^r\d/.test(key)&&(nk.includes('שעות')||nk.includes('קמ'))){const sp=rowSpec();if(sp.cols){const R=rowRoles(sp.cols);let tot=0,any=false;
       for(const r of T.rows||[]){if(nk.includes('שעות')&&R.tT&&r[R.tT]){const m=String(r[R.tT]).match(/(\d+):(\d{2})/);if(m){tot+=+m[1]*60+ +m[2];any=true}}if(nk.includes('קמ')&&R.oT&&r[R.oT]&&!isNaN(+r[R.oT])){tot+=+r[R.oT];any=true}}
