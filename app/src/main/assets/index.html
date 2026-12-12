@@ -74,7 +74,10 @@ nav button.on{color:var(--blue)}
 .thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:#ddd}
 .thumbs .k{position:relative}
 .thumbs .k span{position:absolute;bottom:3px;right:3px;font-size:10px;background:rgba(0,0,0,.6);color:#fff;border-radius:5px;padding:0 4px}
-#pv{width:100%;background:#fff;border-radius:6px;display:block;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+#pv{width:100%;background:#fff;border-radius:6px;display:block;box-shadow:0 1px 4px rgba(0,0,0,.2);transform-origin:0 0}
+#pvz,.zw{position:relative;overflow:hidden;border-radius:6px;touch-action:pan-y}
+#pvz-out{position:absolute;top:8px;left:8px;z-index:2;display:none;padding:6px 10px;font-size:13px;background:rgba(13,35,51,.82);color:#fff;border-radius:16px}
+.zw img{display:block;width:100%;transform-origin:0 0}
 #sheet .box.tall{max-height:96vh}
 .sigwrap{background:#fff;border:1px dashed #9ca3af;border-radius:10px;position:relative}
 #sig{width:100%;height:120px;display:block;touch-action:none}
@@ -251,9 +254,9 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 
   <div class="pages" id="pages">
     <div class="page" id="pg2">
-      <div class="muted" style="text-align:center;margin-bottom:4px">👆 לחצו על מקום בטופס כדי למלא אותו</div>
+      <div class="muted" style="text-align:center;margin-bottom:4px">👆 לחצו על מקום בטופס כדי למלא אותו · ✌ שתי אצבעות להגדלה</div>
       <div class="tabs" id="fontsw" style="margin-bottom:6px"><button data-hand="1">✍ כתב יד</button><button data-hand="0">🖨 דפוס</button></div>
-      <canvas id="pv" width="1290" height="1460"></canvas>
+      <div id="pvz"><canvas id="pv" width="1290" height="1460"></canvas><button id="pvz-out" type="button">↺ 100%</button></div>
     </div>
     <div class="page" id="pg0" style="display:none">
       <div class="card">
@@ -388,7 +391,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 <div id="toast"></div>
 <button id="pv-fab" title="תצוגת התעודה">👁</button>
 <div class="card" id="st-bar">
-  <div class="muted" style="text-align:center;margin-bottom:6px">גררו באצבע אחת · שתי אצבעות: הגדלה, הקטנה וסיבוב</div>
+  <div class="muted" style="text-align:center;margin-bottom:6px">גררו את החותמת · שתי אצבעות על החותמת: גודל וסיבוב · מחוץ לה: זום</div>
   <div class="grid3" style="margin-bottom:6px"><button class="sm" id="st-small">➖ קטן</button><button class="sm" id="st-big">➕ גדול</button><button class="sm" id="st-reset">איפוס</button></div>
   <div class="grid3"><button class="sm" id="st-rl">↺ סיבוב</button><button class="sm" id="st-rr">↻ סיבוב</button><button class="sm pri" id="st-ok">✔ סיום</button></div>
 </div>
@@ -766,37 +769,75 @@ let drawReq=0;
 function redrawPv(){if(drawReq)return;drawReq=requestAnimationFrame(()=>{drawReq=0;if(!T)return;{const[w,h]=formSize(T);if(pv.width!==w||pv.height!==h){pv.width=w;pv.height=h}}drawTeuda(pctx,T,redrawPv);
   if(!tplOf(T)&&!STADJ){const q=sgPlus(T);if(q){pctx.save();pctx.globalAlpha=.45;pctx.strokeStyle='#2f9a68';pctx.fillStyle='#2f9a68';pctx.lineWidth=3;pctx.setLineDash([8,6]);pctx.strokeRect(q.x,q.y,q.w,q.h);pctx.setLineDash([]);pctx.font=`700 28px ${FONT}`;pctx.textAlign='center';pctx.direction='rtl';pctx.fillText('+ שורה',q.x+q.w/2,q.y+q.h*0.72);pctx.restore()}}
   if(STADJ&&T.stamp){const p=stampPos(T),im=imgOf(T.stamp);if(im.naturalWidth){const h=p.w*im.naturalHeight/im.naturalWidth;pctx.save();pctx.translate(p.x,p.y);pctx.rotate(p.r||0);pctx.setLineDash([14,10]);pctx.strokeStyle='#ff7a59';pctx.lineWidth=5;pctx.strokeRect(-p.w/2-8,-h/2-8,p.w+16,h+16);pctx.restore()}}if(SEL){const f=(tplOf(T)?tplOf(T).fields:sgFieldsFor(sgN(T))).find(f=>f.key===SEL);if(f){pctx.save();pctx.strokeStyle='#ff7a59';pctx.lineWidth=5;pctx.fillStyle='rgba(255,122,89,.15)';pctx.fillRect(f.x-3,f.y-3,f.w+6,f.h+6);pctx.strokeRect(f.x-3,f.y-3,f.w+6,f.h+6);pctx.restore()}}})}
-let stDrag=null,stMoved=false,STADJ=false;
+let STADJ=false;
 const pvPt=e=>{const r=pv.getBoundingClientRect();return{x:(e.clientX-r.left)*pv.width/r.width,y:(e.clientY-r.top)*pv.height/r.height}};
 /* is (x,y) on the stamp? (checked in the stamp's own rotated frame) */
 function onStamp(x,y){if(!T||!T.stamp)return false;const p=stampPos(T),im=imgOf(T.stamp);const h=im.naturalWidth?p.w*im.naturalHeight/im.naturalWidth:p.w;
   const c=Math.cos(-(p.r||0)),sn=Math.sin(-(p.r||0)),dx=x-p.x,dy=y-p.y,lx=dx*c-dy*sn,ly=dx*sn+dy*c;return Math.abs(lx)<=p.w/2+20&&Math.abs(ly)<=h/2+20}
-/* one finger drags; two fingers pinch to resize and twist to rotate */
-const stPts=new Map();
-function stStart(){const p=stampPos(T),L=[...stPts.values()];
-  if(L.length>=2){const[a,b]=L;stDrag={two:true,d0:Math.hypot(b.x-a.x,b.y-a.y)||1,a0:Math.atan2(b.y-a.y,b.x-a.x),m0:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},p:{...p}}}
-  else if(L.length===1){const q=L[0];stDrag={dx:q.x-p.x,dy:q.y-p.y,p:{...p}}}else stDrag=null}
-pv.addEventListener('pointerdown',e=>{if(!STADJ||!T||!T.stamp)return;stPts.set(e.pointerId,pvPt(e));if(stPts.size===1)stMoved=false;stStart();pv.setPointerCapture(e.pointerId);e.preventDefault()});
-pv.addEventListener('pointermove',e=>{if(!stDrag||!stPts.has(e.pointerId))return;stPts.set(e.pointerId,pvPt(e));const L=[...stPts.values()],P=stDrag.p;let n;
-  if(stDrag.two&&L.length>=2){const[a,b]=L,d=Math.hypot(b.x-a.x,b.y-a.y),ang=Math.atan2(b.y-a.y,b.x-a.x),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-    n={...P,w:Math.max(60,Math.min(pv.width*0.9,P.w*d/stDrag.d0)),r:(P.r||0)+ang-stDrag.a0,x:P.x+m.x-stDrag.m0.x,y:P.y+m.y-stDrag.m0.y}}
-  else{const q=L[0];n={...P,x:q.x-stDrag.dx,y:q.y-stDrag.dy}}
-  n.x=Math.max(0,Math.min(pv.width,n.x));n.y=Math.max(0,Math.min(pv.height,n.y));T.stampPos=n;stMoved=true;redrawPv()});
-const stUp=e=>{if(e&&e.pointerId!==undefined)stPts.delete(e.pointerId);if(!stDrag)return;
-  if(stPts.size){stStart();return}stDrag=null;if(stMoved){rememberStamp();changed()}};
-pv.addEventListener('pointerup',stUp);pv.addEventListener('pointercancel',stUp);
-pv.style.touchAction='pan-y';
-pv.addEventListener('click',e=>{if(stMoved){stMoved=false;return}if(STADJ)return;const{x,y}=pvPt(e);
+/* Pinch zoom and pan for a box (wrap) holding one element (el). hook(L) may take a gesture first (the stamp does). */
+function zoomer(wrap,el,o={}){
+  const Z={s:1,tx:0,ty:0};let G=null,sup=0,lastTap=null;
+  const max=o.max||4;
+  const tl=e=>[...e.touches].map(t=>({x:t.clientX,y:t.clientY}));
+  const loc=p=>{const r=wrap.getBoundingClientRect();return{x:p.x-r.left,y:p.y-r.top}};
+  const scroller=()=>{let e=wrap.parentElement;while(e&&e!==document.body){const v=getComputedStyle(e).overflowY;if((v==='auto'||v==='scroll')&&e.scrollHeight>e.clientHeight)return e;e=e.parentElement}return document.scrollingElement||document.documentElement};
+  const api={Z,zoomed:()=>Z.s>1.01,suppressed:()=>sup>Date.now(),
+    touchAction(){wrap.style.touchAction=(api.zoomed()||(o.lock&&o.lock()))?'none':'pan-y'},
+    clamp(){const W=wrap.clientWidth,H=wrap.clientHeight;Z.s=Math.max(1,Math.min(max,Z.s));Z.tx=Math.min(0,Math.max(W-W*Z.s,Z.tx));Z.ty=Math.min(0,Math.max(H-H*Z.s,Z.ty));if(Z.s<1.01){Z.s=1;Z.tx=0;Z.ty=0}},
+    apply(){el.style.transform=Z.s===1?'':`translate(${Z.tx}px,${Z.ty}px) scale(${Z.s})`;api.touchAction();if(o.onChange)o.onChange()},
+    reset(){Z.s=1;Z.tx=0;Z.ty=0;api.apply()}};
+  function start(L){
+    const own=o.hook&&o.hook(L);if(own){G=own;G.own=true;return}
+    if(L.length>=2){const[a,b]=L;G={k:'zoom',d0:Math.hypot(b.x-a.x,b.y-a.y)||1,m0:loc({x:(a.x+b.x)/2,y:(a.y+b.y)/2}),s0:Z.s,tx0:Z.tx,ty0:Z.ty}}
+    else if(api.zoomed()){const p=L[0];G={k:'pan',sx:p.x,sy:p.y,lx:p.x,ly:p.y}}
+    else{const p=L[0];G={k:'tap',sx:p.x,sy:p.y}}}
+  wrap.addEventListener('touchstart',e=>{if(o.off&&o.off())return;const L=tl(e);if(L.length===1&&G&&G.moved)sup=Date.now()+400;start(L)},{passive:false});
+  wrap.addEventListener('touchmove',e=>{if(!G)return;const L=tl(e);
+    if(G.own){if(G.move(L)!==false&&e.cancelable)e.preventDefault();if(G.moved)sup=Date.now()+400;return}
+    if(G.k==='zoom'&&L.length>=2){const[a,b]=L,d=Math.hypot(b.x-a.x,b.y-a.y),m=loc({x:(a.x+b.x)/2,y:(a.y+b.y)/2}),cx=(G.m0.x-G.tx0)/G.s0,cy=(G.m0.y-G.ty0)/G.s0;
+      Z.s=G.s0*d/G.d0;Z.tx=m.x-cx*Z.s;Z.ty=m.y-cy*Z.s;api.clamp();api.apply();G.moved=true;sup=Date.now()+400;if(e.cancelable)e.preventDefault();return}
+    if(G.k==='pan'){const p=L[0],dx=p.x-G.lx,dy=p.y-G.ly;G.lx=p.x;G.ly=p.y;if(e.cancelable)e.preventDefault();if(!G.moved&&Math.hypot(p.x-G.sx,p.y-G.sy)<8)return;
+      G.moved=true;sup=Date.now()+400;const want=Z.ty+dy;Z.tx+=dx;Z.ty=want;api.clamp();const left=want-Z.ty;if(Math.abs(left)>0.5)scroller().scrollTop-=left;api.apply();return}
+    if(G.k==='tap'){const p=L[0];if(Math.hypot(p.x-G.sx,p.y-G.sy)>8)G.moved=true}},{passive:false});
+  const end=e=>{if(!G)return;const L=tl(e),g=G;if(g.own&&g.end)g.end(L.length);if(g.moved)sup=Date.now()+400;
+    if(L.length){start(L);G.moved=true;return}G=null;
+    /* double tap while zoomed: back to 100% */
+    if(!g.moved&&g.k!=='zoom'&&api.zoomed()&&e.type==='touchend'){const now=Date.now();if(lastTap&&now-lastTap.t<320&&Math.hypot(g.sx-lastTap.x,g.sy-lastTap.y)<40){lastTap=null;sup=now+400;if(o.onDouble)o.onDouble();api.reset();if(e.cancelable)e.preventDefault();return}lastTap={t:now,x:g.sx,y:g.sy}}else lastTap=null};
+  wrap.addEventListener('touchend',end);wrap.addEventListener('touchcancel',end);
+  addEventListener('resize',()=>{api.clamp();api.apply()});
+  return api}
+
+/* On the form: a finger on the stamp moves it, two fingers with one on the stamp resize and turn it; anything else zooms or pans the form. */
+const cpt=p=>pvPt({clientX:p.x,clientY:p.y});
+function stampGesture(L){if(!T||!T.stamp)return null;
+  if(L.length>=2){const[a,b]=L.map(cpt),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};if(!(onStamp(a.x,a.y)||onStamp(b.x,b.y)||onStamp(m.x,m.y)))return null;
+    const P={...stampPos(T)},d0=Math.hypot(b.x-a.x,b.y-a.y)||1,a0=Math.atan2(b.y-a.y,b.x-a.x);
+    return{move(L){if(L.length<2)return;const[a,b]=L.map(cpt),d=Math.hypot(b.x-a.x,b.y-a.y),ang=Math.atan2(b.y-a.y,b.x-a.x),mm={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+      if(!STADJ)stampAdjust(true,true);stampSet({...P,w:Math.max(60,Math.min(pv.width*0.9,P.w*d/d0)),r:(P.r||0)+ang-a0,x:P.x+mm.x-m.x,y:P.y+mm.y-m.y});this.moved=true},
+      end(){if(this.moved){rememberStamp();changed()}}}}
+  const c=cpt(L[0]),on=onStamp(c.x,c.y);
+  /* in stamp mode at 100% a finger anywhere still drags the stamp, as before */
+  if(!on&&!(STADJ&&!pz.zoomed()))return null;
+  const P={...stampPos(T)},dx=c.x-P.x,dy=c.y-P.y,sx=L[0].x,sy=L[0].y;
+  return{sx,sy,move(L){const p=L[0];if(!this.moved&&Math.hypot(p.x-sx,p.y-sy)<8)return;const q=cpt(p);if(!STADJ)stampAdjust(true,true);stampSet({...P,x:q.x-dx,y:q.y-dy});this.moved=true},
+    end(){if(this.moved){rememberStamp();changed()}}}}
+function stampSet(n){n.x=Math.max(0,Math.min(pv.width,n.x));n.y=Math.max(0,Math.min(pv.height,n.y));T.stampPos=n;redrawPv()}
+const pvz=$('#pvz'),pz=zoomer(pvz,pv,{hook:stampGesture,lock:()=>STADJ,onDouble:()=>{clearTimeout(pvTapT);pvTapT=0},onChange:()=>{$('#pvz-out').style.display=pz.zoomed()?'':'none'}});
+$('#pvz-out').onclick=e=>{e.stopPropagation();pz.reset()};
+let pvTapT=0;
+function pvTap(x,y){if(STADJ)return;
   if(onStamp(x,y)){stampAdjust(true);return}
   const t=tplOf(T);if(t){if(x>t.w*0.78&&y<t.h*0.12){openSaved();return}tapField(x,y);return}
   if(x>=CUBES.x&&x<=CUBES.x+CUBES.w&&y>=CUBES.y&&y<=CUBES.y+CUBES.h){openSaved();return}
   {const q=sgPlus(T);if(q&&x>=q.x-20&&x<=q.x+q.w+20&&y>=q.y-10&&y<=q.y+q.h+10){T._shown=sgN(T)+1;while(T.rows.length<T._shown)T.rows.push({});changed();setTimeout(()=>fieldEditor(`r${T._shown}.cargo`),60);return}}
-  tapField(x,y)});
+  tapField(x,y)}
+pv.addEventListener('click',e=>{if(pz.suppressed()||!T)return;const{x,y}=pvPt(e);
+  if(!pz.zoomed()){pvTap(x,y);return}clearTimeout(pvTapT);pvTapT=setTimeout(()=>{pvTapT=0;pvTap(x,y)},300)});
 /* stamp adjust mode: drag to move, buttons to resize / rotate. The last placement is remembered per form. */
 const stKey=t=>t&&t.tpl?String(t.tpl):'builtin';
 function rememberStamp(){if(!T||!T.stampPos)return;S.stampAt=S.stampAt||{};S.stampAt[stKey(T)]={...T.stampPos};saveS()}
-function stampAdjust(on){STADJ=!!(on&&T&&T.stamp);$('#st-bar').style.display=STADJ?'':'none';pv.style.touchAction=STADJ?'none':'pan-y';
-  pages.style.overflowX=STADJ?'hidden':'';if(STADJ){goPage(2);pv.scrollIntoView({block:'start',behavior:'smooth'})}redrawPv()}
+function stampAdjust(on,stay){STADJ=!!(on&&T&&T.stamp);$('#st-bar').style.display=STADJ?'':'none';pz.touchAction();
+  pages.style.overflowX=STADJ?'hidden':'';if(STADJ&&!stay&&!pz.zoomed()){goPage(2);pv.scrollIntoView({block:'start',behavior:'smooth'})}redrawPv()}
 function stampEdit(f){if(!T||!T.stamp)return;const p={...stampPos(T)};f(p);T.stampPos=p;rememberStamp();changed()}
 $('#st-small').onclick=()=>stampEdit(p=>{p.w=Math.max(60,p.w*0.88)});
 $('#st-big').onclick=()=>stampEdit(p=>{p.w=Math.min(pv.width*0.9,p.w*1.12)});
@@ -937,7 +978,7 @@ function fillEditor(){
   drawRows();renderGps();renderCrane();renderNotes();renderFontSw();setTimeout(()=>goPage(2,false),30);
   loadSigPad();redrawPv();
 }
-function openEditor(){closeSig();STADJ=false;$('#st-bar').style.display='none';pv.style.touchAction='pan-y';pages.style.overflowX='';show('edit');fillEditor()}
+function openEditor(){closeSig();STADJ=false;$('#st-bar').style.display='none';pz.reset();pages.style.overflowX='';show('edit');fillEditor()}
 function changed(){redrawPv();renderGps();renderCrane();renderNotes();clearTimeout(saveTimer);saveTimer=setTimeout(()=>DB.put('teudot',T.id,T),400)}
 $$('#v-edit [data-f]').forEach(el=>el.addEventListener('input',()=>{T[el.dataset.f]=el.value;changed()}));
 function calcHours(){if(T.hoursManual&&T.hours)return;if(T.unloadFrom&&T.unloadTo){const[a,b]=[T.unloadFrom,T.unloadTo].map(s=>{const[h,m]=s.split(':').map(Number);return h*60+m});let d=b-a;if(d<0)d+=1440;T.hours=durTxt(d);T.hoursManual=false}}
@@ -1040,7 +1081,7 @@ $('#e-save').onclick=async()=>{await finishTeuda();toast('נשמר');show('teudo
 $('#e-del').onclick=async()=>{if(!confirm(`למחוק את תעודה ${T.no}?`))return;
   if(+T.no===S.nextNo-1){S.nextNo--;await saveS()}
   delete TEUDOT[T.id];await DB.del('teudot',T.id);T=null;show('teudot')};
-$('#pv-fab').onclick=async()=>{if(!T)return;const url=await formDataUrl(T,'png');openSheet(`<img class="full" src="${url}" style="border:1px solid var(--line)"><button style="width:100%;margin-top:8px" id="pf-x">סגירה</button>`);$('#sheet .box').classList.add('tall');$('#pf-x').onclick=closeSheet};
+$('#pv-fab').onclick=async()=>{if(!T)return;const url=await formDataUrl(T,'png');openSheet(`<div class="zw" id="pf-z" style="border:1px solid var(--line)"><img src="${url}"></div><div class="muted" style="text-align:center;margin-top:4px">✌ שתי אצבעות להגדלה · הקשה כפולה לחזרה</div><button style="width:100%;margin-top:8px" id="pf-x">סגירה</button>`);zoomer($('#pf-z'),$('#pf-z img'));$('#sheet .box').classList.add('tall');$('#pf-x').onclick=closeSheet};
 /* tap on the form to fill a field */
 let SEL=null;
 function tapField(x,y){const L=formFields();let best=null,bd=1e9;for(const f of L){const dx=x<f.x?f.x-x:x>f.x+f.w?x-f.x-f.w:0,dy=y<f.y?f.y-y:y>f.y+f.h?y-f.y-f.h:0;const d=Math.hypot(dx,dy);if(d<bd){bd=d;best=f}}if(best&&bd<60)fieldEditor(best.key)}
