@@ -181,6 +181,8 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 .tplpick{display:flex !important;align-items:center;gap:12px;text-align:right}
 .tplpick img{width:64px;height:76px;object-fit:cover;object-position:top;border-radius:6px;background:#fff;flex:0 0 auto}
 .tplpick span{display:flex;flex-direction:column}.tplpick small{font-size:12px;color:var(--muted);font-weight:400}
+#st-bar{position:fixed;left:8px;right:8px;bottom:64px;z-index:8;display:none;margin:0}
+#st-bar .grid3,#st-bar .grid2{gap:6px}
 #pv-fab{position:fixed;left:12px;bottom:130px;width:48px;height:48px;border-radius:50%;background:linear-gradient(160deg,#36e0cf,#13a596);color:#062a2c;font-size:22px;z-index:6;box-shadow:0 6px 16px rgba(0,0,0,.4);display:none;padding:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{background:#143a4f !important;color:#d9f6f3 !important}
 .sug{display:none;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
@@ -376,6 +378,11 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 <div id="sheet"><div class="box" id="sheet-box"></div></div>
 <div id="toast"></div>
 <button id="pv-fab" title="תצוגת התעודה">👁</button>
+<div class="card" id="st-bar">
+  <div class="muted" style="text-align:center;margin-bottom:6px">גררו באצבע אחת · שתי אצבעות: הגדלה, הקטנה וסיבוב</div>
+  <div class="grid3" style="margin-bottom:6px"><button class="sm" id="st-small">➖ קטן</button><button class="sm" id="st-big">➕ גדול</button><button class="sm" id="st-reset">איפוס</button></div>
+  <div class="grid3"><button class="sm" id="st-rl">↺ סיבוב</button><button class="sm" id="st-rr">↻ סיבוב</button><button class="sm pri" id="st-ok">✔ סיום</button></div>
+</div>
 
 <script>
 'use strict';
@@ -454,7 +461,7 @@ function statsHtml(s){return `<div class="stat"><span>ימי עבודה</span><b
 
 /* ---------------- views ---------------- */
 let VIEW='home';
-function show(v){if(v!=='teudot')TSEL=null;VIEW=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='teudot')));
+function show(v){if(v!=='teudot')TSEL=null;if(v!=='edit'&&STADJ)stampAdjust(false);VIEW=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='teudot')));
   window.scrollTo(0,0);({home:renderHome,cal:renderCal,teudot:renderTeudot,docs:renderDocs,set:renderSet}[v]||(()=>{}))()}
 $$('nav button').forEach(b=>b.onclick=async()=>{if(VIEW==='edit')await leaveEditor();show(b.dataset.v)});
 
@@ -661,17 +668,45 @@ $('#t-new').onclick=()=>newTeuda();
 
 const pv=$('#pv'),pctx=pv.getContext('2d');
 let drawReq=0;
-function redrawPv(){if(drawReq)return;drawReq=requestAnimationFrame(()=>{drawReq=0;if(!T)return;drawTeuda(pctx,T,redrawPv);if(SEL){const f=(tplOf(T)?tplOf(T).fields:SG_FIELDS).find(f=>f.key===SEL);if(f){pctx.save();pctx.strokeStyle='#ff7a59';pctx.lineWidth=5;pctx.fillStyle='rgba(255,122,89,.15)';pctx.fillRect(f.x-3,f.y-3,f.w+6,f.h+6);pctx.strokeRect(f.x-3,f.y-3,f.w+6,f.h+6);pctx.restore()}}})}
-let stDrag=null,stMoved=false;
-pv.addEventListener('pointerdown',e=>{if(!T||!T.stamp)return;const r=pv.getBoundingClientRect();const x=(e.clientX-r.left)*pv.width/r.width,y=(e.clientY-r.top)*pv.height/r.height;const p=stampPos(T);
-  if(Math.hypot(x-p.x,y-p.y)<p.w*0.6){stDrag={dx:x-p.x,dy:y-p.y,p:{...p}};stMoved=false;pv.setPointerCapture(e.pointerId);e.preventDefault()}});
-pv.addEventListener('pointermove',e=>{if(!stDrag)return;const r=pv.getBoundingClientRect();const x=(e.clientX-r.left)*pv.width/r.width,y=(e.clientY-r.top)*pv.height/r.height;T.stampPos={...stDrag.p,x:x-stDrag.dx,y:y-stDrag.dy};stMoved=true;redrawPv()});
-pv.addEventListener('pointerup',()=>{if(stDrag){stDrag=null;if(stMoved)changed()}});
+function redrawPv(){if(drawReq)return;drawReq=requestAnimationFrame(()=>{drawReq=0;if(!T)return;drawTeuda(pctx,T,redrawPv);
+  if(STADJ&&T.stamp){const p=stampPos(T),im=imgOf(T.stamp);if(im.naturalWidth){const h=p.w*im.naturalHeight/im.naturalWidth;pctx.save();pctx.translate(p.x,p.y);pctx.rotate(p.r||0);pctx.setLineDash([14,10]);pctx.strokeStyle='#ff7a59';pctx.lineWidth=5;pctx.strokeRect(-p.w/2-8,-h/2-8,p.w+16,h+16);pctx.restore()}}if(SEL){const f=(tplOf(T)?tplOf(T).fields:SG_FIELDS).find(f=>f.key===SEL);if(f){pctx.save();pctx.strokeStyle='#ff7a59';pctx.lineWidth=5;pctx.fillStyle='rgba(255,122,89,.15)';pctx.fillRect(f.x-3,f.y-3,f.w+6,f.h+6);pctx.strokeRect(f.x-3,f.y-3,f.w+6,f.h+6);pctx.restore()}}})}
+let stDrag=null,stMoved=false,STADJ=false;
+const pvPt=e=>{const r=pv.getBoundingClientRect();return{x:(e.clientX-r.left)*pv.width/r.width,y:(e.clientY-r.top)*pv.height/r.height}};
+/* is (x,y) on the stamp? (checked in the stamp's own rotated frame) */
+function onStamp(x,y){if(!T||!T.stamp)return false;const p=stampPos(T),im=imgOf(T.stamp);const h=im.naturalWidth?p.w*im.naturalHeight/im.naturalWidth:p.w;
+  const c=Math.cos(-(p.r||0)),sn=Math.sin(-(p.r||0)),dx=x-p.x,dy=y-p.y,lx=dx*c-dy*sn,ly=dx*sn+dy*c;return Math.abs(lx)<=p.w/2+20&&Math.abs(ly)<=h/2+20}
+/* one finger drags; two fingers pinch to resize and twist to rotate */
+const stPts=new Map();
+function stStart(){const p=stampPos(T),L=[...stPts.values()];
+  if(L.length>=2){const[a,b]=L;stDrag={two:true,d0:Math.hypot(b.x-a.x,b.y-a.y)||1,a0:Math.atan2(b.y-a.y,b.x-a.x),m0:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},p:{...p}}}
+  else if(L.length===1){const q=L[0];stDrag={dx:q.x-p.x,dy:q.y-p.y,p:{...p}}}else stDrag=null}
+pv.addEventListener('pointerdown',e=>{if(!STADJ||!T||!T.stamp)return;stPts.set(e.pointerId,pvPt(e));if(stPts.size===1)stMoved=false;stStart();pv.setPointerCapture(e.pointerId);e.preventDefault()});
+pv.addEventListener('pointermove',e=>{if(!stDrag||!stPts.has(e.pointerId))return;stPts.set(e.pointerId,pvPt(e));const L=[...stPts.values()],P=stDrag.p;let n;
+  if(stDrag.two&&L.length>=2){const[a,b]=L,d=Math.hypot(b.x-a.x,b.y-a.y),ang=Math.atan2(b.y-a.y,b.x-a.x),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    n={...P,w:Math.max(60,Math.min(pv.width*0.9,P.w*d/stDrag.d0)),r:(P.r||0)+ang-stDrag.a0,x:P.x+m.x-stDrag.m0.x,y:P.y+m.y-stDrag.m0.y}}
+  else{const q=L[0];n={...P,x:q.x-stDrag.dx,y:q.y-stDrag.dy}}
+  n.x=Math.max(0,Math.min(pv.width,n.x));n.y=Math.max(0,Math.min(pv.height,n.y));T.stampPos=n;stMoved=true;redrawPv()});
+const stUp=e=>{if(e&&e.pointerId!==undefined)stPts.delete(e.pointerId);if(!stDrag)return;
+  if(stPts.size){stStart();return}stDrag=null;if(stMoved){rememberStamp();changed()}};
+pv.addEventListener('pointerup',stUp);pv.addEventListener('pointercancel',stUp);
 pv.style.touchAction='pan-y';
-pv.addEventListener('click',e=>{if(stMoved){stMoved=false;return}const r=pv.getBoundingClientRect();const x=(e.clientX-r.left)*pv.width/r.width,y=(e.clientY-r.top)*pv.height/r.height;
+pv.addEventListener('click',e=>{if(stMoved){stMoved=false;return}if(STADJ)return;const{x,y}=pvPt(e);
+  if(onStamp(x,y)){stampAdjust(true);return}
   const t=tplOf(T);if(t){if(x>t.w*0.78&&y<t.h*0.12){openSaved();return}tapField(x,y);return}
   if(x>=CUBES.x&&x<=CUBES.x+CUBES.w&&y>=CUBES.y&&y<=CUBES.y+CUBES.h){openSaved();return}
   tapField(x,y)});
+/* stamp adjust mode: drag to move, buttons to resize / rotate. The last placement is remembered per form. */
+const stKey=t=>t&&t.tpl?String(t.tpl):'builtin';
+function rememberStamp(){if(!T||!T.stampPos)return;S.stampAt=S.stampAt||{};S.stampAt[stKey(T)]={...T.stampPos};saveS()}
+function stampAdjust(on){STADJ=!!(on&&T&&T.stamp);$('#st-bar').style.display=STADJ?'':'none';pv.style.touchAction=STADJ?'none':'pan-y';
+  pages.style.overflowX=STADJ?'hidden':'';if(STADJ){goPage(2);pv.scrollIntoView({block:'start',behavior:'smooth'})}redrawPv()}
+function stampEdit(f){if(!T||!T.stamp)return;const p={...stampPos(T)};f(p);T.stampPos=p;rememberStamp();changed()}
+$('#st-small').onclick=()=>stampEdit(p=>{p.w=Math.max(60,p.w*0.88)});
+$('#st-big').onclick=()=>stampEdit(p=>{p.w=Math.min(pv.width*0.9,p.w*1.12)});
+$('#st-rl').onclick=()=>stampEdit(p=>{p.r=(p.r||0)-0.06});
+$('#st-rr').onclick=()=>stampEdit(p=>{p.r=(p.r||0)+0.06});
+$('#st-reset').onclick=()=>{if(!T)return;T.stampPos=null;if(S.stampAt){delete S.stampAt[stKey(T)];saveS()}changed()};
+$('#st-ok').onclick=()=>{stampAdjust(false);toast('מיקום החותמת נשמר')};
 
 const CR=[['loadFrom','▶ התחלת העמסה','ok'],['loadTo','■ סיום העמסה','bad'],['unloadFrom','▶ התחלת פריקה','ok'],['unloadTo','■ סיום פריקה','bad']];
 function crStage(){for(let i=0;i<4;i++)if(!T[CR[i][0]])return i;return 4}
@@ -805,7 +840,7 @@ function fillEditor(){
   drawRows();renderGps();renderCrane();renderNotes();renderFontSw();setTimeout(()=>goPage(2,false),30);
   loadSigPad();redrawPv();
 }
-function openEditor(){show('edit');fillEditor()}
+function openEditor(){STADJ=false;$('#st-bar').style.display='none';pv.style.touchAction='pan-y';pages.style.overflowX='';show('edit');fillEditor()}
 function changed(){redrawPv();renderGps();renderCrane();renderNotes();clearTimeout(saveTimer);saveTimer=setTimeout(()=>DB.put('teudot',T.id,T),400)}
 $$('#v-edit [data-f]').forEach(el=>el.addEventListener('input',()=>{T[el.dataset.f]=el.value;changed()}));
 function calcHours(){if(T.hoursManual&&T.hours)return;if(T.unloadFrom&&T.unloadTo){const[a,b]=[T.unloadFrom,T.unloadTo].map(s=>{const[h,m]=s.split(':').map(Number);return h*60+m});let d=b-a;if(d<0)d+=1440;T.hours=durTxt(d);T.hoursManual=false}}
@@ -859,7 +894,7 @@ function openSaved(){
    <div class="muted" style="margin-bottom:4px">חתימות</div>${l.length?l.map((r,i)=>`<div class="recv" data-i="${i}"><img src="${r.sig}"><div class="grow" style="flex:1">${esc(r.name)}</div><button class="sm" data-del="${i}">✕</button></div>`).join(''):'<div class="muted">אין</div>'}
    <div class="muted" style="margin:10px 0 4px">חותמות</div>${st.map((x,i)=>`<div class="recv" data-st="${i}"><img src="${x.img}"><div class="grow" style="flex:1">${esc(x.name||'חותמת')}</div><button class="sm" data-sdel="${i}">✕</button></div>`).join('')}
    <div class="grid2" style="margin-top:8px"><button class="sm" id="st-new">📷 חותמת חדשה</button><button class="sm" id="st-gal">🖼 מהגלריה</button></div>
-   ${T&&T.stamp?'<button class="sm" id="st-rm" style="width:100%;margin-top:6px">הסרת החותמת מהתעודה</button>':''}
+   ${T&&T.stamp?'<div class="grid2" style="margin-top:6px"><button class="sm" id="st-move">✋ הזזת החותמת</button><button class="sm" id="st-rm">הסרת החותמת</button></div>':''}
    <button style="width:100%;margin-top:10px" id="rv-x">סגירה</button>`);
   $('#rv-x').onclick=closeSheet;
   $$('#sheet .recv[data-i]').forEach(el=>el.onclick=e=>{const i=+el.dataset.i;
@@ -867,10 +902,11 @@ function openSaved(){
     const r=S.receivers[i];setF('receiver',r.name);T.sig=r.sig;T.sigBy='saved';changed();loadSigPad();closeSheet()});
   $$('#sheet .recv[data-st]').forEach(el=>el.onclick=e=>{const i=+el.dataset.st;
     if(e.target.dataset.sdel!==undefined){if(confirm('למחוק את החותמת?')){S.stamps.splice(i,1);saveS();openSaved()}return}
-    T.stamp=S.stamps[i].img;T.stampPos=null;changed();closeSheet();toast('החותמת נוספה — אפשר לגרור אותה בלשונית "תעודה"')});
+    T.stamp=S.stamps[i].img;T.stampPos=null;changed();closeSheet();stampAdjust(true)});
   const pick=cap=>{const f=$('#f-stamp');if(cap)f.setAttribute('capture','environment');else f.removeAttribute('capture');f.value='';f.click()};
   $('#st-new').onclick=()=>pick(true);$('#st-gal').onclick=()=>pick(false);
-  if($('#st-rm'))$('#st-rm').onclick=()=>{T.stamp='';changed();closeSheet()};
+  if($('#st-rm'))$('#st-rm').onclick=()=>{T.stamp='';stampAdjust(false);changed();closeSheet()};
+  if($('#st-move'))$('#st-move').onclick=()=>{closeSheet();stampAdjust(true)};
 }
 /* stamp capture: crop + remove paper background */
 async function stampFromFile(file){
@@ -890,7 +926,7 @@ async function stampFromFile(file){
     oc.putImageData(d,0,0);const w=Math.min(500,o.width),h=Math.round(o.height*w/o.width);const f=document.createElement('canvas');f.width=w;f.height=h;f.getContext('2d').drawImage(o,0,0,w,h);
     S.stamps=[...(S.stamps||[]),{name:$('#st-name').value.trim()||'חותמת',img:f.toDataURL('image/png')}];await saveS();closeSheet();toast('החותמת נשמרה');openSaved()};
 }
-function stampPos(T){if(T.stampPos)return T.stampPos;const t=tplOf(T);
+function stampPos(T){if(T.stampPos)return T.stampPos;{const m=(S.stampAt||{})[stKey(T)];if(m)return{...m}}const t=tplOf(T);
   if(t&&t.id==='iec')return{x:300,y:1392,w:250,r:-0.12};if(!t)return{x:330,y:1300,w:230,r:-0.1};return{x:t.w*0.3,y:t.h*0.86,w:t.w*0.18,r:-0.1}}
 function drawStamp(c,T,redraw){if(!T.stamp)return;const im=imgOf(T.stamp,redraw);if(!(im.complete&&im.naturalWidth))return;const p=stampPos(T),h=p.w*im.naturalHeight/im.naturalWidth;
   c.save();c.translate(p.x,p.y);c.rotate(p.r||0);c.globalAlpha=.92;c.drawImage(im,-p.w/2,-h/2,p.w,h);c.restore()}
@@ -1361,6 +1397,7 @@ window.androidOpenDay=async()=>{await BOOT;await syncWork();const st=workState()
   if(VIEW==='edit')await leaveEditor();show('home');daySheet(k)};
 window.androidBack=()=>{
   if($('#sheet').classList.contains('on')){closeSheet();return true}
+  if(STADJ){stampAdjust(false);return true}
   if(VIEW==='edit'){leaveEditor().then(()=>show('teudot'));return true}
   if(VIEW==='tpl'){TP=null;show('set');return true}
   if(VIEW!=='home'){show('home');return true}
