@@ -78,6 +78,9 @@ nav button.on{color:var(--blue)}
 #sheet .box.tall{max-height:96vh}
 .sigwrap{background:#fff;border:1px dashed #9ca3af;border-radius:10px;position:relative}
 #sig{width:100%;height:120px;display:block;touch-action:none}
+.sigov{display:none;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);padding:14px;align-items:center;justify-content:center}
+.sigov.on{display:flex}.sigov .card{width:100%;max-width:620px;margin:0}
+.sigov #sig{height:auto;aspect-ratio:900/360}
 .cargo{border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
 .cargo .grid3 input{padding:8px}
 .actions{position:sticky;bottom:58px;display:flex;gap:8px;background:var(--bg);padding:6px 0}
@@ -110,7 +113,7 @@ details.sec[open] summary::after{content:'▴'}
 .tabs{display:flex;gap:4px;background:var(--chip);border-radius:11px;padding:3px;margin-bottom:8px}
 .tabs button{flex:1;padding:7px;border-radius:9px;background:transparent;font-weight:700;font-size:15px;color:var(--muted)}
 .tabs button.on{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;gap:12px}
+.pages{display:flex;overflow-x:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;gap:12px}
 .pages::-webkit-scrollbar{display:none}
 .page{flex:0 0 100%;scroll-snap-align:start;min-width:0}
 .bigin{font-size:19px !important;font-weight:700;padding:10px !important}
@@ -243,18 +246,16 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 <section class="view" id="v-edit">
   <div class="row" style="margin-bottom:6px;gap:6px">
     <h1 style="margin:0" id="e-title">תעודה</h1>
-    <button class="sm pri" id="e-auto" style="flex:0 0 auto">⚡ מילוי</button>
     <button class="sm" id="e-drv" style="flex:0 0 auto" title="פרטי נהג ורכב">⚙</button>
   </div>
 
-  <div class="tabs"><button class="on" data-pg="2">תעודה</button><button data-pg="0">פרטים</button><button data-pg="1">חתימה</button></div>
   <div class="pages" id="pages">
     <div class="page" id="pg2">
       <div class="muted" style="text-align:center;margin-bottom:4px">👆 לחצו על מקום בטופס כדי למלא אותו</div>
       <div class="tabs" id="fontsw" style="margin-bottom:6px"><button data-hand="1">✍ כתב יד</button><button data-hand="0">🖨 דפוס</button></div>
       <canvas id="pv" width="1290" height="1460"></canvas>
     </div>
-    <div class="page" id="pg0">
+    <div class="page" id="pg0" style="display:none">
       <div class="card">
         <label>שם הלקוח</label>
         <input data-f="client" data-list="dl-clients" autocomplete="off" class="bigin">
@@ -279,13 +280,13 @@ nav button[data-v="teudot"].on{color:var(--teal)}
         <div class="inbtn"><textarea data-f="notes" rows="2"></textarea><button class="sm" id="e-mic">🎤</button></div>
       </div>
     </div>
-    <div class="page" id="pg1">
+    <div class="sigov" id="pg1">
       <div class="card">
         <h2>חתימת המקבל</h2>
         <label>שם המקבל</label><input data-f="receiver" autocomplete="off" class="bigin">
         <div class="row" style="margin:8px 0 3px"><label style="margin:0">חתימה</label><button class="ghost sm" id="sig-clear" style="flex:0 0 auto">ניקוי</button></div>
         <div class="sigwrap"><canvas id="sig" width="900" height="360"></canvas></div>
-        <button class="pri" id="e-finish" style="width:100%;margin-top:12px;font-size:18px;font-weight:700;padding:14px">✔ סיים</button>
+        <button class="pri" id="e-finish" style="width:100%;margin-top:12px;font-size:18px;font-weight:700;padding:14px">✔ שמירה</button>
       </div>
     </div>
   </div>
@@ -568,6 +569,46 @@ const SERIF='"Noto Serif","Times New Roman",serif';
 const HAND='"Gveret Levin","Playpen Sans Hebrew",'+FONT;
 const inkF=()=>S.hand===false?FONT:HAND;
 const jit=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))|0;return((h%1000)/1000)};
+/* human-looking handwriting: every word and letter gets its own small, repeatable wobble
+   (size, height, tilt, slant, spacing, ink strength); it may cross the printed line a little, like real writing, so the same text always looks the same */
+const HEB=/[א-ת]/,HEB_ONLY=/^[א-ת֑-ׇ"'׳״\-]+$/;
+function hrnd(seed){let h=2166136261;for(const ch of String(seed)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}
+  return()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);h^=h>>>16;return((h>>>0)/4294967296)*2-1}}
+function handText(c,s,x,y,z,align,max,font){
+  s=String(s??'').replace(/\s+/g,' ').trim();if(!s)return;
+  const R=hrnd(s+'|'+Math.round(x)+'|'+Math.round(y));
+  const chunks=[];
+  for(const w of s.split(' ')){const heb=HEB.test(w),last=chunks[chunks.length-1];
+    if(!heb&&last&&!last.heb)last.t+=' '+w;else chunks.push({t:w,heb})}
+  const rtl=chunks.some(k=>k.heb);
+  const vis=rtl?chunks.slice().reverse():chunks;
+  c.save();
+  const pcs=[];let total=0;
+  vis.forEach((k,ki)=>{
+    const wdy=R()*z*0.09+z*0.03,wrot=R()*0.045,wsc=1+R()*0.07,wsk=R()*0.12;
+    let parts;
+    if(k.heb&&HEB_ONLY.test(k.t)){parts=(k.t.match(/[^֑-ׇ][֑-ׇ]*/g)||[k.t]).reverse().map(t=>({t,dir:'rtl'}))}
+    else parts=[{t:k.t,dir:k.heb?'rtl':'ltr'}];
+    parts.forEach((pt,i)=>{
+      const sc=wsc*(1+R()*(parts.length>1?0.08:0.03));
+      c.font=`${(z*sc).toFixed(1)}px ${font}`;c.direction=pt.dir;
+      const w=c.measureText(pt.t).width,gap=i<parts.length-1?R()*z*0.04:0;
+      pcs.push({t:pt.t,dir:pt.dir,sc,w,gap,dy:wdy+R()*z*(parts.length>1?0.07:0.03),rot:wrot+R()*(parts.length>1?0.08:0.03),sk:wsk+R()*0.05,a:0.84+0.16*Math.abs(R()),b:Math.round(R()*14)});
+      total+=w+gap});
+    if(ki<vis.length-1){const g=c.measureText(' ').width*(1+R()*0.2);pcs[pcs.length-1].gap+=g;total+=g}
+  });
+  const k=max&&total>max?max/total:1,tw=total*k;
+  const x0=align==='center'?x-tw/2:align==='left'?x:x-tw;
+  c.translate(x0,y);c.rotate(R()*0.025);c.scale(k,1);c.textAlign='center';c.textBaseline='alphabetic';
+  let cx=0;
+  for(const pc of pcs){
+    c.save();c.translate(cx+pc.w/2,pc.dy);c.rotate(pc.rot);c.transform(1,0,-pc.sk,1,0,0);
+    c.font=`${(z*pc.sc).toFixed(1)}px ${font}`;c.direction=pc.dir;
+    c.globalAlpha=pc.a;c.fillStyle=`rgb(${15+Math.max(0,pc.b)},${47+Math.max(0,pc.b)},${179+pc.b})`;
+    c.fillText(pc.t,0,0);c.restore();
+    cx+=pc.w+pc.gap}
+  c.restore();
+}
 function handReady(){if(!document.fonts||S.hand===false)return Promise.resolve();return Promise.race([Promise.all([document.fonts.load('32px "Gveret Levin"','שלום'),document.fonts.load('32px "Gveret Levin"','0123456789:.')]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{})}
 const CUBES={x:1068,y:96,w:142,h:131};
 const imgCache=new Map();
@@ -581,7 +622,7 @@ function drawForm(c,T,redraw){
   const tw=(s,size,bold)=>{c.font=`${bold?'700 ':''}${size}px ${FONT}`;return c.measureText(s).width};
   const ln=(x1,y1,x2,y2,w=2)=>{c.strokeStyle='#000';c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()};
   const IF=inkF(),twI=(s,z)=>{c.font=`${z}px ${IF}`;return c.measureText(s).width};
-  const ink=(s,x,y,z,align,max)=>{c.save();c.font=`${z}px ${IF}`;c.fillStyle=INK;c.textAlign=align;const j=IF===FONT?0:jit(s);c.translate(x,y+j*3);c.rotate(j*0.025);c.fillText(s,0,0,max);c.restore()};
+  const ink=(s,x,y,z,align,max)=>{if(IF!==FONT)return handText(c,s,x,y,z,align,max,IF);c.save();c.font=`${z}px ${IF}`;c.fillStyle=INK;c.textAlign=align;c.fillText(s,x,y,max);c.restore()};
   const val=(s,right,left,y,size=32)=>{s=String(s??'');if(!s)return;const avail=right-left-16;let z=size;while(z>18&&twI(s,z)>avail)z--;ink(s,right-8,y,z,'right',avail)};
   const field=(rx,y,label,lx,v,key)=>{const w=tw(label,30,true);tx(rx,y,label,30,{bold:1});const r=rx-w-8;ln(lx,y+6,r,y+6);val(v,r,lx,y-2);if(REC&&key)REC.push({key,x:lx,y:y-40,w:r-lx,h:46})};
   // header
@@ -623,7 +664,7 @@ function drawForm(c,T,redraw){
   {const w=tw('הערות:',30,true);tx(1228,1152,'הערות:',30,{bold:1});const r=1228-w-8;ln(82,1158,r,1158);if(REC)REC.push({key:'notes',x:82,y:1112,w:r-82,h:46});
    const s=(T.notes||'').replace(/\s+/g,' ').trim();if(s){const avail=r-82-16;let z=30;while(z>22&&twI(s,z)>avail)z--;
     if(twI(s,z)<=avail)val(s,r,82,1150,z);else{c.font=`${z}px ${IF}`;const words=s.split(' ');let a='',i=0;while(i<words.length&&c.measureText((a+' '+words[i]).trim()).width<=avail){a=(a+' '+words[i]).trim();i++}
-      c.fillStyle=INK;c.textAlign='right';c.fillText(a,r-8,1116,avail);c.fillText(words.slice(i).join(' '),r-8,1150,avail)}}}
+      ink(a,r-8,1116,z,'right',avail);ink(words.slice(i).join(' '),r-8,1150,z,'right',avail)}}}
   // declaration
   tx(1230,1226,'הצהרה: אני מאשר שקיבלתי/מסרתי את המטען על פי שטר מטען זה במצב תקין ושלם',24,{bold:1,max:1150});
   tx(1230,1262,'אחריות המוביל מוגבלת לפוליסת ביטוח מטענים עד 100,000 דולר',24,{bold:1,max:1150});
@@ -644,9 +685,11 @@ async function formDataUrl(T,type){
 /* ---------------- teudot ---------------- */
 let T=null,saveTimer=null;
 function blankRows(){return[{},{},{},{}]}
+/* defaults for every new teuda: settings first, else the last teuda that had the value */
+function defOf(k){if(S[k])return S[k];const t=Object.values(TEUDOT).filter(t=>t&&t[k]).sort((a,b)=>b.created-a.created)[0];return t?t[k]:''}
 async function newTeuda(){
   const tpl=await chooseTemplate();if(tpl===null)return;
-  T={id:uid(),no:S.nextNo,created:Date.now(),date:today(),client:'',driver:S.driver||'',truck:S.truck||'',vtype:S.vtype||'',origin:'',dest:'',rows:blankRows(),loadDate:'',loadFrom:'',loadTo:'',unloadDate:'',unloadFrom:'',unloadTo:'',hours:'',hoursManual:false,notes:'',receiver:'',sig:'',sigBy:'',tpl};
+  T={id:uid(),no:S.nextNo,created:Date.now(),date:today(),client:'',driver:defOf('driver'),truck:defOf('truck'),vtype:defOf('vtype'),origin:'',dest:'',rows:blankRows(),loadDate:'',loadFrom:'',loadTo:'',unloadDate:'',unloadFrom:'',unloadTo:'',hours:'',hoursManual:false,notes:'',receiver:'',sig:'',sigBy:'',tpl};
   {const tp=tplOf(T);if(tp&&tp.builtin){S.tplNo=S.tplNo||{};if(!S.tplNo[tp.id])S.tplNo[tp.id]=14416;T.no=S.tplNo[tp.id]++;T.date=today()}else if(tp&&tp.fields.some(f=>f.key==='no')){if(!tp.nextNo){const v=+prompt('מה המספר הבא של הטופס הזה? (למשל 14416)')||0;tp.nextNo=v}T.no=tp.nextNo||'';if(tp.nextNo)tp.nextNo++}else if(!tp){S.nextNo=(+S.nextNo||0)+1}else T.no='';}await saveS();
   TEUDOT[T.id]=T;await DB.put('teudot',T.id,T);
   openEditor();
@@ -863,7 +906,7 @@ function fillEditor(){
   drawRows();renderGps();renderCrane();renderNotes();renderFontSw();setTimeout(()=>goPage(2,false),30);
   loadSigPad();redrawPv();
 }
-function openEditor(){STADJ=false;$('#st-bar').style.display='none';pv.style.touchAction='pan-y';pages.style.overflowX='';show('edit');fillEditor()}
+function openEditor(){closeSig();STADJ=false;$('#st-bar').style.display='none';pv.style.touchAction='pan-y';pages.style.overflowX='';show('edit');fillEditor()}
 function changed(){redrawPv();renderGps();renderCrane();renderNotes();clearTimeout(saveTimer);saveTimer=setTimeout(()=>DB.put('teudot',T.id,T),400)}
 $$('#v-edit [data-f]').forEach(el=>el.addEventListener('input',()=>{T[el.dataset.f]=el.value;changed()}));
 function calcHours(){if(T.hoursManual&&T.hours)return;if(T.unloadFrom&&T.unloadTo){const[a,b]=[T.unloadFrom,T.unloadTo].map(s=>{const[h,m]=s.split(':').map(Number);return h*60+m});let d=b-a;if(d<0)d+=1440;T.hours=durTxt(d);T.hoursManual=false}}
@@ -876,13 +919,6 @@ function renderFontSw(){$$('#fontsw button').forEach(b=>b.classList.toggle('on',
 $$('#fontsw button').forEach(b=>b.onclick=async()=>{S.hand=b.dataset.hand==='1';await saveS();renderFontSw();await handReady();redrawPv()});
 pages.addEventListener('scroll',()=>{clearTimeout(pages._t);pages._t=setTimeout(()=>{const w=pages.clientWidth;const i=[2,0,1][Math.round(Math.abs(pages.scrollLeft)/w)];$$('.tabs button[data-pg]').forEach(b=>b.classList.toggle('on',+b.dataset.pg===i))},80)});
 
-$('#e-auto').onclick=()=>{
-  setF('date',today());if(S.driver)T.driver=S.driver;if(S.truck)T.truck=S.truck;if(S.vtype)T.vtype=S.vtype;
-  const prev=Object.values(TEUDOT).filter(t=>t.id!==T.id).sort((a,b)=>b.created-a.created)[0];
-  if(prev&&prev.extra&&prev.tpl===T.tpl){T.extra={...prev.extra,...Object.fromEntries(Object.entries(T.extra||{}).filter(([,v])=>v))};renderExtra()}
-  if(prev){if(!T.client&&prev.client)setF('client',prev.client);
-    if(!T.rows.some(r=>r.cargo)){T.rows=(prev.rows||[]).map(r=>({cargo:r.cargo||''}));while(T.rows.length<4)T.rows.push({});T._shown=Math.max(1,T.rows.filter(r=>r.cargo).length);drawRows()}}
-  changed();toast(prev?'מולא מהתעודה הקודמת':'מולא: תאריך, נהג, מס\' רכב')};
 async function gpsTo(f,silent){
   const el=$('#g-'+f);el.textContent='⏳ מאתר…';
   const[city,err]=await getCity();
@@ -987,7 +1023,7 @@ function setVal(k,v){const m=k.match(/^r(\d+)\.(.+)$/);
   changed()}
 const isTimeKey=k=>/^(loadFrom|loadTo|unloadFrom|unloadTo)$/.test(k)||(()=>{const m=k.match(/^r\d+\.(.+)$/);if(!m)return false;const sp=rowSpec();if(!sp.cols)return false;const R=rowRoles(sp.cols);return m[1]===R.tS||m[1]===R.tE})();
 function fieldEditor(key){
-  if(key==='sig'){goPage(1);return}
+  if(key==='sig'){openSig();return}
   if(key==='driverSig'){toast('חתימת הנהג נקבעת בהגדרות');return}
   SEL=key;redrawPv();const list=formFields(),idx=list.findIndex(f=>f.key===key);
   const isDate=DATE_KEYS.includes(key),isTime=isTimeKey(key),gps=key==='origin'||key==='dest';
@@ -1040,7 +1076,12 @@ async function finishFlow(){await finishTeuda();const cur=T;
     const go=async pkg=>{const url=await formDataUrl(cur,'jpg');const name=teudaFile(cur);closeSheet();saveToGallery(cur,url);
       shareImages([{url,name:name+'.jpg'}],false,`תעודה ${cur.no}${cur.client?' · '+cur.client:''}`,'',pkg);cur.sentAt=Date.now();await DB.put('teudot',cur.id,cur)};
     $('#sh-wa').onclick=()=>go('com.whatsapp,com.whatsapp.w4b');$('#sh-any').onclick=()=>go('');$('#sh-x').onclick=closeSheet}}
-$('#e-finish').onclick=finishFlow;
+/* signature pop-up: sign, press save, back to the form */
+document.body.appendChild($('#pg1'));
+function openSig(){$('#pg1 [data-f=receiver]').value=T.receiver||'';$('#pg1').classList.add('on');loadSigPad()}
+function closeSig(){$('#pg1').classList.remove('on')}
+const sigOpen=()=>$('#pg1').classList.contains('on');
+$('#e-finish').onclick=()=>{closeSig();redrawPv();if(T&&T.sig)toast('החתימה נשמרה')};
 $('#e-send').onclick=async()=>{await finishFlow();$('#fin-share').click()};
 /* ---------------- documents ---------------- */
 let docFilter='',pendingKind='doc';
@@ -1181,11 +1222,10 @@ function drawCustom(c,T,t,redraw){
     const s=String(valOf(T,f.key)||'');if(!s)continue;
     if(f.style==='print'){c.font=`700 44px ${SERIF}`;c.fillStyle='#000';c.textAlign='center';c.fillText(s,f.x+f.w/2,f.y+f.h*0.8);continue}
     if(f.comb>0){const cw=f.w/f.comb,z=Math.min(Math.round(f.h*0.8),Math.round(cw*1.05),40);c.font=`${z}px ${IF}`;c.fillStyle=INK;c.textAlign='center';
-      [...s].forEach((ch,i)=>{const j=IF===FONT?0:jit(ch+i);c.save();c.translate(f.x+cw*(i+0.5),f.y+f.h*0.8+j*3);c.rotate(j*0.04);c.fillText(ch,0,0);c.restore()});continue}
+      [...s].forEach((ch,i)=>{if(IF!==FONT)handText(c,ch,f.x+cw*(i+0.5),f.y+f.h*0.8,z,'center',0,IF);else c.fillText(ch,f.x+cw*(i+0.5),f.y+f.h*0.8)});continue}
     let z=Math.min(Math.round(f.h*0.8),40);c.font=`${z}px ${IF}`;while(z>14&&c.measureText(s).width>f.w-10){z--;c.font=`${z}px ${IF}`}
-    const j=IF===FONT?0:jit(s);c.save();c.fillStyle=INK;
-    if(f.center){c.textAlign='center';c.translate(f.x+f.w/2,f.y+f.h*0.78+j*3)}else{c.textAlign='right';c.translate(f.x+f.w-6,f.y+f.h*0.78+j*3)}
-    c.rotate(j*0.025);c.fillText(s,0,0,f.w-8);c.restore();
+    {const ax=f.center?f.x+f.w/2:f.x+f.w-6,ay=f.y+f.h*0.78,al=f.center?'center':'right';
+     if(IF!==FONT)handText(c,s,ax,ay,z,al,f.w-8,IF);else{c.save();c.fillStyle=INK;c.textAlign=al;c.fillText(s,ax,ay,f.w-8);c.restore()}}
   }
   c.restore();
 }
@@ -1421,6 +1461,7 @@ window.androidOpenDay=async()=>{await BOOT;await syncWork();const st=workState()
   if(VIEW==='edit')await leaveEditor();show('home');daySheet(k)};
 window.androidBack=()=>{
   if($('#sheet').classList.contains('on')){closeSheet();return true}
+  if(sigOpen()){closeSig();redrawPv();return true}
   if(STADJ){stampAdjust(false);return true}
   if(VIEW==='edit'){leaveEditor().then(()=>show('teudot'));return true}
   if(VIEW==='tpl'){TP=null;show('set');return true}
