@@ -37,28 +37,6 @@
             </intent-filter>
         </activity>
 
-        <receiver
-            android:name=".WorkWidget"
-            android:exported="true"
-            android:label="@string/widget_desc">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/work_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".Reminder"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
-
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fp"

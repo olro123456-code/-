@@ -133,6 +133,7 @@ details.sec[open] summary::after{content:'▴'}
 #n-tog{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #n-tog.has{background:#fef3c7;color:#92400e}
 @media (prefers-color-scheme:dark){.gpsb button[data-gps]{background:#1e3a8a;color:#dbeafe}#n-tog.has{background:#78350f;color:#fef3c7}}
+html[data-app="hours"] .only-teudot,html[data-app="teudot"] .only-hours{display:none!important}
 body::before{content:'';position:fixed;inset:0;background-image:var(--pat);background-size:160px;opacity:var(--patop);pointer-events:none;z-index:0}
 main{position:relative;z-index:1}
 h1{color:#264d73}
@@ -204,18 +205,19 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 </style>
 </head>
 <body>
+<script>document.documentElement.dataset.app=new URLSearchParams(location.search).get('app')==='teudot'?'teudot':'hours'</script>
 <main>
 
 <!-- HOME -->
-<section class="view on" id="v-home">
-  <h1>יומן עבודה</h1>
+<section class="view on only-hours" id="v-home">
+  <h1>שעות עבודה</h1>
   <div class="card"><div class="status" id="h-status">…</div><div class="timer off" id="h-timer">00:00</div><div class="muted" style="text-align:center" id="h-date"></div></div>
   <div class="big">
     <button class="in" id="b-in">הגעתי</button>
     <button class="out" id="b-out">סיימתי</button>
   </div>
   <div class="card" id="h-today"></div>
-  <div class="grid2" style="margin-bottom:12px">
+  <div class="grid2 only-teudot" style="margin-bottom:12px">
     <button class="pri" id="h-new">+ תעודה חדשה</button>
     <button class="pri" id="h-photo">📷 צילום מסמך</button>
   </div>
@@ -223,7 +225,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 </section>
 
 <!-- CALENDAR -->
-<section class="view" id="v-cal">
+<section class="view only-hours" id="v-cal">
   <div class="row" style="margin-bottom:10px">
     <button class="sm" id="c-prev" style="flex:0">→</button>
     <h1 id="c-title" style="text-align:center;margin:0"></h1>
@@ -237,6 +239,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 <section class="view" id="v-teudot">
   <h1>תעודות</h1>
   <div class="muted" style="margin:-4px 0 8px">לחיצה ארוכה על תעודה — מחיקה</div>
+  <div class="card only-teudot" id="t-imp" style="display:none"><div style="margin-bottom:8px">להעברת התעודות הקיימות: עדכנו את "שעות עבודה" ופתחו אותה פעם אחת, ואז לחצו כאן.</div><div class="grid2"><button class="pri" id="t-imp-go">📥 העברת תעודות</button><button id="t-imp-x">לא צריך</button></div></div>
   <button class="pri" id="t-new" style="width:100%;margin-bottom:12px">+ תעודה חדשה</button>
   <div class="card" id="t-selbar" style="display:none">
     <div class="muted" id="t-selinfo" style="margin-bottom:8px">סמנו תעודות למחיקה</div>
@@ -334,7 +337,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 <!-- SETTINGS -->
 <section class="view" id="v-set">
   <h1>הגדרות</h1>
-  <div class="card">
+  <div class="card only-teudot">
     <h2>מילוי אוטומטי</h2>
     <label>שם הנהג</label><input id="s-driver">
     <label>מס' הרכב</label><input id="s-truck" inputmode="numeric">
@@ -344,24 +347,24 @@ nav button[data-v="teudot"].on{color:var(--teal)}
     <div class="sigwrap"><canvas id="dsig" width="900" height="300" style="width:100%;height:110px;display:block;touch-action:none"></canvas></div>
     <div class="chk"><input type="checkbox" id="s-hand"><span>מילוי התעודה בכתב יד</span></div>
   </div>
-  <div class="card">
+  <div class="card only-teudot">
     <h2>סוגי מטען</h2>
     <div class="muted">שורה לכל סוג. משקל קבוע: שם = ק"ג (לדוגמה: משטח פאנלים = 600)</div>
     <textarea id="s-cargo" rows="5"></textarea>
   </div>
-  <div class="card">
+  <div class="card only-hours">
     <h2>תזכורת ללחוץ "סיימתי"</h2>
     <div class="muted">אם שכחתם ללחוץ "סיימתי", הטלפון יזכיר. התזכורת חוזרת כל שעה, עד 3 פעמים.</div>
     <label>להזכיר אחרי</label><select id="s-rem"><option value="0">כבוי</option><option value="6">6 שעות</option><option value="7">7 שעות</option><option value="8">8 שעות</option><option value="9">9 שעות</option><option value="10">10 שעות</option><option value="11">11 שעות</option><option value="12">12 שעות</option></select>
   </div>
-  <div class="card">
+  <div class="card only-hours">
     <h2>ימי עבודה</h2>
     <div class="muted">יום עבודה בלי "הגעתי" יסומן כחופש</div>
     <div class="days" id="s-days"></div>
     <label>לסמן חופש החל מתאריך</label><input type="date" id="s-start">
   </div>
   <button class="pri" id="s-save" style="width:100%;margin-bottom:12px">שמירת הגדרות</button>
-  <div class="card">
+  <div class="card only-teudot">
     <h2>טפסים</h2>
     <div id="s-tpls"></div>
     <div class="muted" style="margin:6px 0">צלמו טופס ריק, ישר ובאור טוב. התוכנה תזהה את השדות לבד, ואתם רק תתקנו.</div>
@@ -371,6 +374,8 @@ nav button[data-v="teudot"].on{color:var(--teal)}
   <div class="card">
     <h2>גיבוי</h2>
     <div class="grid2"><button id="s-exp">שמירת גיבוי</button><button id="s-imp">שחזור מגיבוי</button></div>
+    <button class="only-hours" id="s-xfer" style="width:100%;margin-top:8px">📦 הכנת התעודות הישנות להעברה לאפליקציית "תעודות"</button>
+    <button class="only-teudot" id="s-xget" style="width:100%;margin-top:8px">📥 העברת תעודות מ"שעות עבודה"</button>
     <input type="file" id="f-imp" accept="application/json,.json" hidden>
   </div>
 </section>
@@ -378,10 +383,10 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 </main>
 
 <nav>
-  <button data-v="home" class="on"><b>🏠</b>בית</button>
-  <button data-v="cal"><b>📅</b>לוח שנה</button>
-  <button data-v="teudot"><b>📝</b>תעודות</button>
-  <button data-v="docs"><b>📷</b>מסמכים</button>
+  <button data-v="home" class="on only-hours"><b>🏠</b>בית</button>
+  <button data-v="cal" class="only-hours"><b>📅</b>לוח שנה</button>
+  <button data-v="teudot" class="only-teudot"><b>📝</b>תעודות</button>
+  <button data-v="docs" class="only-teudot"><b>📷</b>מסמכים</button>
   <button data-v="set"><b>⚙️</b>הגדרות</button>
 </nav>
 
@@ -416,6 +421,7 @@ const STATUS={work:'עבודה',vacation:'חופש',sick:'מחלה',reserve:'מ�
 
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)}
 
+const APP=document.documentElement.dataset.app,HOMEV=APP==='teudot'?'teudot':'home';
 /* ---------------- storage ---------------- */
 const DB={db:null,
   open(){return new Promise((res,rej)=>{const r=indexedDB.open('worklog',1);r.onupgradeneeded=()=>{const d=r.result;for(const n of['kv','days','teudot','docs','imgs'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n)};r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
@@ -484,7 +490,7 @@ function renderHome(){
   const now=new Date();$('#h-date').textContent=`יום ${WD[now.getDay()]} · ${fmtD(k)}`;
   const tt=Object.values(TEUDOT).filter(t=>(t.date||dkey(new Date(t.created)))===k);
   const dd=Object.values(DOCS).filter(x=>x.date===k);
-  $('#h-today').innerHTML=`<h2>היום</h2><div class="stat"><span>הגעה</span><b>${d.in?hm(d.in):'—'}</b></div><div class="stat"><span>סיום</span><b>${d.out?hm(d.out):'—'}</b></div><div class="stat"><span>שעות</span><b>${durTxt(dayMinutes(d))}</b></div><div class="stat"><span>תעודות / מסמכים</span><b>${tt.length} / ${dd.length}</b></div>`;
+  $('#h-today').innerHTML=`<h2>היום</h2><div class="stat"><span>הגעה</span><b>${d.in?hm(d.in):'—'}</b></div><div class="stat"><span>סיום</span><b>${d.out?hm(d.out):'—'}</b></div><div class="stat"><span>שעות</span><b>${durTxt(dayMinutes(d))}</b></div>`;
   const s=monthStats(now.getFullYear(),now.getMonth());
   $('#h-month').innerHTML=`<h2>${MONTHS[now.getMonth()]}</h2>`+statsHtml(s);
 }
@@ -520,8 +526,8 @@ function daySheet(k){
    <div class="grid2"><div><label>הגעה</label><input type="time" id="ds-in" value="${d.in?hm(d.in):''}"></div><div><label>סיום</label><input type="time" id="ds-out" value="${d.out?hm(d.out):''}"></div></div>
    <label>הערה</label><input id="ds-note" value="${esc(d.note||'')}">
    <div class="grid2" style="margin-top:12px"><button class="pri" id="ds-save">שמירה</button><button id="ds-close">סגירה</button></div>
-   ${tt.length?`<h2 style="margin-top:14px">תעודות</h2>`+tt.map(t=>`<div class="item" data-id="${t.id}"><div class="grow"><div class="t">מס' ${t.no}</div><div class="muted">${esc(t.client||'')}</div></div><button class="sm">פתיחה</button></div>`).join(''):''}
-   ${dc?`<button style="width:100%;margin-top:10px" id="ds-docs">📷 מסמכים של היום (${dc})</button>`:''}`);
+   ${tt.length&&APP==='teudot'?`<h2 style="margin-top:14px">תעודות</h2>`+tt.map(t=>`<div class="item" data-id="${t.id}"><div class="grow"><div class="t">מס' ${t.no}</div><div class="muted">${esc(t.client||'')}</div></div><button class="sm">פתיחה</button></div>`).join(''):''}
+   ${dc&&APP==='teudot'?`<button style="width:100%;margin-top:10px" id="ds-docs">📷 מסמכים של היום (${dc})</button>`:''}`);
   $('#ds-close').onclick=closeSheet;
   $('#ds-save').onclick=async()=>{
     const nd={...d};nd.status=$('#ds-st').value;nd.note=$('#ds-note').value.trim();
@@ -531,7 +537,7 @@ function daySheet(k){
     if(k===today())pushState();
     closeSheet();renderCal();toast('נשמר')};
   $$('#sheet .item[data-id]').forEach(el=>el.onclick=()=>{closeSheet();openTeuda(el.dataset.id)});
-  if(dc)$('#ds-docs').onclick=()=>{closeSheet();docFilter='d:'+k;show('docs')};
+  if($('#ds-docs'))$('#ds-docs').onclick=()=>{closeSheet();docFilter='d:'+k;show('docs')};
 }
 
 /* ---------------- sheet ---------------- */
@@ -1528,14 +1534,38 @@ $('#s-save').onclick=async()=>{
   await saveS();refreshLists();toast('נשמר')};
 $('#s-exp').onclick=async()=>{
   const data={v:1,app:'worklog',S,days:await DB.all('days'),teudot:await DB.all('teudot'),docs:await DB.all('docs'),imgs:await DB.all('imgs')};
-  const txt=JSON.stringify(data);const name=`worklog-backup-${today()}.json`;
+  const txt=JSON.stringify(data);const name=`${APP==='teudot'?'teudot':'work-hours'}-backup-${today()}.json`;
   if(B)B.saveFile(name,txt);else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;a.click()}};
 $('#s-imp').onclick=()=>{const f=$('#f-imp');f.value='';f.click()};
 $('#f-imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{const data=JSON.parse(await f.text());if(data.app!=='worklog')throw 0;
     if(!confirm('לשחזר מהגיבוי? הנתונים הנוכחיים יוחלפו.'))return;
     for(const s of['days','teudot','docs','imgs']){await DB.clear(s);for(const[k,v]of data[s]||[])await DB.put(s,k,v)}
-    S={...S,...data.S};await saveS();await loadAll();toast('שוחזר');show('home')}catch(err){alert('הקובץ אינו גיבוי תקין')}};
+    S={...S,...data.S};await saveS();await loadAll();toast('שוחזר');show(HOMEV)}catch(err){alert('הקובץ אינו גיבוי תקין')}};
+
+/* ---------------- moving the old delivery notes to the "תעודות" app ----------------
+   The work hours app keeps the old package and all its data. On its first start it writes a copy of the
+   notes, documents and settings (not the work days); the delivery notes app reads that copy once.
+   Nothing is deleted on either side. */
+async function exportForTeudot(manual){if(APP!=='hours'||!B||!B.writeExport)return;
+  const data={v:1,app:'worklog',S,teudot:await DB.all('teudot'),docs:await DB.all('docs'),imgs:await DB.all('imgs')};
+  if(!data.teudot.length&&!data.docs.length&&!manual)return;
+  const ok=B.writeExport(JSON.stringify(data));if(ok){S.exportV1=Date.now();await saveS()}
+  if(manual)toast(ok?`${data.teudot.length} תעודות מוכנות. פתחו את "תעודות" ולחצו "העברת תעודות"`:'ההכנה נכשלה')}
+$('#s-xfer').onclick=()=>exportForTeudot(true);
+async function importFromHours(manual){if(APP!=='teudot')return;
+  const txt=B&&B.readImport?B.readImport():'';let data=null;try{data=txt?JSON.parse(txt):null}catch(e){}
+  if(!data||data.app!=='worklog'){renderImportCard();if(manual)alert('לא נמצאו תעודות להעברה. עדכנו את "שעות עבודה", פתחו אותה פעם אחת וחזרו לכאן.');return}
+  let n=0;
+  for(const st of['teudot','docs','imgs']){const have=new Set((await DB.all(st)).map(([k])=>k));for(const[k,v]of data[st]||[])if(!have.has(k)){await DB.put(st,k,v);if(st==='teudot')n++}}
+  const keep={...S};S={...S,...(data.S||{})};
+  if(keep.nextNo&&S.nextNo&&keep.nextNo>S.nextNo)S.nextNo=keep.nextNo;
+  S.importedV1=Date.now();delete S.exportV1;await saveS();await loadAll();renderImportCard();show('teudot');
+  toast(n?`הועברו ${n} תעודות מ"שעות עבודה"`:'כל התעודות כבר כאן')}
+function renderImportCard(){const c=$('#t-imp');if(c)c.style.display=APP==='teudot'&&!S.importedV1&&!S.importSkip?'':'none'}
+$('#t-imp-go').onclick=()=>importFromHours(true);
+$('#s-xget').onclick=()=>importFromHours(true);
+$('#t-imp-x').onclick=async()=>{S.importSkip=1;await saveS();renderImportCard()};
 
 /* ---------------- boot ---------------- */
 function refreshLists(){
@@ -1559,7 +1589,7 @@ async function loadAll(){
   DOCS={};for(const[k,v]of await DB.all('docs'))DOCS[k]=v;
   refreshLists();
 }
-window.androidPing=async()=>{const n=await syncWork();if(VIEW==='home')renderHome();else if(VIEW==='cal'&&n)renderCal()};
+window.androidPing=async()=>{if(APP!=='hours')return;const n=await syncWork();if(VIEW==='home')renderHome();else if(VIEW==='cal'&&n)renderCal()};
 let bootDone;const BOOT=new Promise(r=>bootDone=r);
 window.androidOpenDay=async()=>{await BOOT;await syncWork();const st=workState();const k=st.in?dkey(new Date(st.in)):today();
   if(VIEW==='edit')await leaveEditor();show('home');daySheet(k)};
@@ -1569,10 +1599,12 @@ window.androidBack=()=>{
   if(STADJ){stampAdjust(false);return true}
   if(VIEW==='edit'){leaveEditor().then(()=>show('teudot'));return true}
   if(VIEW==='tpl'){TP=null;show('set');return true}
-  if(VIEW!=='home'){show('home');return true}
+  if(VIEW!==HOMEV){show(HOMEV);return true}
   return false};
 (async()=>{
-  await DB.open();await loadAll();await syncWork();renderHome();
+  await DB.open();await loadAll();
+  if(APP==='hours'){await syncWork();renderHome();setTimeout(()=>{if(!S.exportV1)exportForTeudot(false)},1500)}
+  else{show('teudot');if(!S.importedV1&&!S.importSkip)importFromHours(false)}
   initBuiltinTpls().then(makeSgThumb);
   handReady().then(()=>{if(VIEW==='edit')redrawPv()});
   setInterval(()=>{if(VIEW==='home')renderHome()},15000);

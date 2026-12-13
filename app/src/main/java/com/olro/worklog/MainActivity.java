@@ -51,6 +51,8 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -60,6 +62,8 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
+    /** true in the work hours app, false in the delivery notes app (same code, two builds). */
+    static final boolean HOURS = "hours".equals(BuildConfig.APP);
     private static final int REQ_FILE = 7;
     private static final int REQ_VOICE = 8;
     private static final int REQ_LOC = 9;
@@ -204,9 +208,11 @@ public class MainActivity extends Activity {
             }
         });
 
-        web.loadUrl(HOME);
-        askNotificationPermission();
-        Reminder.sync(this);
+        web.loadUrl(HOME + "?app=" + BuildConfig.APP);
+        if (HOURS) {
+            askNotificationPermission();
+            Reminder.sync(this);
+        }
     }
 
     @Override
@@ -654,6 +660,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return;
             }
+            if (!HOURS) return;
             WorkStore.setRemindAfterHours(MainActivity.this, v);
             WorkWidget.push(MainActivity.this);
             if (v > 0) runOnUiThread(MainActivity.this::askNotificationPermission);
@@ -792,6 +799,42 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 MainActivity.this.toast("יצירת PDF נכשלה");
                 return false;
+            }
+        }
+
+        /** Work hours app: keeps a copy of the old delivery notes for the delivery notes app to read once. */
+        @JavascriptInterface
+        public boolean writeExport(String text) {
+            if (!HOURS) return false;
+            try {
+                File f = new File(getFilesDir(), ExportProvider.FILE);
+                File dir = f.getParentFile();
+                if (dir != null && !dir.exists() && !dir.mkdirs()) return false;
+                File tmp = new File(dir, "teudot.json.tmp");
+                FileOutputStream os = new FileOutputStream(tmp);
+                os.write(text.getBytes(StandardCharsets.UTF_8));
+                os.close();
+                return tmp.renameTo(f);
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Delivery notes app: reads that copy from the work hours app. "" when it isn't there (yet). */
+        @JavascriptInterface
+        public String readImport() {
+            if (HOURS) return "";
+            try {
+                InputStream in = getContentResolver().openInputStream(Uri.parse("content://com.olro.worklog.export/teudot.json"));
+                if (in == null) return "";
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                in.close();
+                return out.toString("UTF-8");
+            } catch (Exception e) {
+                return "";
             }
         }
 

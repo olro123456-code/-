@@ -41,6 +41,7 @@ public class Reminder extends BroadcastReceiver {
 
     /** Set, move or cancel the alarm so it matches the current state. Safe to call often. */
     static void sync(Context ctx) {
+        if (!"hours".equals(BuildConfig.APP)) return; // only the work hours app reminds
         try {
             Context c = ctx.getApplicationContext();
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
