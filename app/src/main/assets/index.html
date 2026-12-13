@@ -231,6 +231,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
     <h1 id="c-title" style="text-align:center;margin:0"></h1>
     <button class="sm" id="c-next" style="flex:0">←</button>
   </div>
+  <div class="muted" style="text-align:center;margin-bottom:6px">לחיצה על יום: תיקון שעות או מחיקת רישום</div>
   <div class="cal" id="c-grid"></div>
   <div class="card" id="c-sum" style="margin-top:12px"></div>
 </section>
@@ -457,6 +458,8 @@ async function workPress(t){
     localStorage.ws=JSON.stringify(s);localStorage.wq=JSON.stringify(q)}
   toast(msg);await syncWork();renderHome();
 }
+function syncAfterEdit(k){if(k===today()){pushState();return}const ws=workState();
+  if(ws.in&&dkey(new Date(ws.in))===k){const d=DAYS[k]||{};if(!d.in||d.out){if(B)B.setWorkState('0',String(d.out||0));else localStorage.ws=JSON.stringify({in:0,last:d.out||0})}}}
 function pushState(){const k=today(),d=DAYS[k]||{};const st={in:d.in&&!d.out?d.in:0,last:d.out||0};
   if(B)B.setWorkState(String(st.in),String(st.last));else localStorage.ws=JSON.stringify(st)}
 function dayMinutes(d){if(!d||!d.in)return 0;const end=d.out||(dkey(new Date(d.in))===today()?Date.now():0);return end?Math.max(0,(end-d.in)/60000):0}
@@ -494,6 +497,7 @@ function renderHome(){
   const s=monthStats(now.getFullYear(),now.getMonth());
   $('#h-month').innerHTML=`<h2>${MONTHS[now.getMonth()]}</h2>`+statsHtml(s);
 }
+$('#h-today').onclick=()=>daySheet(today());
 $('#b-in').onclick=()=>workPress('in');
 $('#b-out').onclick=()=>workPress('out');
 $('#h-new').onclick=()=>newTeuda();
@@ -523,19 +527,25 @@ function daySheet(k){
   const dc=Object.values(DOCS).filter(x=>x.date===k).length;
   openSheet(`<h2>${WD[parseK(k).getDay()]} · ${fmtD(k)}</h2>
    <label>סטטוס</label><select id="ds-st"><option value="">—</option>${Object.entries(STATUS).map(([v,l])=>`<option value="${v}"${v===st?' selected':''}>${l}</option>`).join('')}</select>
-   <div class="grid2"><div><label>הגעה</label><input type="time" id="ds-in" value="${d.in?hm(d.in):''}"></div><div><label>סיום</label><input type="time" id="ds-out" value="${d.out?hm(d.out):''}"></div></div>
+   <div class="grid2"><div><label>הגעה</label><div class="row" style="gap:4px"><input type="time" id="ds-in" value="${d.in?hm(d.in):''}"><button class="sm" type="button" id="ds-in-x" style="flex:0 0 auto" title="ביטול הגעה">✕</button></div></div><div><label>סיום</label><div class="row" style="gap:4px"><input type="time" id="ds-out" value="${d.out?hm(d.out):''}"><button class="sm" type="button" id="ds-out-x" style="flex:0 0 auto" title="ביטול סיום">✕</button></div></div></div>
+   ${d.in&&!d.out?`<div class="muted" style="margin-top:4px">שכחתם ללחוץ "סיימתי"? כתבו את שעת הסיום ולחצו שמירה.</div>`:''}
    <label>הערה</label><input id="ds-note" value="${esc(d.note||'')}">
    <div class="grid2" style="margin-top:12px"><button class="pri" id="ds-save">שמירה</button><button id="ds-close">סגירה</button></div>
+   ${DAYS[k]?'<button class="bad" id="ds-del" style="width:100%;margin-top:8px">🗑 מחיקת הרישום של היום הזה</button>':''}
    ${tt.length&&APP==='teudot'?`<h2 style="margin-top:14px">תעודות</h2>`+tt.map(t=>`<div class="item" data-id="${t.id}"><div class="grow"><div class="t">מס' ${t.no}</div><div class="muted">${esc(t.client||'')}</div></div><button class="sm">פתיחה</button></div>`).join(''):''}
    ${dc&&APP==='teudot'?`<button style="width:100%;margin-top:10px" id="ds-docs">📷 מסמכים של היום (${dc})</button>`:''}`);
   $('#ds-close').onclick=closeSheet;
+  $('#ds-in-x').onclick=()=>{$('#ds-in').value=''};$('#ds-out-x').onclick=()=>{$('#ds-out').value=''};
+  if($('#ds-del'))$('#ds-del').onclick=async()=>{if(!confirm(`למחוק את הרישום של ${fmtD(k)}?${d.in?' הגעה '+hm(d.in):''}${d.out?' · סיום '+hm(d.out):''}`))return;
+    delete DAYS[k];await DB.del('days',k);syncAfterEdit(k);closeSheet();if(VIEW==='cal')renderCal();else renderHome();toast('הרישום נמחק')};
   $('#ds-save').onclick=async()=>{
     const nd={...d};nd.status=$('#ds-st').value;nd.note=$('#ds-note').value.trim();
     const i=$('#ds-in').value,o=$('#ds-out').value;nd.in=tsFrom(k,i);nd.out=tsFrom(k,o);if(nd.out&&nd.in&&nd.out<nd.in)nd.out+=86400000;
     if(!nd.status&&(nd.in||nd.out))nd.status='work';
+    if(nd.status==='work'&&!nd.in&&!nd.out)nd.status='';
     if(!nd.status&&!nd.in&&!nd.out&&!nd.note){delete DAYS[k];await DB.del('days',k)}else{DAYS[k]=nd;await DB.put('days',k,nd)}
-    if(k===today())pushState();
-    closeSheet();renderCal();toast('נשמר')};
+    syncAfterEdit(k);
+    closeSheet();if(VIEW==='cal')renderCal();else renderHome();toast('נשמר')};
   $$('#sheet .item[data-id]').forEach(el=>el.onclick=()=>{closeSheet();openTeuda(el.dataset.id)});
   if($('#ds-docs'))$('#ds-docs').onclick=()=>{closeSheet();docFilter='d:'+k;show('docs')};
 }
