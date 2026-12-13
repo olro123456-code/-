@@ -191,6 +191,7 @@ nav button.on{color:var(--coral)}
 nav button.on b{filter:none}
 nav button[data-v="teudot"] b{width:54px;height:54px;border-radius:50%;background:linear-gradient(160deg,#36e0cf,#13a596);display:flex;align-items:center;justify-content:center;margin-top:-26px;box-shadow:0 0 0 5px #0d2333,0 6px 16px rgba(34,199,184,.45);font-size:24px}
 nav button[data-v="teudot"].on{color:var(--teal)}
+html[data-app="teudot"] nav button[data-v="docs"]{order:-1}
 .tplpick{display:flex !important;align-items:center;gap:12px;text-align:right}
 .tplpick img{width:64px;height:76px;object-fit:cover;object-position:top;border-radius:6px;background:#fff;flex:0 0 auto}
 .tplpick span{display:flex;flex-direction:column}.tplpick small{font-size:12px;color:var(--muted);font-weight:400}
@@ -308,7 +309,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 
 <!-- DOCS -->
 <section class="view" id="v-docs">
-  <h1>מסמכים</h1>
+  <h1>📷 סריקת מסמכים</h1>
   <div class="card">
     <label>לקוח</label><input id="d-client" data-list="dl-clients" autocomplete="off">
     <div class="chk"><input type="checkbox" id="d-scan" checked><span>מצב סריקה (חד ובהיר)</span></div>
@@ -387,7 +388,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
   <button data-v="home" class="on only-hours"><b>🏠</b>בית</button>
   <button data-v="cal" class="only-hours"><b>📅</b>לוח שנה</button>
   <button data-v="teudot" class="only-teudot"><b>📝</b>תעודות</button>
-  <button data-v="docs" class="only-teudot"><b>📷</b>מסמכים</button>
+  <button data-v="docs" class="only-teudot"><b>📷</b>סריקת מסמכים</button>
   <button data-v="set"><b>⚙️</b>הגדרות</button>
 </nav>
 
