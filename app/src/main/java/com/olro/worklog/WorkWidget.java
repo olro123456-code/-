@@ -40,15 +40,15 @@ public class WorkWidget extends AppWidgetProvider {
                 v.setImageViewResource(R.id.wicon, R.drawable.ic_w_stop);
                 v.setChronometer(R.id.wtimer, SystemClock.elapsedRealtime() - (System.currentTimeMillis() - in), null, true);
                 v.setViewVisibility(R.id.wtimer, View.VISIBLE);
-                v.setTextViewText(R.id.wlabel, app.getString(R.string.w_out));
+                v.setTextViewText(R.id.wlabel, Tr.t(app, "סיימתי"));
                 v.setTextViewTextSize(R.id.wlabel, android.util.TypedValue.COMPLEX_UNIT_SP, 13);
-                v.setTextViewText(R.id.wsub, "מ-" + WorkStore.hm(in));
+                v.setTextViewText(R.id.wsub, Tr.t(app, "מ-") + WorkStore.hm(in));
             } else {
                 v.setInt(R.id.wbtn, "setBackgroundResource", R.drawable.w_btn_idle);
                 v.setImageViewResource(R.id.wicon, R.drawable.ic_w_play);
                 v.setChronometer(R.id.wtimer, SystemClock.elapsedRealtime(), null, false);
                 v.setViewVisibility(R.id.wtimer, View.GONE);
-                v.setTextViewText(R.id.wlabel, app.getString(R.string.w_in));
+                v.setTextViewText(R.id.wlabel, Tr.t(app, "הגעתי"));
                 v.setTextViewTextSize(R.id.wlabel, android.util.TypedValue.COMPLEX_UNIT_SP, 18);
                 v.setTextViewText(R.id.wsub, WorkStore.status(app));
             }

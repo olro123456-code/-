@@ -55,16 +55,16 @@ final class WorkStore {
             long lastTap = p.getLong("lastTap", 0);
             if (now - lastTap >= 0 && now - lastTap < 3000) {
                 // a second tap within 3 seconds is an accidental double tap
-                return in > 0 ? "נרשמה הגעה ב-" + hm(in) + " · לסיום לחצו שוב" : "הסיום כבר נרשם";
+                return in > 0 ? Tr.t(c, "נרשמה הגעה ב-") + hm(in) + Tr.t(c, " · לסיום לחצו שוב") : Tr.t(c, "הסיום כבר נרשם");
             }
             if ("in".equals(type)) {
-                if (in > 0) return "כבר נרשמה הגעה ב-" + hm(in);
+                if (in > 0) return Tr.t(c, "כבר נרשמה הגעה ב-") + hm(in);
                 o.put("t", "in");
                 o.put("ts", now);
                 q.put(o);
                 p.edit().putLong("in", now).putLong("lastTap", now).putString("q", q.toString()).commit();
                 Reminder.sync(c);
-                return "נרשמה הגעה " + hm(now);
+                return Tr.t(c, "נרשמה הגעה ") + hm(now);
             } else {
                 o.put("t", "out");
                 o.put("ts", now);
@@ -72,10 +72,10 @@ final class WorkStore {
                 q.put(o);
                 p.edit().putLong("in", 0).putLong("last", now).putLong("lastTap", now).putLong("lastDur", in > 0 ? now - in : 0).putString("q", q.toString()).commit();
                 Reminder.sync(c);
-                return in > 0 ? "נרשם סיום " + hm(now) + " · " + dur(now - in) + " שעות" : "נרשם סיום " + hm(now);
+                return in > 0 ? Tr.t(c, "נרשם סיום ") + hm(now) + " · " + dur(now - in) + Tr.t(c, " שעות") : Tr.t(c, "נרשם סיום ") + hm(now);
             }
         } catch (Exception e) {
-            return "שגיאה";
+            return Tr.t(c, "שגיאה");
         }
     }
 
@@ -129,11 +129,11 @@ final class WorkStore {
         long in = p.getLong("in", 0);
         long last = p.getLong("last", 0);
         long now = System.currentTimeMillis();
-        if (in > 0) return "בעבודה מ-" + hm(in);
+        if (in > 0) return Tr.t(c, "בעבודה מ-") + hm(in);
         if (last > 0 && sameDay(last, now)) {
             long d = p.getLong("lastDur", 0);
-            return "סיימת ב-" + hm(last) + (d > 0 ? " · " + dur(d) + " ש'" : "");
+            return Tr.t(c, "סיימת ב-") + hm(last) + (d > 0 ? " · " + dur(d) + Tr.t(c, " ש'") : "");
         }
-        return "לא בעבודה";
+        return Tr.t(c, "לא בעבודה");
     }
 }

@@ -611,9 +611,9 @@ public class MainActivity extends Activity {
                     }
                 }
             }
-            MainActivity.this.toast("WhatsApp לא נמצא — בחרו אפליקציה אחרת");
+            MainActivity.this.toast(Tr.t(MainActivity.this, "WhatsApp לא נמצא — בחרו אפליקציה אחרת"));
         }
-        Intent ch = Intent.createChooser(i, "שליחה");
+        Intent ch = Intent.createChooser(i, Tr.t(MainActivity.this, "שליחה"));
         ch.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivity(ch);
     }
@@ -650,6 +650,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String getRemindHours() {
             return String.valueOf(WorkStore.remindAfterHours(MainActivity.this));
+        }
+
+        @JavascriptInterface
+        public void setLang(String l) {
+            if (l == null || l.equals(Tr.lang(MainActivity.this))) return;
+            Tr.setLang(MainActivity.this, l);
+            WorkWidget.push(MainActivity.this);
         }
 
         @JavascriptInterface
@@ -718,7 +725,7 @@ public class MainActivity extends Activity {
                     Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                     i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                     i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "he-IL");
-                    i.putExtra(RecognizerIntent.EXTRA_PROMPT, "דברו עכשיו");
+                    i.putExtra(RecognizerIntent.EXTRA_PROMPT, Tr.t(MainActivity.this, "דברו עכשיו"));
                     startActivityForResult(i, REQ_VOICE);
                 } catch (Exception e) {
                     voiceId = null;
@@ -760,7 +767,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> send(uris, mm, title, pkg));
                 return true;
             } catch (Exception e) {
-                MainActivity.this.toast("השליחה נכשלה");
+                MainActivity.this.toast(Tr.t(MainActivity.this, "השליחה נכשלה"));
                 return false;
             }
         }
@@ -797,7 +804,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> send(uris, "application/pdf", title, pkg));
                 return true;
             } catch (Exception e) {
-                MainActivity.this.toast("יצירת PDF נכשלה");
+                MainActivity.this.toast(Tr.t(MainActivity.this, "יצירת PDF נכשלה"));
                 return false;
             }
         }
@@ -851,10 +858,10 @@ public class MainActivity extends Activity {
                 if (os == null) return false;
                 os.write(text.getBytes(StandardCharsets.UTF_8));
                 os.close();
-                MainActivity.this.toast("הגיבוי נשמר בתיקיית ההורדות: " + name);
+                MainActivity.this.toast(Tr.t(MainActivity.this, "הגיבוי נשמר בתיקיית ההורדות: ") + name);
                 return true;
             } catch (Exception e) {
-                MainActivity.this.toast("שמירת הגיבוי נכשלה");
+                MainActivity.this.toast(Tr.t(MainActivity.this, "שמירת הגיבוי נכשלה"));
                 return false;
             }
         }

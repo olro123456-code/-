@@ -72,9 +72,9 @@ public class Reminder extends BroadcastReceiver {
     private static void show(Context c) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        if (nm.getNotificationChannel(CHANNEL) == null) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "תזכורת ללחוץ סיימתי", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("מופיעה אם עברו הרבה שעות מאז \"הגעתי\" ועדיין לא נלחץ \"סיימתי\"");
+        {
+            NotificationChannel ch = new NotificationChannel(CHANNEL, Tr.t(c, "תזכורת ללחוץ סיימתי"), NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription(Tr.t(c, "מופיעה אם עברו הרבה שעות מאז \"הגעתי\" ועדיין לא נלחץ \"סיימתי\""));
             nm.createNotificationChannel(ch);
         }
         long in = WorkStore.inSince(c);
@@ -85,13 +85,13 @@ public class Reminder extends BroadcastReceiver {
         PendingIntent openPi = PendingIntent.getActivity(c, 32, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_w_out)
-                .setContentTitle("עדיין בעבודה? " + WorkStore.dur(now - in) + " שעות")
-                .setContentText("נרשמה הגעה ב-" + WorkStore.hm(in) + ". שכחת ללחוץ \"סיימתי\"?")
-                .setStyle(new Notification.BigTextStyle().bigText("נרשמה הגעה ב-" + WorkStore.hm(in)
-                        + ". שכחת ללחוץ \"סיימתי\"?\nאם סיימת מוקדם יותר, לחצו על ההודעה ותקנו את שעת הסיום."))
+                .setContentTitle(Tr.t(c, "עדיין בעבודה? ") + WorkStore.dur(now - in) + Tr.t(c, " שעות"))
+                .setContentText(Tr.t(c, "נרשמה הגעה ב-") + WorkStore.hm(in) + Tr.t(c, ". שכחת ללחוץ \"סיימתי\"?"))
+                .setStyle(new Notification.BigTextStyle().bigText(Tr.t(c, "נרשמה הגעה ב-") + WorkStore.hm(in)
+                        + Tr.t(c, ". שכחת ללחוץ \"סיימתי\"?") + Tr.t(c, "\nאם סיימת מוקדם יותר, לחצו על ההודעה ותקנו את שעת הסיום.")))
                 .setContentIntent(openPi)
-                .addAction(new Notification.Action.Builder(null, "סיימתי עכשיו", bc(c, A_OUT, 33)).build())
-                .addAction(new Notification.Action.Builder(null, "תיקון שעה", openPi).build())
+                .addAction(new Notification.Action.Builder(null, Tr.t(c, "סיימתי עכשיו"), bc(c, A_OUT, 33)).build())
+                .addAction(new Notification.Action.Builder(null, Tr.t(c, "תיקון שעה"), openPi).build())
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setAutoCancel(true)
                 .build();
