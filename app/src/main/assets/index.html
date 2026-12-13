@@ -138,7 +138,11 @@ body::before{content:'';position:fixed;inset:0;background-image:var(--pat);backg
 main{position:relative;z-index:1}
 h1{color:#264d73}
 @media (prefers-color-scheme:dark){h1{color:#bcd6ee}}
-#v-home h1::before{content:'🚚 '}
+#v-home h1::before{content:'🕒 '}
+html[data-app="hours"]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%2399d6e6' stroke-width='4' stroke-linecap='round'%3E%3Ccircle cx='42' cy='44' r='24'/%3E%3Cpath d='M42 30v14l10 7'/%3E%3Ccircle cx='118' cy='116' r='19'/%3E%3Cpath d='M118 105v11h9'/%3E%3C/g%3E%3Cg fill='%2399d6e6'%3E%3Ccircle cx='42' cy='24' r='2.5'/%3E%3Ccircle cx='42' cy='64' r='2.5'/%3E%3Ccircle cx='22' cy='44' r='2.5'/%3E%3Ccircle cx='62' cy='44' r='2.5'/%3E%3C/g%3E%3C/svg%3E")}
+html[data-app="hours"] nav button[data-v="cal"]{order:-1}
+html[data-app="hours"] nav button[data-v="home"] b{width:54px;height:54px;border-radius:50%;background:linear-gradient(160deg,#36e0cf,#13a596);display:flex;align-items:center;justify-content:center;margin-top:-26px;box-shadow:0 0 0 5px #0d2333,0 6px 16px rgba(34,199,184,.45);font-size:24px}
+html[data-app="hours"] nav button[data-v="home"].on{color:var(--teal)}
 .status{color:#264d73}
 @media (prefers-color-scheme:dark){.status{color:#e8eef3}}
 .cbox{border:1px solid var(--line);border-radius:12px;padding:6px;margin-bottom:6px;display:flex;flex-direction:column;gap:5px}
@@ -220,7 +224,7 @@ html[data-app="teudot"] nav button[data-v="docs"]{order:-1}
   <div class="card" id="h-today"></div>
   <div class="grid2 only-teudot" style="margin-bottom:12px">
     <button class="pri" id="h-new">+ תעודה חדשה</button>
-    <button class="pri" id="h-photo">📷 צילום מסמך</button>
+    <button class="pri" id="h-photo">📷 צילום או גלריה</button>
   </div>
   <div class="card" id="h-month"></div>
 </section>
@@ -313,11 +317,7 @@ html[data-app="teudot"] nav button[data-v="docs"]{order:-1}
   <div class="card">
     <label>לקוח</label><input id="d-client" data-list="dl-clients" autocomplete="off">
     <div class="chk"><input type="checkbox" id="d-scan" checked><span>מצב סריקה (חד ובהיר)</span></div>
-    <div class="grid2">
-      <button class="pri" id="d-cam">📷 צילום מסמך</button>
-      <button class="pri" id="d-manual">📄 תעודה ידנית</button>
-    </div>
-    <button id="d-gal" style="width:100%;margin-top:8px">🖼 הוספה מהגלריה</button>
+    <button class="pri" id="d-cam" style="width:100%">📷 צילום או גלריה</button>
   </div>
   <div class="row" style="margin-bottom:8px"><select id="d-filter"></select></div>
   <div id="d-list"></div>
@@ -502,7 +502,7 @@ $('#h-today').onclick=()=>daySheet(today());
 $('#b-in').onclick=()=>workPress('in');
 $('#b-out').onclick=()=>workPress('out');
 $('#h-new').onclick=()=>newTeuda();
-$('#h-photo').onclick=()=>{show('docs');setTimeout(()=>takePhoto('doc'),150)};
+$('#h-photo').onclick=()=>{show('docs');setTimeout(addDoc,150)};
 
 /* ---------------- calendar ---------------- */
 let calY=new Date().getFullYear(),calM=new Date().getMonth();
@@ -1200,9 +1200,10 @@ $('#e-send').onclick=async()=>{await finishFlow();$('#fin-share').click()};
 let docFilter='',pendingKind='doc';
 function todayClient(){const k=today();const t=Object.values(TEUDOT).filter(t=>(t.date||dkey(new Date(t.created)))===k&&t.client).sort((a,b)=>b.created-a.created)[0];return t?t.client:(S.lastClient||'')}
 function takePhoto(kind){pendingKind=kind;const f=$('#f-cam');f.value='';f.click()}
-$('#d-cam').onclick=()=>takePhoto('doc');
-$('#d-manual').onclick=()=>takePhoto('manual');
-$('#d-gal').onclick=()=>{pendingKind='doc';const f=$('#f-gal');f.value='';f.click()};
+function pickGallery(kind){pendingKind=kind;const f=$('#f-gal');f.value='';f.click()}
+function addDoc(){openSheet(`<h2>הוספת מסמך</h2><div class="grid2"><button class="pri" id="ad-cam">📷 צילום</button><button class="pri" id="ad-gal">🖼 מהגלריה</button></div><button style="width:100%;margin-top:8px" id="ad-x">ביטול</button>`);
+  $('#ad-cam').onclick=()=>{closeSheet();takePhoto('doc')};$('#ad-gal').onclick=()=>{closeSheet();pickGallery('doc')};$('#ad-x').onclick=closeSheet}
+$('#d-cam').onclick=addDoc;
 $('#f-cam').onchange=e=>addPhotos([...e.target.files]);
 $('#f-gal').onchange=e=>addPhotos([...e.target.files]);
 function loadFile(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const i=new Image();i.onload=()=>{res(i);setTimeout(()=>URL.revokeObjectURL(u),1000)};i.onerror=rej;i.src=u})}
