@@ -10,8 +10,8 @@ android {
         applicationId 'com.olro.worklog'
         minSdk 29
         targetSdk 34
-        versionCode 33
-        versionName "4.6"
+        versionCode 34
+        versionName "4.7"
     }
 
     buildFeatures {
