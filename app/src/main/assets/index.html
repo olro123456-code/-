@@ -766,7 +766,7 @@ function drawForm(c,T,redraw){
   tx(1230,1298,'המזמין מוותר על זכות הקיזוז הנתונה עפ"י כל דין ומתחייב להימנע מכל קיזוז כאמור כנגד התמורה המוסכמת',24,{bold:1,max:1150});
   // receiver
   {const w=tw('שם המקבל',30,true);tx(1228,1402,'שם המקבל',30,{bold:1});const r=1228-w-10;ln(735,1408,r,1408);if(REC)REC.push({key:'receiver',x:735,y:1322,w:r-735,h:86});
-   const co=coOf(T.receiver,T.receiverCo,T);if(co&&(T.receiver||'').trim())val(co,r,735,1356,28);val((T.receiver||'').trim()||co,r,735,1398,34)}
+   val((T.receiver||'').trim(),r,735,1398,34)}
   {const w=tw('חתימה',30,true);tx(600,1402,'חתימה',30,{bold:1});const r=600-w-10;ln(85,1408,r,1408);if(REC)REC.push({key:'sig',x:85,y:1300,w:r-85,h:108});
    if(T.sig){const im=imgOf(T.sig,redraw);if(im.complete&&im.naturalWidth){const bw=r-85,bh=120,sc=Math.min(bw/im.naturalWidth,bh/im.naturalHeight);const w2=im.naturalWidth*sc,h2=im.naturalHeight*sc;c.drawImage(im,85+(bw-w2)/2,1412-h2,w2,h2)}}drawSigStamp(c,T,85,1440,r-85)}
   if(REC&&EX)for(let i=REC0;i<REC.length;i++)REC[i]={...REC[i],y:REC[i].y+EX};
@@ -910,6 +910,7 @@ function pvTap(x,y){if(STADJ)return;
   if(onStamp(x,y)){stampAdjust(true);return}
   const t=tplOf(T);if(t){if(x>t.w*0.78&&y<t.h*0.12){openSaved();return}tapField(x,y);return}
   if(x>=CUBES.x&&x<=CUBES.x+CUBES.w&&y>=CUBES.y&&y<=CUBES.y+CUBES.h){openSaved();return}
+  if(x>=330&&x<=640&&y>=110&&y<=215){fieldEditor('no');return}
   {const q=sgPlus(T);if(q&&x>=q.x-20&&x<=q.x+q.w+20&&y>=q.y-10&&y<=q.y+q.h+10){T._shown=sgN(T)+1;while(T.rows.length<T._shown)T.rows.push({});changed();setTimeout(()=>fieldEditor(`r${T._shown}.cargo`),60);return}}
   tapField(x,y)}
 pv.addEventListener('click',e=>{if(pz.suppressed()||!T)return;const{x,y}=pvPt(e);
@@ -1173,7 +1174,8 @@ function setVal(k,v){const m=k.match(/^r(\d+)\.(.+)$/);
   if(m){const i=+m[1]-1;while(T.rows.length<=i)T.rows.push({});const r=T.rows[i];r[m[2]]=v;if(m[2]==='weight')r.wManual=!!v;if(m[2]==='qty'||m[2]==='cargo')autoWeight(i);
     const sp=rowSpec();if(sp.cols){const R=rowRoles(sp.cols);if(m[2]===R.place&&v&&R.tS&&!r[R.tS])rowAutoStart(i);if(m[2]===R.oS)r._odoManual=!!v;rowCalc(i)}T._shown=Math.max(T._shown||0,i+1);drawRows()}
   else if(k.startsWith('x:')){T.extra=T.extra||{};T.extra[k.slice(2)]=v;renderExtra()}
-  else{setF(k,v);if(k==='unloadFrom'||k==='unloadTo')calcHours()}
+  else{setF(k,v);if(k==='unloadFrom'||k==='unloadTo')calcHours();
+    if(k==='no'){$('#e-title').textContent=`תעודה ${T.no}`;const n=parseInt(v,10);if(!tplOf(T)&&n>0&&n>=(+S.nextNo||0)){S.nextNo=n+1;saveS()}}}
   changed()}
 const isTimeKey=k=>/^(loadFrom|loadTo|unloadFrom|unloadTo)$/.test(k)||(()=>{const m=k.match(/^r\d+\.(.+)$/);if(!m)return false;const sp=rowSpec();if(!sp.cols)return false;const R=rowRoles(sp.cols);return m[1]===R.tS||m[1]===R.tE})();
 function fieldEditor(key){
@@ -1185,7 +1187,7 @@ function fieldEditor(key){
   const opts=m&&m[2]==='cargo'?S.cargo||[]:key==='client'?S.clients||[]:histK?((S.hist||{})[histK]||[]):[];
   const ph=key.startsWith('x:')?valOf({...T,extra:{}},key):'';
   openSheet(`<h2>${esc(fieldName(key))}</h2>
-   <div class="inbtn"><input id="fe-in" ${isDate?'type="date"':isTime?'type="time"':''} autocomplete="off" value="${esc(getVal(key))}" placeholder="${esc(ph)}">
+   <div class="inbtn"><input id="fe-in" ${isDate?'type="date"':isTime?'type="time"':key==='no'?'inputmode="numeric"':''} autocomplete="off" value="${esc(getVal(key))}" placeholder="${esc(ph)}">
    ${isTime?'<button class="sm" id="fe-now">עכשיו</button>':''}${gps?'<button class="sm" id="fe-gps">📍</button>':''}${isDate?'<button class="sm" id="fe-today">היום</button>':''}</div>
    <datalist id="fe-dl">${opts.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
    ${opts.length?`<button class="sm" id="fe-list" style="margin-top:8px">▾ מהרשימה (${opts.length})</button><div class="chips" id="fe-chips" style="display:none">${opts.slice(0,20).map(v=>`<button class="sm chip" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:''}
@@ -1245,7 +1247,7 @@ function coOf(name,co,t){co=(co||'').trim();if(co)return co;const n=(name||'').t
   return t&&(t.client||'').trim()||''}
 /* the saved signature that goes with a name, if any */
 function sigOf(name){return''}/* signatures are drawn fresh every time; old drawings are not reused */
-const rcvTxt=T=>{const n=(T.receiver||'').trim(),c=coOf(n,T.receiverCo,T);return n&&c?n+', '+c:n||c}
+const rcvTxt=T=>(T.receiver||'').trim()
 function rememberSigner(){const n=(T.receiver||'').trim();if(!n)return;const c=coOf(n,T.receiverCo,T);
   if(c&&!(T.receiverCo||'').trim())T.receiverCo=c;
   S.signers=[{name:n,co:c},...(S.signers||[]).filter(x=>x.name!==n)].slice(0,30);saveS()}
