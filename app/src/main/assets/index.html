@@ -694,11 +694,11 @@ function handText(c,s,x,y,z,align,max,font){
   c.restore();
 }
 function handReady(){if(!document.fonts||S.hand===false)return Promise.resolve();return Promise.race([Promise.all([document.fonts.load('32px "Gveret Levin"','שלום'),document.fonts.load('32px "Gveret Levin"','0123456789:.')]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{})}
-const CUBES={x:1064,y:96,w:146,h:131};
+const CUBES={x:1068,y:96,w:142,h:131};
 const imgCache=new Map();
 function imgOf(src,onload){let i=imgCache.get(src);if(!i){i=new Image();i.onload=()=>onload&&onload();i.src=src;imgCache.set(src,i)}return i}
 function imgReady(src){return new Promise(r=>{const i=imgOf(src);if(i.complete&&i.naturalWidth)r(i);else{i.addEventListener('load',()=>r(i));i.addEventListener('error',()=>r(i))}})}
-const LOGOS=['cranes.png','netzer2.jpg'];
+const LOGOS=['cubes.png','ck.png','name.png','cranes.png','netzer2.jpg'];
 let REC=null,SG_FIELDS=[];
 /* built-in form: 4 cargo rows, more can be added (up to SG_MAX); the form grows by SG_RH per extra row */
 const SG_MAX=20,SG_RH=75;
@@ -722,10 +722,18 @@ function drawForm(c,T,redraw){
   tx(1210,72,'(לפי צו הפיקוח על מצרכים ושירותים) · (שירותי הובלה ושירותי גרורים התשל"ט - 1978)',22,{bold:1,max:835});
   ln(375,82,1210,82,2);
   const L=LOGOS.map(s=>imgOf(s,redraw));
-  if(L[0].complete&&L[0].naturalWidth)c.drawImage(L[0],CUBES.x,CUBES.y,CUBES.w,CUBES.h);
-  if(L[1].complete&&L[1].naturalWidth)c.drawImage(L[1],88,88,230,158);
-  tx(1040,182,'נצר מנופים',58,{bold:1,max:390});
-  tx(1222,272,"כתובת: העוגן 9 יבנה | טל': 050-6615262",25,{bold:1,max:1140});
+  const ok=i=>L[i].complete&&L[i].naturalWidth;
+  if(T&&T.tpl==='netzer'){
+    if(ok(3))c.drawImage(L[3],1064,96,146,131);
+    if(ok(4))c.drawImage(L[4],88,88,230,158);
+    tx(1040,182,'נצר מנופים',58,{bold:1,max:390});
+    tx(1222,272,"כתובת: העוגן 9 יבנה | טל': 050-6615262",25,{bold:1,max:1140});
+  }else{
+    if(ok(0))c.drawImage(L[0],CUBES.x,CUBES.y,CUBES.w,CUBES.h);
+    if(ok(1))c.drawImage(L[1],102,95,169,126);
+    if(ok(2))c.drawImage(L[2],651,140,392,41);
+    tx(1222,272,"כתובת לדואר: ת.ד. 2287 יבנה 8151342 | טל': 08-6221920 | פקס: 08-6221922 | sidur@s-guy.co.il",25,{bold:1,max:1140});
+  }
   tx(605,178,"מס'",30,{bold:1});
   tx(530,182,String(T.no||''),54,{bold:1,font:SERIF});
   // fields
@@ -1370,7 +1378,7 @@ function drawIEC(c){const W=1417,H=1640;c.fillStyle='#fff';c.fillRect(0,0,W,H);c
   tx(1300,1482,'שם הנהג',24);ln(960,1488,1195,1488,1.5);tx(1300,1530,'חתימת הנהג',24);ln(995,1536,1165,1536,1.5);
 }
 const BUILTIN_TPLS=[{id:'iec',name:'חברת החשמל',w:1417,h:1640,builtin:true,bg:'',fields:iecFields()}];
-let SG_THUMB='';async function makeSgThumb(){await Promise.all(LOGOS.map(imgReady));const cv=document.createElement('canvas');cv.width=FW;cv.height=FH;const sv=S.hand;drawForm(cv.getContext('2d'),{no:S.nextNo,rows:[{},{},{},{}]});SG_THUMB=cv.toDataURL('image/jpeg',.6);REC=[];drawForm(document.createElement('canvas').getContext('2d'),{rows:[{},{},{},{}]});SG_FIELDS=REC;REC=null}
+let SG_THUMB='',NZ_THUMB='';async function makeSgThumb(){await Promise.all(LOGOS.map(imgReady));const cv=document.createElement('canvas');cv.width=FW;cv.height=FH;const sv=S.hand;drawForm(cv.getContext('2d'),{no:S.nextNo,rows:[{},{},{},{}]});SG_THUMB=cv.toDataURL('image/jpeg',.6);drawForm(cv.getContext('2d'),{no:S.nextNo,rows:[{},{},{},{}],tpl:'netzer'});NZ_THUMB=cv.toDataURL('image/jpeg',.6);REC=[];drawForm(document.createElement('canvas').getContext('2d'),{rows:[{},{},{},{}]});SG_FIELDS=REC;REC=null}
 async function initBuiltinTpls(){await imgReady('iec_head.png');const cv=document.createElement('canvas');cv.width=1417;cv.height=1640;drawIEC(cv.getContext('2d'));BUILTIN_TPLS[0].bg=cv.toDataURL('image/png')}
 /* ---------------- custom form templates ---------------- */
 const FIELD_DEFS=[['date','תאריך'],['no',"מס' תעודה"],['client','שם הלקוח'],['driver','שם הנהג'],['truck',"מס' הרכב"],['vtype','סוג הרכב'],['origin','מוצא'],['dest','יעד'],
@@ -1379,7 +1387,7 @@ const FIELD_DEFS=[['date','תאריך'],['no',"מס' תעודה"],['client','ש�
 for(let i=1;i<=4;i++)FIELD_DEFS.push([`r${i}.cargo`,`סוג מטען ${i}`],[`r${i}.qty`,`כמות ${i}`],[`r${i}.weight`,`משקל ${i}`],[`r${i}.ship`,`ת. משלוח ${i}`]);
 const FIELD_NAME=Object.fromEntries(FIELD_DEFS);
 const DATE_KEYS=['date','loadDate','unloadDate'];
-function tplOf(T){if(!T||!T.tpl||T.tpl==='builtin')return null;return BUILTIN_TPLS.find(t=>t.id===T.tpl)||(S.templates||[]).find(t=>t.id===T.tpl)||null}
+function tplOf(T){if(!T||!T.tpl||T.tpl==='builtin'||T.tpl==='netzer')return null;return BUILTIN_TPLS.find(t=>t.id===T.tpl)||(S.templates||[]).find(t=>t.id===T.tpl)||null}
 function formSize(T){const t=tplOf(T);return t?[t.w,t.h]:[FW,FH+sgExtra(T)]}
 const ROWN={cargo:'סוג מטען',qty:'כמות',weight:'משקל',ship:'ת. משלוח'};
 function fieldName(k){const m=k.match(/^r(\d+)\.(.+)$/);if(m)return(m[2].startsWith('x:')?m[2].slice(2):(ROWN[m[2]]||m[2]))+' '+m[1];return k.startsWith('x:')?k.slice(2):(FIELD_NAME[k]||k)}
@@ -1584,7 +1592,7 @@ $('#s-tpl-gal').onclick=()=>{const f=$('#f-tpl');f.removeAttribute('capture');f.
 $('#f-tpl').onchange=e=>{const f=e.target.files[0];if(f)newTemplate(f)};
 $('#f-stamp').onchange=e=>{const f=e.target.files[0];if(f)stampFromFile(f)};
 function chooseTemplate(){return new Promise(res=>{const l=[...BUILTIN_TPLS,...(S.templates||[])];
-  openSheet(`<h2>איזה טופס?</h2><button class="tplpick" data-t="builtin"><img src="${SG_THUMB||''}" alt=""><span>שחם-גיא<small>ברירת מחדל</small></span></button>${l.map(t=>`<button class="tplpick" data-t="${t.id}"><img src="${t.bg}" alt=""><span>${esc(t.name||'טופס')}</span></button>`).join('')}<button style="width:100%;margin-top:6px" id="ct-x">ביטול</button>`);
+  openSheet(`<h2>איזה טופס?</h2><button class="tplpick" data-t="builtin"><img src="${SG_THUMB||''}" alt=""><span>שחם-גיא<small>ברירת מחדל</small></span></button>${l.map(t=>`<button class="tplpick" data-t="${t.id}"><img src="${t.bg}" alt=""><span>${esc(t.name||'טופס')}</span></button>`).join('')}<button class="tplpick" data-t="netzer"><img src="${NZ_THUMB||''}" alt=""><span>נצר מנופים</span></button><button style="width:100%;margin-top:6px" id="ct-x">ביטול</button>`);
   $$('#sheet .tplpick').forEach(b=>b.onclick=()=>{closeSheet();res(b.dataset.t)});$('#ct-x').onclick=()=>{closeSheet();res(null)}})}
 
 /* ---------------- settings ---------------- */
