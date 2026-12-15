@@ -794,7 +794,7 @@ function defOf(k){if(S[k])return S[k];const t=Object.values(TEUDOT).filter(t=>t&
 async function newTeuda(){
   const tpl=await chooseTemplate();if(tpl===null)return;
   T={id:uid(),no:S.nextNo,created:Date.now(),date:today(),client:'',driver:defOf('driver'),truck:defOf('truck'),vtype:defOf('vtype'),origin:'',dest:'',rows:blankRows(),loadDate:'',loadFrom:'',loadTo:'',unloadDate:'',unloadFrom:'',unloadTo:'',hours:'',hoursManual:false,notes:'',receiver:'',receiverCo:'',sig:'',sigBy:'',tpl};
-  {const tp=tplOf(T);if(tp&&tp.builtin){S.tplNo=S.tplNo||{};if(!S.tplNo[tp.id])S.tplNo[tp.id]=14416;T.no=S.tplNo[tp.id]++;T.date=today()}else if(tp&&tp.fields.some(f=>f.key==='no')){if(!tp.nextNo){const v=+prompt('מה המספר הבא של הטופס הזה? (למשל 14416)')||0;tp.nextNo=v}T.no=tp.nextNo||'';if(tp.nextNo)tp.nextNo++}else if(!tp){S.nextNo=(+S.nextNo||0)+1}else T.no='';}await saveS();
+  {const tp=tplOf(T);if(tp&&tp.builtin){S.tplNo=S.tplNo||{};if(!S.tplNo[tp.id])S.tplNo[tp.id]=14416;T.no=S.tplNo[tp.id]++;T.date=today()}else if(tp&&tp.fields.some(f=>f.key==='no')){if(!tp.nextNo){const v=+prompt('מה המספר הבא של הטופס הזה? (למשל 14416)')||0;tp.nextNo=v}T.no=tp.nextNo||'';if(tp.nextNo)tp.nextNo++}else if(tpl==='netzer'){T.no=+S.nzNo||1;S.nzNo=T.no+1}else if(!tp){S.nextNo=(+S.nextNo||0)+1}else T.no='';}await saveS();
   TEUDOT[T.id]=T;await DB.put('teudot',T.id,T);
   openEditor();
 }
@@ -816,10 +816,14 @@ function longPress(el,fn){let t=0,x0=0,y0=0;const stop=()=>{clearTimeout(t);t=0}
   ['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,stop));
   el.addEventListener('contextmenu',e=>e.preventDefault())}
 async function deleteTeudot(ids){const nos=new Set();
-  for(const id of ids){const t=TEUDOT[id];if(!t)continue;if(!tplOf(t))nos.add(+t.no);delete TEUDOT[id];await DB.del('teudot',id)}
+  const isNZ=t=>t&&t.tpl==='netzer',nzNos=new Set();
+  for(const id of ids){const t=TEUDOT[id];if(!t)continue;if(isNZ(t))nzNos.add(+t.no);else if(!tplOf(t))nos.add(+t.no);delete TEUDOT[id];await DB.del('teudot',id)}
   /* give back the numbers at the end of the series, like deleting one teuda in the editor does */
-  const used=new Set(Object.values(TEUDOT).filter(t=>!tplOf(t)).map(t=>+t.no));let back=false;
-  while(nos.has(S.nextNo-1)&&!used.has(S.nextNo-1)){S.nextNo--;back=true}if(back)await saveS()}
+  const used=new Set(Object.values(TEUDOT).filter(t=>!tplOf(t)&&!isNZ(t)).map(t=>+t.no));let back=false;
+  while(nos.has(S.nextNo-1)&&!used.has(S.nextNo-1)){S.nextNo--;back=true}
+  const nzUsed=new Set(Object.values(TEUDOT).filter(isNZ).map(t=>+t.no));
+  while(S.nzNo>1&&nzNos.has(S.nzNo-1)&&!nzUsed.has(S.nzNo-1)){S.nzNo--;back=true}
+  if(back)await saveS()}
 function teudaMenu(id){const t=TEUDOT[id];if(!t)return;
   openSheet(`<h2>תעודה ${esc(t.no)}${t.client?' · '+esc(t.client):''}</h2>
    <div class="grid2"><button class="pri" id="tm-edit" style="padding:14px;font-size:17px">✏ עריכה</button><button class="bad" id="tm-del" style="padding:14px;font-size:17px">🗑 מחיקה</button></div>
@@ -1168,7 +1172,7 @@ async function finishTeuda(){
 async function leaveEditor(){if(T)await finishTeuda()}
 $('#e-save').onclick=async()=>{await finishTeuda();toast('נשמר');show('teudot')};
 $('#e-del').onclick=async()=>{if(!confirm(`למחוק את תעודה ${T.no}?`))return;
-  if(+T.no===S.nextNo-1){S.nextNo--;await saveS()}
+  if(T.tpl==='netzer'){if(+T.no===S.nzNo-1&&S.nzNo>1){S.nzNo--;await saveS()}}else if(!tplOf(T)&&+T.no===S.nextNo-1){S.nextNo--;await saveS()}
   delete TEUDOT[T.id];await DB.del('teudot',T.id);T=null;show('teudot')};
 $('#pv-fab').onclick=async()=>{if(!T)return;const url=await formDataUrl(T,'png');openSheet(`<div class="zw" id="pf-z" style="border:1px solid var(--line)"><img src="${url}"></div><div class="muted" style="text-align:center;margin-top:4px">✌ שתי אצבעות להגדלה · הקשה כפולה לחזרה</div><button style="width:100%;margin-top:8px" id="pf-x">סגירה</button>`);zoomer($('#pf-z'),$('#pf-z img'));$('#sheet .box').classList.add('tall');$('#pf-x').onclick=closeSheet};
 /* tap on the form to fill a field */
@@ -1184,7 +1188,7 @@ function setVal(k,v){const m=k.match(/^r(\d+)\.(.+)$/);
     const sp=rowSpec();if(sp.cols){const R=rowRoles(sp.cols);if(m[2]===R.place&&v&&R.tS&&!r[R.tS])rowAutoStart(i);if(m[2]===R.oS)r._odoManual=!!v;rowCalc(i)}T._shown=Math.max(T._shown||0,i+1);drawRows()}
   else if(k.startsWith('x:')){T.extra=T.extra||{};T.extra[k.slice(2)]=v;renderExtra()}
   else{setF(k,v);if(k==='unloadFrom'||k==='unloadTo')calcHours();
-    if(k==='no'){$('#e-title').textContent=`תעודה ${T.no}`;const n=parseInt(v,10);if(!tplOf(T)&&n>0&&n>=(+S.nextNo||0)){S.nextNo=n+1;saveS()}}}
+    if(k==='no'){$('#e-title').textContent=`תעודה ${T.no}`;const n=parseInt(v,10);if(T.tpl==='netzer'){if(n>0&&n>=(+S.nzNo||1)){S.nzNo=n+1;saveS()}}else if(!tplOf(T)&&n>0&&n>=(+S.nextNo||0)){S.nextNo=n+1;saveS()}}}
   changed()}
 const isTimeKey=k=>/^(loadFrom|loadTo|unloadFrom|unloadTo)$/.test(k)||(()=>{const m=k.match(/^r\d+\.(.+)$/);if(!m)return false;const sp=rowSpec();if(!sp.cols)return false;const R=rowRoles(sp.cols);return m[1]===R.tS||m[1]===R.tE})();
 function fieldEditor(key){
@@ -1378,7 +1382,7 @@ function drawIEC(c){const W=1417,H=1640;c.fillStyle='#fff';c.fillRect(0,0,W,H);c
   tx(1300,1482,'שם הנהג',24);ln(960,1488,1195,1488,1.5);tx(1300,1530,'חתימת הנהג',24);ln(995,1536,1165,1536,1.5);
 }
 const BUILTIN_TPLS=[{id:'iec',name:'חברת החשמל',w:1417,h:1640,builtin:true,bg:'',fields:iecFields()}];
-let SG_THUMB='',NZ_THUMB='';async function makeSgThumb(){await Promise.all(LOGOS.map(imgReady));const cv=document.createElement('canvas');cv.width=FW;cv.height=FH;const sv=S.hand;drawForm(cv.getContext('2d'),{no:S.nextNo,rows:[{},{},{},{}]});SG_THUMB=cv.toDataURL('image/jpeg',.6);drawForm(cv.getContext('2d'),{no:S.nextNo,rows:[{},{},{},{}],tpl:'netzer'});NZ_THUMB=cv.toDataURL('image/jpeg',.6);REC=[];drawForm(document.createElement('canvas').getContext('2d'),{rows:[{},{},{},{}]});SG_FIELDS=REC;REC=null}
+let SG_THUMB='',NZ_THUMB='';async function makeSgThumb(){await Promise.all(LOGOS.map(imgReady));const cv=document.createElement('canvas');cv.width=FW;cv.height=FH;const sv=S.hand;drawForm(cv.getContext('2d'),{no:S.nextNo,rows:[{},{},{},{}]});SG_THUMB=cv.toDataURL('image/jpeg',.6);drawForm(cv.getContext('2d'),{no:+S.nzNo||1,rows:[{},{},{},{}],tpl:'netzer'});NZ_THUMB=cv.toDataURL('image/jpeg',.6);REC=[];drawForm(document.createElement('canvas').getContext('2d'),{rows:[{},{},{},{}]});SG_FIELDS=REC;REC=null}
 async function initBuiltinTpls(){await imgReady('iec_head.png');const cv=document.createElement('canvas');cv.width=1417;cv.height=1640;drawIEC(cv.getContext('2d'));BUILTIN_TPLS[0].bg=cv.toDataURL('image/png')}
 /* ---------------- custom form templates ---------------- */
 const FIELD_DEFS=[['date','תאריך'],['no',"מס' תעודה"],['client','שם הלקוח'],['driver','שם הנהג'],['truck',"מס' הרכב"],['vtype','סוג הרכב'],['origin','מוצא'],['dest','יעד'],
@@ -1584,8 +1588,9 @@ async function newTemplate(file){
 }
 function editTemplate(id){const t=(S.templates||[]).find(x=>x.id===id);if(!t)return;TP=JSON.parse(JSON.stringify(t));tpIsNew=false;$('#tp-name').value=TP.name||'';show('tpl');drawTp()}
 function renderTplList(){const l=S.templates||[];
-  $('#s-tpls').innerHTML=`<div class="item"><div class="grow"><div class="t">שחם-גיא</div><div class="muted">מובנה · ברירת מחדל</div></div></div><div class="item"><div class="grow"><div class="t">חברת החשמל</div><div class="muted">מובנה · המספר הבא: ${(S.tplNo||{}).iec||14416}</div></div><button class="sm" id="iec-no">מספר</button></div>`+l.map(t=>`<div class="item"><div class="grow"><div class="t">${esc(t.name||'טופס')}</div><div class="muted">${t.fields.filter(f=>f.key!=='?').length} שדות</div></div><button class="sm" data-tpe="${t.id}">✎ עריכה</button></div>`).join('');
+  $('#s-tpls').innerHTML=`<div class="item"><div class="grow"><div class="t">שחם-גיא</div><div class="muted">מובנה · ברירת מחדל</div></div></div><div class="item"><div class="grow"><div class="t">חברת החשמל</div><div class="muted">מובנה · המספר הבא: ${(S.tplNo||{}).iec||14416}</div></div><button class="sm" id="iec-no">מספר</button></div><div class="item"><div class="grow"><div class="t">נצר מנופים</div><div class="muted">מובנה · המספר הבא: ${+S.nzNo||1}</div></div><button class="sm" id="nz-no">מספר</button></div>`+l.map(t=>`<div class="item"><div class="grow"><div class="t">${esc(t.name||'טופס')}</div><div class="muted">${t.fields.filter(f=>f.key!=='?').length} שדות</div></div><button class="sm" data-tpe="${t.id}">✎ עריכה</button></div>`).join('');
   $$('#s-tpls [data-tpe]').forEach(b=>b.onclick=()=>editTemplate(b.dataset.tpe));
+  $('#nz-no').onclick=async()=>{const v=parseInt(prompt('המספר הבא של נצר מנופים',+S.nzNo||1),10);if(v>0){S.nzNo=v;await saveS();renderTplList()}};
   $('#iec-no').onclick=async()=>{const v=+prompt('המספר הבא של חברת החשמל',(S.tplNo||{}).iec||14416);if(v){S.tplNo={...(S.tplNo||{}),iec:v};await saveS();renderTplList()}}}
 $('#s-tpl-cam').onclick=()=>{const f=$('#f-tpl');f.setAttribute('capture','environment');f.value='';f.click()};
 $('#s-tpl-gal').onclick=()=>{const f=$('#f-tpl');f.removeAttribute('capture');f.value='';f.click()};
