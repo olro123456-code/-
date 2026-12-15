@@ -748,8 +748,8 @@ function drawNZ(c,T,redraw){
   // name and signature, below the table
   const REC0=REC?REC.length:0;c.translate(0,EX);
   {const w=tw('שם',30,false);tx(R,1352,'שם',30);const r=R-w-10;ln(700,1356,r,1356,1.6);if(REC)REC.push({key:'receiver',x:700,y:1272,w:r-700,h:86});val((T.receiver||'').trim(),r,700,1346,34)}
-  {const w=tw('חתימה',30,false);tx(600,1400,'חתימה',30);const r=600-w-10;ln(LX,1404,r,1404,1.6);if(REC)REC.push({key:'sig',x:LX,y:1296,w:r-LX,h:108});
-   if(T.sig){const im=imgOf(T.sig,redraw);if(im.complete&&im.naturalWidth){const bw=r-LX,bh=120,sc=Math.min(bw/im.naturalWidth,bh/im.naturalHeight);const w2=im.naturalWidth*sc,h2=im.naturalHeight*sc;c.drawImage(im,LX+(bw-w2)/2,1408-h2,w2,h2)}}drawSigStamp(c,T,LX,1440,r-LX)}
+  {const w=tw('חתימה',30,false);tx(600,1352,'חתימה',30);const r=600-w-10;ln(LX,1356,r,1356,1.6);if(REC)REC.push({key:'sig',x:LX,y:1248,w:r-LX,h:108});
+   if(T.sig){const im=imgOf(T.sig,redraw);if(im.complete&&im.naturalWidth){const bw=r-LX,bh=110,sc=Math.min(bw/im.naturalWidth,bh/im.naturalHeight);const w2=im.naturalWidth*sc,h2=im.naturalHeight*sc;c.drawImage(im,LX+(bw-w2)/2,1360-h2,w2,h2)}}drawSigStamp(c,T,LX,1392,r-LX)}
   if(REC&&EX)for(let i=REC0;i<REC.length;i++)REC[i]={...REC[i],y:REC[i].y+EX};
   c.restore();
 }
