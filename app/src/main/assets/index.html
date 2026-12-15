@@ -906,11 +906,12 @@ function stampSet(n){n.x=Math.max(0,Math.min(pv.width,n.x));n.y=Math.max(0,Math.
 const pvz=$('#pvz'),pz=zoomer(pvz,pv,{hook:stampGesture,lock:()=>STADJ,onDouble:()=>{clearTimeout(pvTapT);pvTapT=0},onChange:()=>{$('#pvz-out').style.display=pz.zoomed()?'':'none'}});
 $('#pvz-out').onclick=e=>{e.stopPropagation();pz.reset()};
 let pvTapT=0;
+const NOTAP={c:0,t:0};/* 4 quick taps on the note number open the number editor */
 function pvTap(x,y){if(STADJ)return;
   if(onStamp(x,y)){stampAdjust(true);return}
   const t=tplOf(T);if(t){if(x>t.w*0.78&&y<t.h*0.12){openSaved();return}tapField(x,y);return}
   if(x>=CUBES.x&&x<=CUBES.x+CUBES.w&&y>=CUBES.y&&y<=CUBES.y+CUBES.h){openSaved();return}
-  if(x>=330&&x<=640&&y>=110&&y<=215){fieldEditor('no');return}
+  if(x>=330&&x<=640&&y>=110&&y<=215){const n=Date.now();NOTAP.c=n-NOTAP.t<1500?NOTAP.c+1:1;NOTAP.t=n;if(NOTAP.c>=4){NOTAP.c=0;fieldEditor('no')}return}
   {const q=sgPlus(T);if(q&&x>=q.x-20&&x<=q.x+q.w+20&&y>=q.y-10&&y<=q.y+q.h+10){T._shown=sgN(T)+1;while(T.rows.length<T._shown)T.rows.push({});changed();setTimeout(()=>fieldEditor(`r${T._shown}.cargo`),60);return}}
   tapField(x,y)}
 pv.addEventListener('click',e=>{if(pz.suppressed()||!T)return;const{x,y}=pvPt(e);
