@@ -1222,7 +1222,8 @@ function tapField(x,y){const L=formFields();let best=null,bd=1e9;for(const f of 
 function formFields(){const t=tplOf(T);const f=(t?t.fields:sgFieldsFor(sgN(T),isNZ(T))).filter(f=>f.key!=='?');
   const sp=rowSpec(),n=Math.max(1,visRows());
   const lim=t?Math.min(sp.max||4,n+1):sgN(T);
-  return f.filter(x=>{const m=x.key.match(/^r(\d+)\./);return!m||+m[1]<=lim}).slice().sort((a,b)=>Math.abs(a.y-b.y)>18?a.y-b.y:b.x-a.x)}
+  const nz=isNZ(T)&&!t,ord=k=>/\.qty$/.test(k)?1:0;/* on the נצר form the quantity comes after the item, on the same row */
+  return f.filter(x=>{const m=x.key.match(/^r(\d+)\./);return!m||+m[1]<=lim}).slice().sort((a,b)=>Math.abs(a.y-b.y)>18?a.y-b.y:nz&&/^r\d/.test(a.key)&&/^r\d/.test(b.key)?ord(a.key)-ord(b.key):b.x-a.x)}
 function getVal(k){const m=k.match(/^r(\d+)\.(.+)$/);if(m)return((T.rows||[])[+m[1]-1]||{})[m[2]]||'';if(k.startsWith('x:'))return(T.extra||{})[k.slice(2)]||'';return T[k]||''}
 function setVal(k,v){const m=k.match(/^r(\d+)\.(.+)$/);
   if(m){const i=+m[1]-1;while(T.rows.length<=i)T.rows.push({});const r=T.rows[i];r[m[2]]=v;if(m[2]==='weight')r.wManual=!!v;if(m[2]==='qty'||m[2]==='cargo')autoWeight(i);
