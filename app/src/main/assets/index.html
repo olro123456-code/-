@@ -303,12 +303,12 @@ if(LANG!=='he'){
 <!-- TEUDOT LIST -->
 <section class="view" id="v-teudot">
   <h1>תעודות</h1>
-  <div class="muted" style="margin:-4px 0 8px">לחיצה ארוכה על תעודה — מחיקה</div>
   <div class="card only-teudot" id="t-imp" style="display:none"><div style="margin-bottom:8px">להעברת התעודות הקיימות: עדכנו את "שעות עבודה" ופתחו אותה פעם אחת, ואז לחצו כאן.</div><div class="grid2"><button class="pri" id="t-imp-go">📥 העברת תעודות</button><button id="t-imp-x">לא צריך</button></div></div>
   <button class="pri" id="t-new" style="width:100%;margin-bottom:12px">+ תעודה חדשה</button>
   <div class="card" id="t-selbar" style="display:none">
     <div class="muted" id="t-selinfo" style="margin-bottom:8px">סמנו תעודות למחיקה</div>
     <div class="grid3"><button id="t-seldrafts">כל הטיוטות</button><button class="bad" id="t-seldel">מחיקה</button><button id="t-selx">ביטול</button></div>
+    <button id="t-selone" style="width:100%;margin-top:8px;display:none">✏ עריכה</button>
   </div>
   <div class="card" id="t-list"></div>
 </section>
@@ -796,9 +796,9 @@ function renderTeudot(){
   const l=Object.values(TEUDOT).sort((a,b)=>b.created-a.created).slice(0,TSEL?100000:200);
   const drafts=Object.values(TEUDOT).filter(t=>!t.sentAt).length;
   $('#t-selbar').style.display=TSEL?'':'none';$('#t-new').style.display=TSEL?'none':'';
-  if(TSEL){$('#t-selinfo').textContent=TSEL.size?`נבחרו ${TSEL.size}`:'סמנו תעודות למחיקה';$('#t-seldrafts').textContent=`כל הטיוטות (${drafts})`;$('#t-seldel').textContent=TSEL.size?`מחיקה (${TSEL.size})`:'מחיקה';$('#t-seldel').disabled=!TSEL.size}
+  if(TSEL){$('#t-selinfo').textContent=TSEL.size?`נבחרו ${TSEL.size}`:'סמנו תעודות למחיקה';$('#t-seldrafts').textContent=`כל הטיוטות (${drafts})`;$('#t-seldel').textContent=TSEL.size?`מחיקה (${TSEL.size})`:'מחיקה';$('#t-seldel').disabled=!TSEL.size;$('#t-selone').style.display=TSEL.size===1?'':'none'}
   $('#t-list').innerHTML=l.length?l.map(t=>`<div class="item" data-id="${t.id}">${TSEL?`<span class="tick${TSEL.has(t.id)?' on':''}">${TSEL.has(t.id)?'✓':''}</span>`:''}<div class="grow"><div class="t">מס' ${t.no} · ${fmtD(t.date||dkey(new Date(t.created)))}</div><div class="muted">${esc(t.client||'ללא לקוח')}${t.origin||t.dest?' · '+esc(t.origin||'?')+' ← '+esc(t.dest||'?'):''}</div></div><span class="badge${t.sentAt?' sent':''}">${t.sentAt?'נשלחה':'טיוטה'}</span></div>`).join(''):'<div class="muted">עדיין אין תעודות</div>';
-  $$('#t-list .item').forEach(el=>{longPress(el,()=>teudaMenu(el.dataset.id));
+  $$('#t-list .item').forEach(el=>{longPress(el,()=>{const id=el.dataset.id;if(!TSEL)TSEL=new Set();TSEL.add(id);renderTeudot()});
     el.onclick=()=>{if(el._lp){el._lp=false;return}const id=el.dataset.id;if(TSEL){TSEL.has(id)?TSEL.delete(id):TSEL.add(id);renderTeudot()}else openTeuda(id)}});
 }
 /* long press (about half a second) without moving the finger */
@@ -837,6 +837,7 @@ function teudaEdit(id){const t=TEUDOT[id];if(!t)return;
     t.no=/^\d+$/.test(no)?+no:no;t.date=$('#te-date').value||t.date;t.client=$('#te-client').value.trim();t.origin=$('#te-origin').value.trim();t.dest=$('#te-dest').value.trim();
     await DB.put('teudot',id,t);closeSheet();renderTeudot();toast('התעודה עודכנה')}}
 $('#t-selx').onclick=()=>{TSEL=null;renderTeudot()};
+$('#t-selone').onclick=()=>{if(TSEL&&TSEL.size===1){const id=[...TSEL][0];TSEL=null;renderTeudot();teudaMenu(id)}};
 $('#t-seldrafts').onclick=()=>{const d=Object.values(TEUDOT).filter(t=>!t.sentAt).map(t=>t.id);const all=d.length&&d.every(id=>TSEL.has(id));d.forEach(id=>all?TSEL.delete(id):TSEL.add(id));renderTeudot()};
 $('#t-seldel').onclick=async()=>{if(!TSEL||!TSEL.size)return;const ids=[...TSEL];const sent=ids.filter(id=>TEUDOT[id]&&TEUDOT[id].sentAt).length;
   if(!confirm(`למחוק ${ids.length} תעודות?${sent?`\n${sent} מהן כבר נשלחו.`:''}\nאי אפשר לבטל את זה.`))return;
