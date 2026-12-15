@@ -698,16 +698,63 @@ const CUBES={x:1068,y:96,w:142,h:131};
 const imgCache=new Map();
 function imgOf(src,onload){let i=imgCache.get(src);if(!i){i=new Image();i.onload=()=>onload&&onload();i.src=src;imgCache.set(src,i)}return i}
 function imgReady(src){return new Promise(r=>{const i=imgOf(src);if(i.complete&&i.naturalWidth)r(i);else{i.addEventListener('load',()=>r(i));i.addEventListener('error',()=>r(i))}})}
-const LOGOS=['cubes.png','ck.png','name.png','cranes.png','netzer2.jpg'];
+const LOGOS=['cubes.png','ck.png','name.png','netzer2.jpg'];
 let REC=null,SG_FIELDS=[];
 /* built-in form: 4 cargo rows, more can be added (up to SG_MAX); the form grows by SG_RH per extra row */
 const SG_MAX=20,SG_RH=75;
-function sgN(T){let n=0;(T.rows||[]).forEach((r,i)=>{if(r&&Object.values(r).some(v=>v&&v!==true))n=i+1});return Math.min(SG_MAX,Math.max(4,n,T._shown||0))}
-const sgExtra=T=>(sgN(T)-4)*SG_RH;
-const SG_FCACHE={};function sgFieldsFor(n){if(n<=4&&SG_FIELDS.length)return SG_FIELDS;if(!SG_FCACHE[n]){const sv=REC;REC=[];drawForm(document.createElement('canvas').getContext('2d'),{rows:[],_shown:n});SG_FCACHE[n]=REC;REC=sv}return SG_FCACHE[n]}
+const isNZ=T=>!!T&&T.tpl==='netzer',sgBase=T=>isNZ(T)?NZ_BASE:4,sgRH=T=>isNZ(T)?NZ_RH:SG_RH;
+const NZ_BASE=8,NZ_RH=64,NZ_Y0=672,NZ_HEAD=58,NZ_LOGO={x:70,y:34,w:252,h:173},NZ_NOTAP={x:300,y:268,w:420,h:90};
+function sgN(T){let n=0;(T.rows||[]).forEach((r,i)=>{if(r&&Object.values(r).some(v=>v&&v!==true))n=i+1});return Math.min(SG_MAX,Math.max(sgBase(T),n,T._shown||0))}
+const sgExtra=T=>(sgN(T)-sgBase(T))*sgRH(T);
+const SG_FCACHE={};function sgFieldsFor(n,nz){if(!nz&&n<=4&&SG_FIELDS.length)return SG_FIELDS;const k=(nz?'nz':'')+n;if(!SG_FCACHE[k]){const sv=REC;REC=[];drawForm(document.createElement('canvas').getContext('2d'),{rows:[],_shown:n,tpl:nz?'netzer':undefined});SG_FCACHE[k]=REC;REC=sv}return SG_FCACHE[k]}
 /* the faint '+ שורה' place under the last cargo row (drawn only in the editor) */
-function sgPlus(T){const n=sgN(T);if(n>=SG_MAX)return null;return{x:1085,y:545+60+n*SG_RH+4,w:140,h:44}}
+function sgPlus(T){const n=sgN(T);if(n>=SG_MAX)return null;if(isNZ(T))return{x:1085,y:NZ_Y0+NZ_HEAD+n*NZ_RH+4,w:140,h:44};return{x:1085,y:545+60+n*SG_RH+4,w:140,h:44}}
+/* the נצר form, laid out like its yellow paper pad */
+const NZ_BG='#f8c537';
+function drawNZ(c,T,redraw){
+  const NR=sgN(T),EX=(NR-NZ_BASE)*NZ_RH,R=1222,LX=82;
+  c.save();c.fillStyle=NZ_BG;c.fillRect(0,0,FW,FH+EX);c.direction='rtl';c.textBaseline='alphabetic';
+  const tx=(x,y,s,size,o={})=>{c.font=`${o.bold?'700 ':''}${size}px ${o.font||FONT}`;c.fillStyle=o.color||'#111';c.textAlign=o.align||'right';if(o.max)c.fillText(s,x,y,o.max);else c.fillText(s,x,y)};
+  const tw=(s,size,bold)=>{c.font=`${bold?'700 ':''}${size}px ${FONT}`;return c.measureText(s).width};
+  const ln=(x1,y1,x2,y2,w=2)=>{c.strokeStyle='#111';c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()};
+  const IF=inkF(),twI=(s,z)=>{c.font=`${z}px ${IF}`;return c.measureText(s).width};
+  const ink=(s,x,y,z,align,max)=>{if(IF!==FONT)return handText(c,s,x,y,z,align,max,IF);c.save();c.font=`${z}px ${IF}`;c.fillStyle=INK;c.textAlign=align;c.fillText(s,x,y,max);c.restore()};
+  const val=(s,right,left,y,size=32)=>{s=String(s??'');if(!s)return;const avail=right-left-16;let z=size;while(z>18&&twI(s,z)>avail)z--;ink(s,right-8,y,z,'right',avail)};
+  const field=(rx,y,label,lx,v,key)=>{const w=tw(label,30,false);tx(rx,y,label,30);const r=rx-w-10;ln(lx,y+4,r,y+4,1.6);val(v,r,lx,y-4);if(REC&&key)REC.push({key,x:lx,y:y-42,w:r-lx,h:48})};
+  // header
+  const L=LOGOS.map(s=>imgOf(s,redraw)),lg=L[3];
+  if(lg.complete&&lg.naturalWidth)c.drawImage(lg,NZ_LOGO.x,NZ_LOGO.y,NZ_LOGO.w,NZ_LOGO.h);
+  tx(780,98,'נצר הובלות ומנופים בע"מ',58,{bold:1,align:'center',max:800});
+  tx(780,156,'הובלות מטענים, העברת מפעלים, הובלות חומרי בניין',44,{align:'center',max:860,font:'"Gveret Levin",'+FONT});
+  tx(R,206,'רחוב העוגן 9 יבנה, איציק נייד: 050-6615262',27,{max:560});
+  c.save();c.direction='ltr';tx(340,206,'e-mail: netzerhovalot@gmail.com',26,{align:'left',max:340});c.restore();
+  ln(LX,222,R,222,2);
+  tx(LX+250,262,'ח.פ. 516802139',27,{max:250});
+  {const t="שטר מטען / הזמנת עבודה מס'";tx(R,334,t,46,{bold:1});const w=tw(t,46,true);tx(R-w-26,336,String(T.no||''),56,{font:SERIF})}
+  // fields
+  field(700,420,'תאריך',LX,fmtD(T.date),'date');
+  field(R,492,'לכבוד',LX,T.client,'client');
+  field(R,562,'התחלת עבודה',660,T.loadFrom,'loadFrom');
+  field(640,562,'סיום עבודה',LX,T.loadTo,'loadTo');
+  field(R,632,'נהג',660,T.driver,'driver');
+  field(640,632,'רכב',LX,T.truck,'truck');
+  // table
+  const X=[LX,1072,R+4],Y=[NZ_Y0,NZ_Y0+NZ_HEAD];for(let i=1;i<=NR;i++)Y.push(NZ_Y0+NZ_HEAD+i*NZ_RH);const YB=Y[NR+1];
+  c.strokeStyle='#111';c.lineWidth=3;c.strokeRect(X[0],Y[0],X[2]-X[0],YB-Y[0]);
+  ln(X[1],Y[0],X[1],YB,2);ln(X[0],Y[1],X[2],Y[1],2.5);for(let i=2;i<NR+1;i++)ln(X[0],Y[i],X[2],Y[i],1.4);
+  tx((X[0]+X[1])/2,Y[0]+40,'פרטים',30,{align:'center'});tx((X[1]+X[2])/2,Y[0]+40,'כמות',30,{align:'center'});
+  if(REC)for(let ri=0;ri<NR;ri++)['cargo','qty'].forEach((k,i)=>REC.push({key:`r${ri+1}.${k}`,x:X[i]+4,y:Y[ri+1]+4,w:X[i+1]-X[i]-8,h:Y[ri+2]-Y[ri+1]-8}));
+  (T.rows||[]).slice(0,NR).forEach((r,ri)=>{const y=Y[ri+1]+NZ_RH-18;[r.cargo,r.qty].forEach((v,i)=>{if(!v)return;v=String(v);const w=X[i+1]-X[i]-16;let z=32;while(z>18&&twI(v,z)>w)z--;ink(v,(X[i]+X[i+1])/2,y,z,'center',w)})});
+  // name and signature, below the table
+  const REC0=REC?REC.length:0;c.translate(0,EX);
+  {const w=tw('שם',30,false);tx(R,1352,'שם',30);const r=R-w-10;ln(700,1356,r,1356,1.6);if(REC)REC.push({key:'receiver',x:700,y:1272,w:r-700,h:86});val((T.receiver||'').trim(),r,700,1346,34)}
+  {const w=tw('חתימה',30,false);tx(600,1400,'חתימה',30);const r=600-w-10;ln(LX,1404,r,1404,1.6);if(REC)REC.push({key:'sig',x:LX,y:1296,w:r-LX,h:108});
+   if(T.sig){const im=imgOf(T.sig,redraw);if(im.complete&&im.naturalWidth){const bw=r-LX,bh=120,sc=Math.min(bw/im.naturalWidth,bh/im.naturalHeight);const w2=im.naturalWidth*sc,h2=im.naturalHeight*sc;c.drawImage(im,LX+(bw-w2)/2,1408-h2,w2,h2)}}drawSigStamp(c,T,LX,1440,r-LX)}
+  if(REC&&EX)for(let i=REC0;i<REC.length;i++)REC[i]={...REC[i],y:REC[i].y+EX};
+  c.restore();
+}
 function drawForm(c,T,redraw){
+  if(isNZ(T))return drawNZ(c,T,redraw);
   const NR=sgN(T),EX=(NR-4)*SG_RH;
   c.save();c.fillStyle='#fff';c.fillRect(0,0,FW,FH+EX);c.direction='rtl';c.textBaseline='alphabetic';
   const tx=(x,y,s,size,o={})=>{c.font=`${o.bold?'700 ':''}${size}px ${o.font||FONT}`;c.fillStyle=o.color||'#000';c.textAlign=o.align||'right';if(o.max)c.fillText(s,x,y,o.max);else c.fillText(s,x,y)};
@@ -723,17 +770,10 @@ function drawForm(c,T,redraw){
   ln(375,82,1210,82,2);
   const L=LOGOS.map(s=>imgOf(s,redraw));
   const ok=i=>L[i].complete&&L[i].naturalWidth;
-  if(T&&T.tpl==='netzer'){
-    if(ok(3))c.drawImage(L[3],1064,96,146,131);
-    if(ok(4))c.drawImage(L[4],88,88,230,158);
-    tx(1040,182,'נצר מנופים',58,{bold:1,max:390});
-    tx(1222,272,"כתובת: העוגן 9 יבנה | טל': 050-6615262",25,{bold:1,max:1140});
-  }else{
-    if(ok(0))c.drawImage(L[0],CUBES.x,CUBES.y,CUBES.w,CUBES.h);
-    if(ok(1))c.drawImage(L[1],102,95,169,126);
-    if(ok(2))c.drawImage(L[2],651,140,392,41);
-    tx(1222,272,"כתובת לדואר: ת.ד. 2287 יבנה 8151342 | טל': 08-6221920 | פקס: 08-6221922 | sidur@s-guy.co.il",25,{bold:1,max:1140});
-  }
+  if(ok(0))c.drawImage(L[0],CUBES.x,CUBES.y,CUBES.w,CUBES.h);
+  if(ok(1))c.drawImage(L[1],102,95,169,126);
+  if(ok(2))c.drawImage(L[2],651,140,392,41);
+  tx(1222,272,"כתובת לדואר: ת.ד. 2287 יבנה 8151342 | טל': 08-6221920 | פקס: 08-6221922 | sidur@s-guy.co.il",25,{bold:1,max:1140});
   tx(605,178,"מס'",30,{bold:1});
   tx(530,182,String(T.no||''),54,{bold:1,font:SERIF});
   // fields
@@ -922,8 +962,9 @@ const NOTAP={c:0,t:0};/* 4 quick taps on the note number open the number editor 
 function pvTap(x,y){if(STADJ)return;
   if(onStamp(x,y)){stampAdjust(true);return}
   const t=tplOf(T);if(t){if(x>t.w*0.78&&y<t.h*0.12){openSaved();return}tapField(x,y);return}
-  if(x>=CUBES.x&&x<=CUBES.x+CUBES.w&&y>=CUBES.y&&y<=CUBES.y+CUBES.h){openSaved();return}
-  if(x>=330&&x<=640&&y>=110&&y<=215){const n=Date.now();NOTAP.c=n-NOTAP.t<1500?NOTAP.c+1:1;NOTAP.t=n;if(NOTAP.c>=4){NOTAP.c=0;fieldEditor('no')}return}
+  const nz=isNZ(T),LZ=nz?NZ_LOGO:CUBES,NZT=nz?NZ_NOTAP:{x:330,y:110,w:310,h:105};
+  if(x>=LZ.x&&x<=LZ.x+LZ.w&&y>=LZ.y&&y<=LZ.y+LZ.h){openSaved();return}
+  if(x>=NZT.x&&x<=NZT.x+NZT.w&&y>=NZT.y&&y<=NZT.y+NZT.h){const n=Date.now();NOTAP.c=n-NOTAP.t<1500?NOTAP.c+1:1;NOTAP.t=n;if(NOTAP.c>=4){NOTAP.c=0;fieldEditor('no')}return}
   {const q=sgPlus(T);if(q&&x>=q.x-20&&x<=q.x+q.w+20&&y>=q.y-10&&y<=q.y+q.h+10){T._shown=sgN(T)+1;while(T.rows.length<T._shown)T.rows.push({});changed();setTimeout(()=>fieldEditor(`r${T._shown}.cargo`),60);return}}
   tapField(x,y)}
 pv.addEventListener('click',e=>{if(pz.suppressed()||!T)return;const{x,y}=pvPt(e);
@@ -1178,7 +1219,7 @@ $('#pv-fab').onclick=async()=>{if(!T)return;const url=await formDataUrl(T,'png')
 /* tap on the form to fill a field */
 let SEL=null;
 function tapField(x,y){const L=formFields();let best=null,bd=1e9;for(const f of L){const dx=x<f.x?f.x-x:x>f.x+f.w?x-f.x-f.w:0,dy=y<f.y?f.y-y:y>f.y+f.h?y-f.y-f.h:0;const d=Math.hypot(dx,dy);if(d<bd){bd=d;best=f}}if(best&&bd<60)fieldEditor(best.key)}
-function formFields(){const t=tplOf(T);const f=(t?t.fields:sgFieldsFor(sgN(T))).filter(f=>f.key!=='?');
+function formFields(){const t=tplOf(T);const f=(t?t.fields:sgFieldsFor(sgN(T),isNZ(T))).filter(f=>f.key!=='?');
   const sp=rowSpec(),n=Math.max(1,visRows());
   const lim=t?Math.min(sp.max||4,n+1):sgN(T);
   return f.filter(x=>{const m=x.key.match(/^r(\d+)\./);return!m||+m[1]<=lim}).slice().sort((a,b)=>Math.abs(a.y-b.y)>18?a.y-b.y:b.x-a.x)}
@@ -1382,7 +1423,7 @@ function drawIEC(c){const W=1417,H=1640;c.fillStyle='#fff';c.fillRect(0,0,W,H);c
   tx(1300,1482,'שם הנהג',24);ln(960,1488,1195,1488,1.5);tx(1300,1530,'חתימת הנהג',24);ln(995,1536,1165,1536,1.5);
 }
 const BUILTIN_TPLS=[{id:'iec',name:'חברת החשמל',w:1417,h:1640,builtin:true,bg:'',fields:iecFields()}];
-let SG_THUMB='',NZ_THUMB='';async function makeSgThumb(){await Promise.all(LOGOS.map(imgReady));const cv=document.createElement('canvas');cv.width=FW;cv.height=FH;const sv=S.hand;drawForm(cv.getContext('2d'),{no:S.nextNo,rows:[{},{},{},{}]});SG_THUMB=cv.toDataURL('image/jpeg',.6);drawForm(cv.getContext('2d'),{no:+S.nzNo||1,rows:[{},{},{},{}],tpl:'netzer'});NZ_THUMB=cv.toDataURL('image/jpeg',.6);REC=[];drawForm(document.createElement('canvas').getContext('2d'),{rows:[{},{},{},{}]});SG_FIELDS=REC;REC=null}
+let SG_THUMB='',NZ_THUMB='';async function makeSgThumb(){await Promise.all(LOGOS.map(imgReady));const cv=document.createElement('canvas');cv.width=FW;cv.height=FH;const sv=S.hand;drawForm(cv.getContext('2d'),{no:S.nextNo,rows:[{},{},{},{}]});SG_THUMB=cv.toDataURL('image/jpeg',.6);drawForm(cv.getContext('2d'),{no:+S.nzNo||1,rows:[],tpl:'netzer'});NZ_THUMB=cv.toDataURL('image/jpeg',.6);REC=[];drawForm(document.createElement('canvas').getContext('2d'),{rows:[{},{},{},{}]});SG_FIELDS=REC;REC=null}
 async function initBuiltinTpls(){await imgReady('iec_head.png');const cv=document.createElement('canvas');cv.width=1417;cv.height=1640;drawIEC(cv.getContext('2d'));BUILTIN_TPLS[0].bg=cv.toDataURL('image/png')}
 /* ---------------- custom form templates ---------------- */
 const FIELD_DEFS=[['date','תאריך'],['no',"מס' תעודה"],['client','שם הלקוח'],['driver','שם הנהג'],['truck',"מס' הרכב"],['vtype','סוג הרכב'],['origin','מוצא'],['dest','יעד'],
