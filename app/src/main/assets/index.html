@@ -698,7 +698,7 @@ const CUBES={x:1064,y:96,w:146,h:131};
 const imgCache=new Map();
 function imgOf(src,onload){let i=imgCache.get(src);if(!i){i=new Image();i.onload=()=>onload&&onload();i.src=src;imgCache.set(src,i)}return i}
 function imgReady(src){return new Promise(r=>{const i=imgOf(src);if(i.complete&&i.naturalWidth)r(i);else{i.addEventListener('load',()=>r(i));i.addEventListener('error',()=>r(i))}})}
-const LOGOS=['cranes.png'];
+const LOGOS=['cranes.png','netzer2.jpg'];
 let REC=null,SG_FIELDS=[];
 /* built-in form: 4 cargo rows, more can be added (up to SG_MAX); the form grows by SG_RH per extra row */
 const SG_MAX=20,SG_RH=75;
@@ -723,7 +723,9 @@ function drawForm(c,T,redraw){
   ln(375,82,1210,82,2);
   const L=LOGOS.map(s=>imgOf(s,redraw));
   if(L[0].complete&&L[0].naturalWidth)c.drawImage(L[0],CUBES.x,CUBES.y,CUBES.w,CUBES.h);
+  if(L[1].complete&&L[1].naturalWidth)c.drawImage(L[1],95,96,191,131);
   tx(1040,182,'נצר מנופים',58,{bold:1,max:390});
+  tx(1222,272,"כתובת: העוגן 9 יבנה | טל': 050-6615262",25,{bold:1,max:1140});
   tx(605,178,"מס'",30,{bold:1});
   tx(530,182,String(T.no||''),54,{bold:1,font:SERIF});
   // fields
