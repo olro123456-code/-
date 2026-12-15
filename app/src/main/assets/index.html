@@ -694,11 +694,11 @@ function handText(c,s,x,y,z,align,max,font){
   c.restore();
 }
 function handReady(){if(!document.fonts||S.hand===false)return Promise.resolve();return Promise.race([Promise.all([document.fonts.load('32px "Gveret Levin"','שלום'),document.fonts.load('32px "Gveret Levin"','0123456789:.')]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{})}
-const CUBES={x:1068,y:96,w:142,h:131};
+const CUBES={x:1064,y:96,w:146,h:131};
 const imgCache=new Map();
 function imgOf(src,onload){let i=imgCache.get(src);if(!i){i=new Image();i.onload=()=>onload&&onload();i.src=src;imgCache.set(src,i)}return i}
 function imgReady(src){return new Promise(r=>{const i=imgOf(src);if(i.complete&&i.naturalWidth)r(i);else{i.addEventListener('load',()=>r(i));i.addEventListener('error',()=>r(i))}})}
-const LOGOS=['cubes.png','ck.png','name.png'];
+const LOGOS=['cranes.png'];
 let REC=null,SG_FIELDS=[];
 /* built-in form: 4 cargo rows, more can be added (up to SG_MAX); the form grows by SG_RH per extra row */
 const SG_MAX=20,SG_RH=75;
@@ -723,8 +723,7 @@ function drawForm(c,T,redraw){
   ln(375,82,1210,82,2);
   const L=LOGOS.map(s=>imgOf(s,redraw));
   if(L[0].complete&&L[0].naturalWidth)c.drawImage(L[0],CUBES.x,CUBES.y,CUBES.w,CUBES.h);
-  if(L[1].complete&&L[1].naturalWidth)c.drawImage(L[1],102,95,169,126);
-  if(L[2].complete&&L[2].naturalWidth)c.drawImage(L[2],651,140,392,41);
+  tx(1040,182,'נצר מנופים',58,{bold:1,max:390});
   tx(605,178,"מס'",30,{bold:1});
   tx(530,182,String(T.no||''),54,{bold:1,font:SERIF});
   tx(1222,272,"כתובת לדואר: ת.ד. 2287 יבנה 8151342 | טל': 08-6221920 | פקס: 08-6221922 | sidur@s-guy.co.il",25,{bold:1,max:1140});
