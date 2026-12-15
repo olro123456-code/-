@@ -1588,8 +1588,9 @@ async function newTemplate(file){
 }
 function editTemplate(id){const t=(S.templates||[]).find(x=>x.id===id);if(!t)return;TP=JSON.parse(JSON.stringify(t));tpIsNew=false;$('#tp-name').value=TP.name||'';show('tpl');drawTp()}
 function renderTplList(){const l=S.templates||[];
-  $('#s-tpls').innerHTML=`<div class="item"><div class="grow"><div class="t">שחם-גיא</div><div class="muted">מובנה · ברירת מחדל</div></div></div><div class="item"><div class="grow"><div class="t">חברת החשמל</div><div class="muted">מובנה · המספר הבא: ${(S.tplNo||{}).iec||14416}</div></div><button class="sm" id="iec-no">מספר</button></div><div class="item"><div class="grow"><div class="t">נצר מנופים</div><div class="muted">מובנה · המספר הבא: ${+S.nzNo||1}</div></div><button class="sm" id="nz-no">מספר</button></div>`+l.map(t=>`<div class="item"><div class="grow"><div class="t">${esc(t.name||'טופס')}</div><div class="muted">${t.fields.filter(f=>f.key!=='?').length} שדות</div></div><button class="sm" data-tpe="${t.id}">✎ עריכה</button></div>`).join('');
+  $('#s-tpls').innerHTML=`<div class="item"><div class="grow"><div class="t">שחם-גיא</div><div class="muted">מובנה${S.defTpl==='netzer'?'':' · ברירת מחדל'}</div></div>${S.defTpl==='netzer'?'<button class="sm" data-def="builtin">ברירת מחדל</button>':''}</div><div class="item"><div class="grow"><div class="t">חברת החשמל</div><div class="muted">מובנה · המספר הבא: ${(S.tplNo||{}).iec||14416}</div></div><button class="sm" id="iec-no">מספר</button></div><div class="item"><div class="grow"><div class="t">נצר מנופים</div><div class="muted">מובנה · המספר הבא: ${+S.nzNo||1}${S.defTpl==='netzer'?' · ברירת מחדל':''}</div></div>${S.defTpl==='netzer'?'':'<button class="sm" data-def="netzer">ברירת מחדל</button>'}<button class="sm" id="nz-no">מספר</button></div>`+l.map(t=>`<div class="item"><div class="grow"><div class="t">${esc(t.name||'טופס')}</div><div class="muted">${t.fields.filter(f=>f.key!=='?').length} שדות</div></div><button class="sm" data-tpe="${t.id}">✎ עריכה</button></div>`).join('');
   $$('#s-tpls [data-tpe]').forEach(b=>b.onclick=()=>editTemplate(b.dataset.tpe));
+  $$('#s-tpls [data-def]').forEach(b=>b.onclick=async()=>{S.defTpl=b.dataset.def;await saveS();renderTplList()});
   $('#nz-no').onclick=async()=>{const v=parseInt(prompt('המספר הבא של נצר מנופים',+S.nzNo||1),10);if(v>0){S.nzNo=v;await saveS();renderTplList()}};
   $('#iec-no').onclick=async()=>{const v=+prompt('המספר הבא של חברת החשמל',(S.tplNo||{}).iec||14416);if(v){S.tplNo={...(S.tplNo||{}),iec:v};await saveS();renderTplList()}}}
 $('#s-tpl-cam').onclick=()=>{const f=$('#f-tpl');f.setAttribute('capture','environment');f.value='';f.click()};
@@ -1597,7 +1598,11 @@ $('#s-tpl-gal').onclick=()=>{const f=$('#f-tpl');f.removeAttribute('capture');f.
 $('#f-tpl').onchange=e=>{const f=e.target.files[0];if(f)newTemplate(f)};
 $('#f-stamp').onchange=e=>{const f=e.target.files[0];if(f)stampFromFile(f)};
 function chooseTemplate(){return new Promise(res=>{const l=[...BUILTIN_TPLS,...(S.templates||[])];
-  openSheet(`<h2>איזה טופס?</h2><button class="tplpick" data-t="builtin"><img src="${SG_THUMB||''}" alt=""><span>שחם-גיא<small>ברירת מחדל</small></span></button>${l.map(t=>`<button class="tplpick" data-t="${t.id}"><img src="${t.bg}" alt=""><span>${esc(t.name||'טופס')}</span></button>`).join('')}<button class="tplpick" data-t="netzer"><img src="${NZ_THUMB||''}" alt=""><span>נצר מנופים</span></button><button style="width:100%;margin-top:6px" id="ct-x">ביטול</button>`);
+  const nzDef=S.defTpl==='netzer',dm='<small>ברירת מחדל</small>';
+  const sgB=`<button class="tplpick" data-t="builtin"><img src="${SG_THUMB||''}" alt=""><span>שחם-גיא${nzDef?'':dm}</span></button>`;
+  const nzB=`<button class="tplpick" data-t="netzer"><img src="${NZ_THUMB||''}" alt=""><span>נצר מנופים${nzDef?dm:''}</span></button>`;
+  const rest=l.map(t=>`<button class="tplpick" data-t="${t.id}"><img src="${t.bg}" alt=""><span>${esc(t.name||'טופס')}</span></button>`).join('');
+  openSheet(`<h2>איזה טופס?</h2>${nzDef?nzB+sgB+rest:sgB+rest+nzB}<button style="width:100%;margin-top:6px" id="ct-x">ביטול</button>`);
   $$('#sheet .tplpick').forEach(b=>b.onclick=()=>{closeSheet();res(b.dataset.t)});$('#ct-x').onclick=()=>{closeSheet();res(null)}})}
 
 /* ---------------- settings ---------------- */
