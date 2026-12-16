@@ -710,7 +710,7 @@ const SG_FCACHE={};function sgFieldsFor(n,nz){if(!nz&&n<=4&&SG_FIELDS.length)ret
 /* the faint '+ שורה' place under the last cargo row (drawn only in the editor) */
 function sgPlus(T){const n=sgN(T);if(n>=SG_MAX)return null;if(isNZ(T))return{x:1085,y:NZ_Y0+NZ_HEAD+n*NZ_RH+4,w:140,h:44};return{x:1085,y:545+60+n*SG_RH+4,w:140,h:44}}
 /* the נצר form, laid out like its yellow paper pad */
-const NZ_BG='#f8c537';
+const NZ_BG='#fff';
 function drawNZ(c,T,redraw){
   const NR=sgN(T),EX=(NR-NZ_BASE)*NZ_RH,R=1222,LX=82;
   c.save();c.fillStyle=NZ_BG;c.fillRect(0,0,FW,FH+EX);c.direction='rtl';c.textBaseline='alphabetic';
