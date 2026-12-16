@@ -303,7 +303,6 @@ if(LANG!=='he'){
 <!-- TEUDOT LIST -->
 <section class="view" id="v-teudot">
   <h1>תעודות</h1>
-  <div class="card only-teudot" id="t-imp" style="display:none"><div style="margin-bottom:8px">להעברת התעודות הקיימות: עדכנו את "שעות עבודה" ופתחו אותה פעם אחת, ואז לחצו כאן.</div><div class="grid2"><button class="pri" id="t-imp-go">📥 העברת תעודות</button><button id="t-imp-x">לא צריך</button></div></div>
   <button class="pri" id="t-new" style="width:100%;margin-bottom:12px">+ תעודה חדשה</button>
   <div class="card" id="t-selbar" style="display:none">
     <div class="muted" id="t-selinfo" style="margin-bottom:8px">סמנו תעודות למחיקה</div>
@@ -439,7 +438,6 @@ if(LANG!=='he'){
     <h2>גיבוי</h2>
     <div class="grid2"><button id="s-exp">שמירת גיבוי</button><button id="s-imp">שחזור מגיבוי</button></div>
     <button class="only-hours" id="s-xfer" style="width:100%;margin-top:8px">📦 הכנת התעודות הישנות להעברה לאפליקציית "תעודות"</button>
-    <button class="only-teudot" id="s-xget" style="width:100%;margin-top:8px">📥 העברת תעודות מ"שעות עבודה"</button>
     <input type="file" id="f-imp" accept="application/json,.json" hidden>
   </div>
 </section>
@@ -1735,19 +1733,7 @@ async function exportForTeudot(manual){if(APP!=='hours'||!B||!B.writeExport)retu
   const ok=B.writeExport(JSON.stringify(data));if(ok){S.exportV1=Date.now();await saveS()}
   if(manual)toast(ok?`${data.teudot.length} תעודות מוכנות. פתחו את "תעודות" ולחצו "העברת תעודות"`:'ההכנה נכשלה')}
 $('#s-xfer').onclick=()=>exportForTeudot(true);
-async function importFromHours(manual){if(APP!=='teudot')return;
-  const txt=B&&B.readImport?B.readImport():'';let data=null;try{data=txt?JSON.parse(txt):null}catch(e){}
-  if(!data||data.app!=='worklog'){renderImportCard();if(manual)alert('לא נמצאו תעודות להעברה. עדכנו את "שעות עבודה", פתחו אותה פעם אחת וחזרו לכאן.');return}
-  let n=0;
-  for(const st of['teudot','docs','imgs']){const have=new Set((await DB.all(st)).map(([k])=>k));for(const[k,v]of data[st]||[])if(!have.has(k)){await DB.put(st,k,v);if(st==='teudot')n++}}
-  const keep={...S};S=Object.keys(TEUDOT).length?{...(data.S||{}),...S}:{...S,...(data.S||{})};
-  if(keep.nextNo&&S.nextNo&&keep.nextNo>S.nextNo)S.nextNo=keep.nextNo;
-  S.importedV1=Date.now();delete S.exportV1;await saveS();await loadAll();renderImportCard();show('teudot');
-  toast(n?`הועברו ${n} תעודות מ"שעות עבודה"`:'כל התעודות כבר כאן')}
-function renderImportCard(){const c=$('#t-imp');if(c)c.style.display=APP==='teudot'&&!S.importedV1&&!S.importSkip?'':'none'}
-$('#t-imp-go').onclick=()=>importFromHours(true);
-$('#s-xget').onclick=()=>importFromHours(true);
-$('#t-imp-x').onclick=async()=>{S.importSkip=1;await saveS();renderImportCard()};
+
 
 /* ---------------- boot ---------------- */
 function refreshLists(){
@@ -1792,7 +1778,7 @@ window.androidBack=()=>{
 (async()=>{
   await DB.open();await loadAll();
   if(APP==='hours'){await syncWork();renderHome();setTimeout(()=>{if(!S.exportV1)exportForTeudot(false)},1500)}
-  else{show('teudot');if(!S.importedV1&&!S.importSkip)importFromHours(false)}
+  else show('teudot');
   initBuiltinTpls().then(makeSgThumb);
   handReady().then(()=>{if(VIEW==='edit')redrawPv()});
   setInterval(()=>{if(VIEW==='home')renderHome()},15000);

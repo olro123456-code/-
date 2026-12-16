@@ -832,24 +832,6 @@ public class MainActivity extends Activity {
             }
         }
 
-        /** Delivery notes app: reads that copy from the work hours app. "" when it isn't there (yet). */
-        @JavascriptInterface
-        public String readImport() {
-            if (HOURS) return "";
-            try {
-                InputStream in = getContentResolver().openInputStream(Uri.parse("content://com.olro.worklog.export/teudot.json"));
-                if (in == null) return "";
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buf = new byte[65536];
-                int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                in.close();
-                return out.toString("UTF-8");
-            } catch (Exception e) {
-                return "";
-            }
-        }
-
         @JavascriptInterface
         public boolean saveFile(String name, String text) {
             try {

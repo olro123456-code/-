@@ -1,7 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Delivery notes app only: may look up the work hours app to copy the old notes over. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <queries>
-        <package android:name="com.olro.worklog" />
-    </queries>
-</manifest>
+<!-- Delivery notes app (Tudot). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
