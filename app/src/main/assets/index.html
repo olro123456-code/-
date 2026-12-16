@@ -1310,10 +1310,12 @@ $('#s-exp').onclick=async()=>{
   if(B)B.saveFile(name,txt);else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;a.click()}};
 $('#s-imp').onclick=()=>{const f=$('#f-imp');f.value='';f.click()};
 $('#f-imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  try{const data=JSON.parse(await f.text());if(data.app!=='worklog')throw 0;
-    if(!confirm('לשחזר מהגיבוי? הנתונים הנוכחיים יוחלפו.'))return;
-    for(const s of['days','teudot','docs','imgs']){await DB.clear(s);for(const[k,v]of data[s]||[])await DB.put(s,k,v)}
-    S={...S,...data.S};await saveS();await loadAll();toast('שוחזר');show('teudot')}catch(err){alert('הקובץ אינו גיבוי תקין')}};
+  let data;try{data=JSON.parse(await f.text())}catch(err){alert('הקובץ פגום או אינו קובץ JSON תקין');return}
+  const ok=data&&typeof data==='object'&&(data.app==='worklog'||Array.isArray(data.teudot));
+  if(!ok){alert('הקובץ אינו גיבוי של תעודות (אולי גיבוי של אפליקציה אחרת)');return}
+  if(!confirm('לשחזר מהגיבוי? הנתונים הנוכחיים יוחלפו.'))return;
+  try{for(const s of['days','teudot','docs','imgs']){if(!Array.isArray(data[s]))continue;await DB.clear(s);for(const[k,v]of data[s])await DB.put(s,k,v)}
+    if(data.S)S={...S,...data.S};await saveS();await loadAll();toast('שוחזר');show('teudot')}catch(err){alert('השחזור נכשל')}};
 
 /* ---------------- boot ---------------- */
 function refreshLists(){
