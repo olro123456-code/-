@@ -734,10 +734,10 @@ function drawNZ(c,T,redraw){
   // fields
   field(700,420,'תאריך',LX,fmtD(T.date),'date');
   field(R,492,'לכבוד',LX,T.client,'client');
-  field(R,562,'מוצא',660,T.origin,'origin');
-  field(640,562,'יעד',LX,T.dest,'dest');
-  field(R,632,'נהג',660,T.driver,'driver');
-  field(640,632,'רכב',LX,T.truck,'truck');
+  field(R,562,'נהג',660,T.driver,'driver');
+  field(640,562,'רכב',LX,T.truck,'truck');
+  field(R,632,'מוצא',660,T.origin,'origin');
+  field(640,632,'יעד',LX,T.dest,'dest');
   // table
   const X=[LX,1072,R+4],Y=[NZ_Y0,NZ_Y0+NZ_HEAD];for(let i=1;i<=NR;i++)Y.push(NZ_Y0+NZ_HEAD+i*NZ_RH);const YB=Y[NR+1];
   c.strokeStyle='#111';c.lineWidth=3;c.strokeRect(X[0],Y[0],X[2]-X[0],YB-Y[0]);
