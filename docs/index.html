@@ -274,6 +274,9 @@ html[dir="ltr"] #n-tog{text-align:left!important}
       +'<input id="pnl_tr" style="'+i+';margin-bottom:16px">'
       +'<button id="pnl_go" style="width:100%;padding:13px;border:0;border-radius:12px;background:linear-gradient(180deg,#3d80c4,#2f6fb0);color:#fff;font-size:17px;font-weight:700">המשך</button>'
       +'<div id="pnl_err" style="color:#ff7a59;font-size:13px;margin-top:8px;text-align:center"></div></div>';
+    o.querySelector('#pnl_fn').value=g('pnl_fn')||'';
+    o.querySelector('#pnl_ln').value=g('pnl_ln')||'';
+    o.querySelector('#pnl_tr').value=g('pnl_tr')||'';
     o.querySelector('#pnl_go').onclick=function(){
       var fn=(o.querySelector('#pnl_fn').value||'').trim();
       var ln=(o.querySelector('#pnl_ln').value||'').trim();
@@ -289,9 +292,18 @@ html[dir="ltr"] #n-tog{text-align:left!important}
     };
   }
 
+  // the control panel no longer knows this device (Oleg erased the row): ask the driver to sign up again
+  function forgotten(){
+    s('pnl_reg',''); s('pnl_blk',''); clearBlock();
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',showReg); else showReg();
+  }
+
   if(g('pnl_blk')==='1'){
     showBlock();
-    jsonp(payload('check'), function(d){ if(d&&d.ok&&d.allowed===true){ s('pnl_blk',''); clearBlock(); } });
+    jsonp(payload('check'), function(d){
+      if(d&&d.ok&&d.known===false){ forgotten(); return; }
+      if(d&&d.ok&&d.allowed===true){ s('pnl_blk',''); clearBlock(); }
+    });
     return;
   }
   if(g('pnl_reg')!=='1'){
@@ -299,6 +311,7 @@ html[dir="ltr"] #n-tog{text-align:left!important}
     return;
   }
   jsonp(payload('check'), function(d){
+    if(d&&d.ok&&d.known===false){ forgotten(); return; }
     if(d&&d.ok&&d.allowed===false){ s('pnl_blk','1'); showBlock(); }
     else if(d&&d.ok&&d.allowed===true){ s('pnl_blk',''); }
   });

@@ -86,6 +86,15 @@ public class Guard {
             showBlock(act);
             new Thread(() -> {
                 JSONObject r = call(act, "check", fn, ln, tr);
+                if (forgotten(r)) {
+                    p.edit().putBoolean("blk", false).putBoolean("reg", false).apply();
+                    act.runOnUiThread(() -> {
+                        act.setContentView(web);
+                        web.loadUrl(HOME);
+                        showReg(act, web);
+                    });
+                    return;
+                }
                 if (r != null && r.optBoolean("ok", false) && r.optBoolean("allowed", true)) {
                     p.edit().putBoolean("blk", false).apply();
                     act.runOnUiThread(() -> {
@@ -106,11 +115,21 @@ public class Guard {
         web.loadUrl(HOME);
         new Thread(() -> {
             JSONObject r = call(act, "check", fn, ln, tr);
+            if (forgotten(r)) {
+                p.edit().putBoolean("reg", false).apply();
+                act.runOnUiThread(() -> showReg(act, web));
+                return;
+            }
             if (r != null && r.optBoolean("ok", false) && !r.optBoolean("allowed", true)) {
                 p.edit().putBoolean("blk", true).apply();
                 act.runOnUiThread(() -> showBlock(act));
             }
         }).start();
+    }
+
+    /** The control panel answered that it doesn't know this phone (Oleg erased its row). */
+    private static boolean forgotten(JSONObject r) {
+        return r != null && r.optBoolean("ok", false) && r.has("known") && !r.optBoolean("known", true);
     }
 
     private static void showReg(final MainActivity act, final WebView web) {
@@ -121,6 +140,10 @@ public class Guard {
         final EditText fn = field(act, "שם פרטי");
         final EditText ln = field(act, "שם משפחה");
         final EditText tr = field(act, "מספר רכב (לא חובה)");
+        final SharedPreferences sp0 = sp(act);
+        fn.setText(sp0.getString("fn", ""));
+        ln.setText(sp0.getString("ln", ""));
+        tr.setText(sp0.getString("tr", ""));
         ll.addView(fn);
         ll.addView(ln);
         ll.addView(tr);
