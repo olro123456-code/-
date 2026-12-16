@@ -1,0 +1,13 @@
+{
+  "name": "תעודות",
+  "short_name": "תעודות",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0e2131",
+  "theme_color": "#0e2131",
+  "dir": "rtl",
+  "lang": "he",
+  "icons": [
+    { "src": "ck.png", "sizes": "any", "type": "image/png" }
+  ]
+}
