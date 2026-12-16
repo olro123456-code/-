@@ -1,0 +1,31 @@
+name: WorkHours (שעות עבודה)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build WorkHours (שעות עבודה)
+        run: gradle assembleHoursDebug --no-daemon
+      - name: Name the APK WorkHours-<version>.apk
+        id: name
+        run: |
+          VER=$(sed -n 's/.*versionName *"\([^"]*\)".*/\1/p' app/build.gradle | head -1)
+          mkdir -p out
+          cp app/build/outputs/apk/hours/debug/*.apk "out/WorkHours-$VER.apk"
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WorkHours-${{ steps.name.outputs.ver }}
+          path: out/WorkHours-${{ steps.name.outputs.ver }}.apk

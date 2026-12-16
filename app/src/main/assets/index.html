@@ -7,6 +7,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Hebrew:wght@400;500&display=swap" rel="stylesheet">
 <style>
+/* Gveret Levin: Hebrew handwriting font (SIL OFL 1.1, see fonts/OFL-GveretLevin.txt), bundled so it works offline */
+@font-face{font-family:'Gveret Levin';font-style:normal;font-weight:400;font-display:block;src:url(fonts/gveret-levin-hebrew.woff2) format('woff2');unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:'Gveret Levin';font-style:normal;font-weight:400;font-display:block;src:url(fonts/gveret-levin-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
+<style>
 :root{--bg:#0e2131;--card:#16324a;--card2:#1b3b56;--text:#eaf3f8;--muted:#8fa9bb;--line:#24475f;--blue:#22c7b8;--teal:#22c7b8;--coral:#ff7a59;--green:#22c7b8;--red:#ff7a59;--amber:#f5a524;--purple:#9b7bff;--chip:#1f3f58;--in:#102a3d;--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%2399d6e6'%3E%3Cg transform='translate(14 30)'%3E%3Crect width='46' height='26' rx='4'/%3E%3Cpath d='M49 8h12l8 9v9H49z'/%3E%3Ccircle cx='12' cy='30' r='5.5'/%3E%3Ccircle cx='58' cy='30' r='5.5'/%3E%3C/g%3E%3Cg transform='translate(150 102) scale(-0.8 0.8)'%3E%3Crect width='46' height='26' rx='4'/%3E%3Cpath d='M49 8h12l8 9v9H49z'/%3E%3Ccircle cx='12' cy='30' r='5.5'/%3E%3Ccircle cx='58' cy='30' r='5.5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");--patop:.05;--shadow:0 6px 20px rgba(0,0,0,.28)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background-color:var(--bg);color:var(--text);font-family:"Heebo","Noto Sans Hebrew",Arial,sans-serif;font-size:16px}
@@ -62,14 +67,23 @@ nav button.on{color:var(--blue)}
 .item .t{font-weight:700}
 .badge{font-size:12px;border-radius:8px;padding:2px 7px;background:var(--chip)}
 .badge.sent{background:#dcfce7;color:#166534}
+#t-list .item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tick{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+.tick.on{background:#ef5f3a;border-color:#ef5f3a;color:#fff}
 .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:#ddd}
 .thumbs .k{position:relative}
 .thumbs .k span{position:absolute;bottom:3px;right:3px;font-size:10px;background:rgba(0,0,0,.6);color:#fff;border-radius:5px;padding:0 4px}
-#pv{width:100%;background:#fff;border-radius:6px;display:block;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+#pv{width:100%;background:#fff;border-radius:6px;display:block;box-shadow:0 1px 4px rgba(0,0,0,.2);transform-origin:0 0}
+#pvz,.zw{position:relative;overflow:hidden;border-radius:6px;touch-action:pan-y}
+#pvz-out{position:absolute;top:8px;left:8px;z-index:2;display:none;padding:6px 10px;font-size:13px;background:rgba(13,35,51,.82);color:#fff;border-radius:16px}
+.zw img{display:block;width:100%;transform-origin:0 0}
 #sheet .box.tall{max-height:96vh}
 .sigwrap{background:#fff;border:1px dashed #9ca3af;border-radius:10px;position:relative}
 #sig{width:100%;height:120px;display:block;touch-action:none}
+.sigov{display:none;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);padding:14px;align-items:center;justify-content:center}
+.sigov.on{display:flex}.sigov .card{width:100%;max-width:620px;margin:0}
+.sigov #sig{height:auto;aspect-ratio:900/360}
 .cargo{border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
 .cargo .grid3 input{padding:8px}
 .actions{position:sticky;bottom:58px;display:flex;gap:8px;background:var(--bg);padding:6px 0}
@@ -102,7 +116,7 @@ details.sec[open] summary::after{content:'▴'}
 .tabs{display:flex;gap:4px;background:var(--chip);border-radius:11px;padding:3px;margin-bottom:8px}
 .tabs button{flex:1;padding:7px;border-radius:9px;background:transparent;font-weight:700;font-size:15px;color:var(--muted)}
 .tabs button.on{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;gap:12px}
+.pages{display:flex;overflow-x:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;gap:12px}
 .pages::-webkit-scrollbar{display:none}
 .page{flex:0 0 100%;scroll-snap-align:start;min-width:0}
 .bigin{font-size:19px !important;font-weight:700;padding:10px !important}
@@ -119,11 +133,18 @@ details.sec[open] summary::after{content:'▴'}
 #n-tog{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #n-tog.has{background:#fef3c7;color:#92400e}
 @media (prefers-color-scheme:dark){.gpsb button[data-gps]{background:#1e3a8a;color:#dbeafe}#n-tog.has{background:#78350f;color:#fef3c7}}
+html[data-app="hours"] .only-teudot,html[data-app="teudot"] .only-hours{display:none!important}
 body::before{content:'';position:fixed;inset:0;background-image:var(--pat);background-size:160px;opacity:var(--patop);pointer-events:none;z-index:0}
 main{position:relative;z-index:1}
 h1{color:#264d73}
 @media (prefers-color-scheme:dark){h1{color:#bcd6ee}}
-#v-home h1::before{content:'🚚 '}
+#v-home h1::before{content:'🕒 '}
+html[data-app="hours"]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%2399d6e6' stroke-width='4' stroke-linecap='round'%3E%3Ccircle cx='42' cy='44' r='24'/%3E%3Cpath d='M42 30v14l10 7'/%3E%3Ccircle cx='118' cy='116' r='19'/%3E%3Cpath d='M118 105v11h9'/%3E%3C/g%3E%3Cg fill='%2399d6e6'%3E%3Ccircle cx='42' cy='24' r='2.5'/%3E%3Ccircle cx='42' cy='64' r='2.5'/%3E%3Ccircle cx='22' cy='44' r='2.5'/%3E%3Ccircle cx='62' cy='44' r='2.5'/%3E%3C/g%3E%3C/svg%3E")}
+html[data-app="hours"] nav button[data-v="cal"]{order:-1}
+html[dir="ltr"][data-app="hours"] nav button[data-v="cal"]{order:1}
+html[dir="ltr"][data-app="hours"] nav button[data-v="set"]{order:-2}
+html[data-app="hours"] nav button[data-v="home"] b{width:54px;height:54px;border-radius:50%;background:linear-gradient(160deg,#36e0cf,#13a596);display:flex;align-items:center;justify-content:center;margin-top:-26px;box-shadow:0 0 0 5px #0d2333,0 6px 16px rgba(34,199,184,.45);font-size:24px}
+html[data-app="hours"] nav button[data-v="home"].on{color:var(--teal)}
 .status{color:#264d73}
 @media (prefers-color-scheme:dark){.status{color:#e8eef3}}
 .cbox{border:1px solid var(--line);border-radius:12px;padding:6px;margin-bottom:6px;display:flex;flex-direction:column;gap:5px}
@@ -176,9 +197,18 @@ nav button.on{color:var(--coral)}
 nav button.on b{filter:none}
 nav button[data-v="teudot"] b{width:54px;height:54px;border-radius:50%;background:linear-gradient(160deg,#36e0cf,#13a596);display:flex;align-items:center;justify-content:center;margin-top:-26px;box-shadow:0 0 0 5px #0d2333,0 6px 16px rgba(34,199,184,.45);font-size:24px}
 nav button[data-v="teudot"].on{color:var(--teal)}
+html[data-app="teudot"] nav button[data-v="docs"]{order:-1}
+html[dir="ltr"][data-app="teudot"] nav button[data-v="docs"]{order:1}
+html[dir="ltr"][data-app="teudot"] nav button[data-v="set"]{order:-2}
+canvas{direction:rtl}
+input,textarea{unicode-bidi:plaintext}
+html[dir="ltr"] .tplpick{text-align:left}
+html[dir="ltr"] #n-tog{text-align:left!important}
 .tplpick{display:flex !important;align-items:center;gap:12px;text-align:right}
 .tplpick img{width:64px;height:76px;object-fit:cover;object-position:top;border-radius:6px;background:#fff;flex:0 0 auto}
 .tplpick span{display:flex;flex-direction:column}.tplpick small{font-size:12px;color:var(--muted);font-weight:400}
+#st-bar{position:fixed;left:8px;right:8px;bottom:64px;z-index:8;display:none;margin:0}
+#st-bar .grid3,#st-bar .grid2{gap:6px}
 #pv-fab{position:fixed;left:12px;bottom:130px;width:48px;height:48px;border-radius:50%;background:linear-gradient(160deg,#36e0cf,#13a596);color:#062a2c;font-size:22px;z-index:6;box-shadow:0 6px 16px rgba(0,0,0,.4);display:none;padding:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{background:#143a4f !important;color:#d9f6f3 !important}
 .sug{display:none;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
@@ -188,31 +218,84 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 </style>
 </head>
 <body>
+<script>document.documentElement.dataset.app=new URLSearchParams(location.search).get('app')==='teudot'?'teudot':'hours'</script>
+<script>
+/* ---------------- languages: he (original), ru, en ---------------- */
+var LANG=(function(){let l='he';try{l=localStorage.getItem('lang')||'he'}catch(e){}return['he','ru','en'].includes(l)?l:'he'})();
+document.documentElement.lang=LANG;document.documentElement.dir=LANG==='he'?'rtl':'ltr';
+function L3(he,ru,en){return LANG==='ru'?ru:LANG==='en'?en:he}
+var TRD={},TRP=[];
+(function(){if(LANG==='he')return;const ix=LANG==='ru'?1:2;const E=[["שעות עבודה", "Рабочие часы", "Work hours"], ["הגעתי", "Пришёл", "Arrived"], ["סיימתי", "Закончил", "Finished"], ["תעודה חדשה", "Новая накладная", "New delivery note"], ["צילום או גלריה", "Фото или галерея", "Photo or gallery"], ["לחיצה על יום: תיקון שעות או מחיקת רישום", "Нажмите на день: исправить часы или удалить запись", "Tap a day to fix the hours or delete the entry"], ["תעודות", "Накладные", "Delivery notes"], ["#תעודות", "накладных", "notes"], ["לחיצה ארוכה על תעודה — מחיקה", "Долгое нажатие на накладную — удаление", "Long-press a note to delete it"], ["להעברת התעודות הקיימות: עדכנו את \"שעות עבודה\" ופתחו אותה פעם אחת, ואז לחצו כאן.", "Чтобы перенести старые накладные, обновите «שעות עבודה», откройте её один раз и нажмите здесь.", "To move your existing notes, update \"שעות עבודה\", open it once, then tap here."], ["העברת תעודות", "Перенос накладных", "Move notes"], ["לא צריך", "Не нужно", "Not needed"], ["סמנו תעודות למחיקה", "Отметьте накладные для удаления", "Select notes to delete"], ["כל הטיוטות", "Все черновики", "All drafts"], ["מחיקה", "Удалить", "Delete"], ["ביטול", "Отмена", "Cancel"], ["תעודה", "Накладная", "Delivery note"], ["פרטי נהג ורכב", "Водитель и машина", "Driver and vehicle"], ["לחצו על מקום בטופס כדי למלא אותו", "Нажмите на место в бланке, чтобы заполнить его", "Tap a spot on the form to fill it"], ["שתי אצבעות להגדלה", "два пальца — увеличить", "two fingers to zoom"], ["הקשה כפולה לחזרה", "двойное нажатие — назад", "double-tap to reset"], ["כתב יד", "От руки", "Handwriting"], ["דפוס", "Печатный", "Print"], ["שם הלקוח", "Имя клиента", "Client name"], ["מוצא", "Откуда", "From"], ["יעד", "Куда", "To"], ["מטען", "Груз", "Cargo"], ["עוד שורה", "Ещё строка", "Add row"], ["עבודות מנוף", "Работа крана", "Crane work"], ["הערה", "Заметка", "Note"], ["חתימת המקבל", "Подпись получателя", "Recipient's signature"], ["שם המקבל", "Имя получателя", "Recipient's name"], ["חברה", "Компания", "Company"], ["חתימה", "Подпись", "Signature"], ["ניקוי", "Очистить", "Clear"], ["שמירה", "Сохранить", "Save"], ["שליחה", "Отправить", "Send"], ["סריקת מסמכים", "Сканирование документов", "Scan documents"], ["לקוח", "Клиент", "Client"], ["מצב סריקה (חד ובהיר)", "Режим скана (чётко и светло)", "Scan mode (sharp and bright)"], ["טופס", "Бланк", "Form"], ["שם הטופס (למשל: חברה חדשה)", "Название бланка (например: новая компания)", "Form name (e.g. New company)"], ["לחיצה על שדה — לבחור מה יש בו · לחיצה על מקום ריק — להוסיף שדה · גרירה — להזיז", "Нажатие на поле — выбрать, что в нём · нажатие на пустое место — добавить поле · перетаскивание — сдвинуть", "Tap a field to choose what it holds · tap an empty spot to add a field · drag to move"], ["רשימת השדות", "Список полей", "Field list"], ["מחיקת כתמים", "Стереть пятна", "Erase marks"], ["סיבוב התמונה", "Повернуть фото", "Rotate image"], ["מחיקת הטופס", "Удалить бланк", "Delete form"], ["הגדרות", "Настройки", "Settings"], ["מילוי אוטומטי", "Автозаполнение", "Auto-fill"], ["שם הנהג", "Имя водителя", "Driver's name"], ["מס' הרכב", "Номер машины", "Vehicle number"], ["סוג הרכב", "Тип машины", "Vehicle type"], ["מספר התעודה הבאה", "Номер следующей накладной", "Next note number"], ["חתימת הנהג (נשמרת לכל התעודות)", "Подпись водителя (для всех накладных)", "Driver's signature (kept for all notes)"], ["מילוי התעודה בכתב יד", "Заполнять накладную от руки", "Fill the note in handwriting"], ["סוגי מטען", "Виды груза", "Cargo types"], ["שורה לכל סוג. משקל קבוע: שם = ק\"ג (לדוגמה: משטח פאנלים = 600)", "Одна строка на вид груза. Постоянный вес: название = кг (например: משטח פאנלים = 600)", "One line per cargo type. Fixed weight: name = kg (e.g. משטח פאנלים = 600)"], ["תזכורת ללחוץ \"סיימתי\"", "Напоминание нажать «Закончил»", "Reminder to tap \"Finished\""], ["אם שכחתם ללחוץ \"סיימתי\", הטלפון יזכיר. התזכורת חוזרת כל שעה, עד 3 פעמים.", "Если забыли нажать «Закончил», телефон напомнит. Напоминание повторяется каждый час, до 3 раз.", "If you forget to tap \"Finished\", the phone reminds you. It repeats every hour, up to 3 times."], ["להזכיר אחרי", "Напомнить через", "Remind after"], ["כבוי", "Выключено", "Off"], ["שעות", "Часы", "Hours"], ["#שעות", "ч", "h"], ["{n} שעות", "{n} ч", "{n} h"], ["#ש'", "ч", "h"], ["ימי עבודה", "Рабочие дни", "Work days"], ["יום עבודה בלי \"הגעתי\" יסומן כחופש", "Рабочий день без «Пришёл» отмечается как выходной", "A work day without \"Arrived\" is marked as a day off"], ["לסמן חופש החל מתאריך", "Отмечать выходные начиная с даты", "Mark days off starting from"], ["שמירת הגדרות", "Сохранить настройки", "Save settings"], ["טפסים", "Бланки", "Forms"], ["צלמו טופס ריק, ישר ובאור טוב. התוכנה תזהה את השדות לבד, ואתם רק תתקנו.", "Сфотографируйте пустой бланк ровно и при хорошем свете. Программа сама найдёт поля, вам останется только поправить.", "Photograph an empty form, straight and in good light. The app finds the fields by itself, and you only correct them."], ["טופס חדש", "Новый бланк", "New form"], ["מהגלריה", "Из галереи", "From gallery"], ["גיבוי", "Резервная копия", "Backup"], ["שמירת גיבוי", "Сохранить копию", "Save backup"], ["שחזור מגיבוי", "Восстановить из копии", "Restore backup"], ["הכנת התעודות הישנות להעברה לאפליקציית \"תעודות\"", "Подготовить старые накладные для переноса в «תעודות»", "Prepare old notes for moving to the \"תעודות\" app"], ["העברת תעודות מ\"שעות עבודה\"", "Перенести накладные из «שעות עבודה»", "Move notes from \"שעות עבודה\""], ["בית", "Главная", "Home"], ["לוח שנה", "Календарь", "Calendar"], ["תצוגת התעודה", "Просмотр накладной", "Note preview"], ["גררו את החותמת · שתי אצבעות על החותמת: גודל וסיבוב · מחוץ לה: זום", "Перетащите печать · два пальца на печати: размер и поворот · вне её: зум", "Drag the stamp · two fingers on it: size and rotation · outside it: zoom"], ["קטן", "Меньше", "Smaller"], ["גדול", "Больше", "Bigger"], ["איפוס", "Сброс", "Reset"], ["סיבוב", "Поворот", "Rotate"], ["✔ סיום", "✔ Готово", "✔ Done"], ["סיום", "Уход", "Finish"], ["עבודה", "Работа", "Work"], ["חופש", "Выходной", "Day off"], ["מחלה", "Больничный", "Sick"], ["מילואים", "Резерв (милуим)", "Reserve duty"], ["חג", "Праздник", "Holiday"], ["אחר", "Другое", "Other"], ["כבר נרשמה הגעה ב-", "Приход уже отмечен в ", "Already arrived at "], ["נרשמה הגעה", "Приход отмечен", "Arrived"], ["נרשם סיום", "Уход отмечен", "Finished"], ["בעבודה מ-", "На работе с ", "At work since "], ["סיימת היום ב-", "Сегодня закончил в ", "Finished today at "], ["לא בעבודה", "Не на работе", "Not at work"], ["היום", "Сегодня", "Today"], ["הגעה", "Приход", "Arrival"], ["סיכום", "Итог:", "Summary:"], ["סטטוס", "Статус", "Status"], ["ביטול הגעה", "Стереть приход", "Clear arrival"], ["ביטול סיום", "Стереть уход", "Clear finish"], ["שכחתם ללחוץ \"סיימתי\"? כתבו את שעת הסיום ולחצו שמירה.", "Забыли нажать «Закончил»? Впишите время ухода и нажмите «Сохранить».", "Forgot to tap \"Finished\"? Enter the finish time and tap Save."], ["סגירה", "Закрыть", "Close"], ["מחיקת הרישום של היום הזה", "Удалить запись этого дня", "Delete this day's entry"], ["מס'", "№", "No."], ["פתיחה", "Открыть", "Open"], ["מסמכים של היום", "Документы дня", "Documents of the day"], ["למחוק את הרישום של", "Удалить запись за", "Delete the entry for"], ["הרישום נמחק", "Запись удалена", "Entry deleted"], ["נשמר", "Сохранено", "Saved"], ["אין הרשאת מיקום", "Нет разрешения на геолокацию", "No location permission"], ["המיקום (GPS) כבוי בטלפון", "GPS выключен в телефоне", "Location (GPS) is off on the phone"], ["לא נמצא מיקום, נסו שוב", "Место не найдено, попробуйте ещё раз", "Location not found, try again"], ["לא הצלחתי לזהות את העיר (צריך אינטרנט)", "Не удалось определить город (нужен интернет)", "Couldn't find the city (needs internet)"], ["זיהוי מיקום עובד רק באפליקציה", "Определение места работает только в приложении", "Location works only in the app"], ["הקלטה קולית לא זמינה כאן", "Голосовой ввод здесь недоступен", "Voice input isn't available here"], ["איך לשלוח?", "Как отправить?", "How to send?"], ["תמונה", "Картинка", "Image"], ["מה המספר הבא של הטופס הזה? (למשל 14416)", "Какой следующий номер у этого бланка? (например 14416)", "What's the next number on this form? (e.g. 14416)"], ["נבחרו", "Выбрано:", "Selected:"], ["ללא לקוח", "Без клиента", "No client"], ["נשלחה", "Отправлена", "Sent"], ["טיוטה", "Черновик", "Draft"], ["עדיין אין תעודות", "Пока нет накладных", "No notes yet"], ["עריכה", "Изменить", "Edit"], ["בחירת כמה תעודות למחיקה", "Выбрать несколько накладных для удаления", "Select several notes to delete"], ["למחוק את תעודה", "Удалить накладную", "Delete note"], ["התעודה כבר נשלחה", "Накладная уже отправлена", "This note was already sent"], ["נמחקה", "удалена", "deleted"], ["עריכת תעודה", "Изменить накладную", "Edit note"], ["מס' תעודה", "№ накладной", "Note No."], ["תאריך", "Дата", "Date"], ["פתיחת התעודה לעריכה מלאה", "Открыть накладную полностью", "Open the note for full editing"], ["כבר יש תעודה מס'", "Уже есть накладная №", "There is already a note No."], ["לשמור בכל זאת", "Всё равно сохранить", "Save anyway"], ["התעודה עודכנה", "Накладная обновлена", "Note updated"], ["למחוק", "Удалить", "Delete"], ["מהן כבר נשלחו", "из них уже отправлены", "of them already sent"], ["אי אפשר לבטל את זה", "Это нельзя отменить", "This can't be undone"], ["נמחקו {n} תעודות", "Удалено накладных: {n}", "Deleted {n} notes"], ["מיקום החותמת נשמר", "Положение печати сохранено", "Stamp position saved"], ["התחלת העמסה", "Начало погрузки", "Start loading"], ["סיום העמסה", "Конец погрузки", "End loading"], ["התחלת פריקה", "Начало разгрузки", "Start unloading"], ["סיום פריקה", "Конец разгрузки", "End unloading"], ["הושלם", "Завершено", "Done"], ["העמסה", "Погрузка", "Loading"], ["פריקה", "Разгрузка", "Unloading"], ["סה\"כ", "Итого", "Total"], ["העמסה: תאריך / משעה / עד שעה", "Погрузка: дата / с / до", "Loading: date / from / until"], ["פריקה: תאריך / משעה / עד שעה", "Разгрузка: дата / с / до", "Unloading: date / from / until"], ["סה\"כ שעות עבודה מנוף", "Всего часов работы крана", "Total crane hours"], ["ביטול שלב אחרון", "Отменить последний шаг", "Undo last step"], ["איפוס הכל", "Сбросить всё", "Reset all"], ["לאפס את כל זמני העמסה והפריקה?", "Сбросить всё время погрузки и разгрузки?", "Reset all loading and unloading times?"], ["לשמור כברירת מחדל לתעודות הבאות", "Сохранить для следующих накладных", "Keep as default for the next notes"], ["סוג המטען", "Вид груза", "Cargo type"], ["כמות", "Кол-во", "Qty"], ["משקל", "Вес", "Weight"], ["מס' ת. משלוח", "№ отгрузки", "Shipment No."], ["שורות", "Строки", "Rows"], ["סוג מטען", "Вид груза", "Cargo type"], ["ת. משלוח", "Отгрузка", "Shipment"], ["טון", "т", "t"], ["ק\"ג", "кг", "kg"], ["המשקל של המטען הזה קבוע או משתנה? (נשאל רק פעם אחת)", "Вес этого груза постоянный или меняется? (спрошу только один раз)", "Is this cargo's weight fixed or variable? (asked only once)"], ["משקל ליחידה (ק\"ג)", "Вес за единицу (кг)", "Weight per unit (kg)"], ["לדוגמה", "например", "e.g."], ["משקל קבוע", "Постоянный вес", "Fixed weight"], ["משתנה", "Меняется", "Variable"], ["נא להזין משקל", "Введите вес", "Please enter a weight"], ["קבוע", "постоянно", "fixed"], ["לחצו לבחירה מהרשימה", "Нажмите, чтобы выбрать из списка", "Tap to pick from the list"], ["עוד שדות", "Ещё поля", "More fields"], ["נסעת {n} ק\"מ", "Проехано {n} км", "You drove {n} km"], ["ק\"מ", "км", "km"], ["צילום מספר עובד רק באפליקציה", "Фото номера работает только в приложении", "Number photo works only in the app"], ["לא הצלחתי לקרוא, נסו שוב", "Не удалось прочитать, попробуйте ещё раз", "Couldn't read it, try again"], ["מס' משלוח", "№ отгрузки", "Shipment No."], ["לא נמצא מספר בתמונה", "На фото не найден номер", "No number found in the photo"], ["איזה מספר?", "Какой номер?", "Which number?"], ["לחצו", "Нажмите", "Tap"], ["מאתר", "Ищу", "Locating"], ["לא נמצא מיקום", "Место не найдено", "Location not found"], ["חתימות", "Подписи", "Signatures"], ["אין", "Нет", "None"], ["צילום חותמת לתעודה הזאת", "Сфотографировать печать для этой накладной", "Photo a stamp for this note"], ["הזזת החותמת", "Сдвинуть печать", "Move stamp"], ["הסרת החותמת", "Убрать печать", "Remove stamp"], ["סמנו את החותמת", "Выделите печать", "Mark the stamp"], ["גררו מלבן סביב החותמת", "Обведите печать прямоугольником", "Drag a box around the stamp"], ["לתעודה", "В накладную", "To the note"], ["חתימת הנהג נקבעת בהגדרות", "Подпись водителя задаётся в настройках", "The driver's signature is set in Settings"], ["עכשיו", "Сейчас", "Now"], ["מהרשימה", "Из списка", "From list"], ["הקודם", "Назад", "Previous"], ["הבא", "Далее", "Next"], ["שתף", "Поделиться", "Share"], ["שמור", "Сохранить", "Save"], ["חזרה לעריכה", "Вернуться к правке", "Back to editing"], ["התעודה נשמרה, גם כתמונה בגלריה (תיקיית WorkLog)", "Накладная сохранена, и картинкой в галерее (папка WorkLog)", "Note saved, also as an image in the gallery (WorkLog folder)"], ["התעודה נשמרה", "Накладная сохранена", "Note saved"], ["שליחת תעודה", "Отправка накладной", "Send note"], ["נשלחת כתמונה ונשמרת גם בגלריה", "Отправляется картинкой и сохраняется в галерее", "Sent as an image and saved in the gallery"], ["דרכים אחרות (מייל, הודעה…)", "Другие способы (почта, сообщение…)", "Other ways (email, message…)"], ["החתימה נשמרה", "Подпись сохранена", "Signature saved"], ["הוספת מסמך", "Добавить документ", "Add document"], ["צילום", "Снять фото", "Take photo"], ["שומר", "Сохраняю", "Saving"], ["שגיאה בתמונה", "Ошибка в фото", "Image error"], ["נשמרו {n} תמונות", "Сохранено фото: {n}", "Saved {n} photos"], ["כל המסמכים", "Все документы", "All documents"], ["תעודה ידנית", "Ручная накладная", "Manual note"], ["אין מסמכים", "Нет документов", "No documents"], ["מסמכים", "Документы", "Documents"], ["למחוק את התמונה?", "Удалить фото?", "Delete the photo?"], ["שדות זוהו", "полей найдено", "fields found"], ["לא ידועים", "неизвестных", "unknown"], ["כתום", "оранжевые", "orange"], ["לחצו עליהם", "нажмите на них", "tap them"], ["סיום מחיקה", "Закончить стирание", "Finish erasing"], ["גררו מלבן על הכתם או הכיתוב — הוא יימחק", "Обведите пятно или надпись — она сотрётся", "Drag a box over the mark or text to erase it"], ["מה יש כאן?", "Что здесь?", "What's here?"], ["לא נבחר", "не выбрано", "not chosen"], ["שדה אחר", "Другое поле", "Other field"], ["שם חדש", "новое имя", "new name"], ["ערך קבוע — ימולא תמיד לבד (אפשר להשאיר ריק)", "Постоянное значение — заполняется само (можно оставить пустым)", "Fixed value, always filled in by itself (can be left empty)"], ["למשל", "Например", "E.g."], ["לנקות את מה שכתוב מתחת לשדה", "Стирать то, что написано под полем", "Clear what's written under the field"], ["משבצות — ספרה בכל משבצת (0 = שורה רגילה)", "Клетки — по цифре в клетке (0 = обычная строка)", "Boxes, one digit per box (0 = normal line)"], ["רוחב", "Ширина", "Width"], ["גובה", "Высота", "Height"], ["אישור", "OK", "OK"], ["מחיקת השדה", "Удалить поле", "Delete field"], ["שם השדה (למשל: מחלקה)", "Название поля (например: отдел)", "Field name (e.g. Department)"], ["הוספה", "Добавить", "Add"], ["שדות בטופס", "Поля бланка", "Form fields"], ["✅ נמצא · ⬜ חסר — לחצו \"הוספה\" ואז גררו את השדה למקום הנכון", "✅ есть · ⬜ нет — нажмите «Добавить» и перетащите поле на место", "✅ found · ⬜ missing: tap \"Add\", then drag the field into place"], ["השדה נוסף באמצע — גררו אותו למקום", "Поле добавлено в середину — перетащите его на место", "Field added in the middle, drag it into place"], ["שם השדה (למשל: שם הספק)", "Название поля (например: поставщик)", "Field name (e.g. Supplier)"], ["מזהה מחדש", "Распознаю заново", "Re-detecting"], ["הטופס נשמר", "Бланк сохранён", "Form saved"], ["למחוק את הטופס?", "Удалить бланк?", "Delete the form?"], ["קורא את הטקסט בטופס", "Читаю текст бланка", "Reading the form text"], ["צריך אינטרנט", "нужен интернет", "needs internet"], ["קורא את הטקסט", "Читаю текст", "Reading text"], ["אין חיבור — סמנו את השדות ידנית", "Нет связи — отметьте поля вручную", "No connection, mark the fields by hand"], ["מחפש שדות", "Ищу поля", "Finding fields"], ["מובנה", "встроенный", "built-in"], ["ברירת מחדל", "по умолчанию", "default"], ["המספר הבא", "следующий номер", "next number"], ["מספר", "Номер", "Number"], ["שדות", "полей", "fields"], ["המספר הבא של חברת החשמל", "Следующий номер бланка חברת החשמל", "Next number for the חברת החשמל form"], ["איזה טופס?", "Какой бланк?", "Which form?"], ["תאריך העמסה", "Дата погрузки", "Loading date"], ["העמסה משעה", "Погрузка с", "Loading from"], ["העמסה עד שעה", "Погрузка до", "Loading until"], ["תאריך פריקה", "Дата разгрузки", "Unloading date"], ["פריקה משעה", "Разгрузка с", "Unloading from"], ["פריקה עד שעה", "Разгрузка до", "Unloading until"], ["סה\"כ שעות", "Всего часов", "Total hours"], ["הערות", "Заметки", "Notes"], ["חתימת הנהג", "Подпись водителя", "Driver's signature"], ["חתימת הנהג נשמרה", "Подпись водителя сохранена", "Driver's signature saved"], ["תזכורת אחרי {n} שעות עבודה", "Напоминание через {n} ч работы", "Reminder after {n} work hours"], ["התזכורת כבויה", "Напоминание выключено", "Reminder off"], ["לשחזר מהגיבוי? הנתונים הנוכחיים יוחלפו.", "Восстановить из копии? Текущие данные будут заменены.", "Restore from the backup? Current data will be replaced."], ["שוחזר", "Восстановлено", "Restored"], ["הקובץ אינו גיבוי תקין", "Файл не является резервной копией", "This file isn't a valid backup"], ["{n} תעודות מוכנות. פתחו את \"תעודות\" ולחצו \"העברת תעודות\"", "Готово накладных: {n}. Откройте «תעודות» и нажмите «Перенос накладных»", "{n} notes ready. Open \"תעודות\" and tap \"Move notes\""], ["ההכנה נכשלה", "Подготовка не удалась", "Preparation failed"], ["לא נמצאו תעודות להעברה. עדכנו את \"שעות עבודה\", פתחו אותה פעם אחת וחזרו לכאן.", "Нет накладных для переноса. Обновите «שעות עבודה», откройте её один раз и вернитесь сюда.", "No notes to move. Update \"שעות עבודה\", open it once and come back here."], ["הועברו {n} תעודות מ\"שעות עבודה\"", "Перенесено накладных из «שעות עבודה»: {n}", "Moved {n} notes from \"שעות עבודה\""], ["כל התעודות כבר כאן", "Все накладные уже здесь", "All notes are already here"], ["שפה", "Язык", "Language"]];
+  for(const e of E){if(e[0].includes('{n}')){const re=new RegExp('^'+e[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace('\\{n\\}','([\\d.:]+)')+'$');TRP.push([re,e[ix]])}else TRD[e[0]]=e[ix]}})();
+var HEBW=/[֐-׿](?:[֐-׿]|["״'׳](?=[֐-׿]))*(?:['׳](?![֐-׿])|-(?=\d))?/g;
+function trRuns(s){
+  const tk=[...s.matchAll(HEBW)];if(!tk.length)return s;
+  let out='',pos=0,i=0;
+  while(i<tk.length){
+    let b=i;while(b+1<tk.length&&s.slice(tk[b].index+tk[b][0].length,tk[b+1].index)===' ')b++;
+    let a=i;
+    while(a<=b){
+      let done=false;
+      for(let j=b;j>=a;j--){
+        const st=tk[a].index,en=tk[j].index+tk[j][0].length,key=s.slice(st,en);
+        const afterNum=/\d\s*$/.test(s.slice(0,st));
+        const v=(afterNum&&TRD['#'+key]!==undefined)?TRD['#'+key]:TRD[key];
+        if(v!==undefined){out+=s.slice(pos,st)+v;pos=en;a=j+1;done=true;break}
+      }
+      if(!done)a++;
+    }
+    i=b+1;
+  }
+  return out+s.slice(pos);
+}
+function tr(s){
+  if(LANG==='he'||s==null)return s;s=String(s);let out=s;const t=s.trim();
+  if(/[֐-׿]/.test(t)){
+    if(TRD[t]!==undefined)out=s.replace(t,TRD[t]);
+    else{let p=null;for(const[re,v]of TRP){const m=t.match(re);if(m){p=s.replace(t,v.replace('{n}',m[1]));break}}out=p!==null?p:trRuns(s)}
+  }
+  return out.replace(/[←→]/g,c=>c==='←'?'→':'←');
+}
+var TRSEEN=new WeakMap();
+function trAttrs(el){for(const a of['placeholder','title']){if(!el.hasAttribute(a))continue;const v=el.getAttribute(a),k='tr_'+a;if(el[k]===v)continue;const r=tr(v);el[k]=r;if(r!==v)el.setAttribute(a,r)}}
+function trNode(n){
+  if(n.nodeType===3){const p=n.parentElement;if(!p||p.closest('script,style,textarea,[data-notr]'))return;const v=n.data;if(TRSEEN.get(n)===v)return;const r=tr(v);TRSEEN.set(n,r);if(r!==v)n.data=r}
+  else if(n.nodeType===1){if(n.matches('script,style,textarea,[data-notr]'))return;trAttrs(n);for(const c of n.childNodes)trNode(c)}
+}
+if(LANG!=='he'){
+  new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trNode(m.target);else if(m.type==='attributes')trAttrs(m.target);else m.addedNodes.forEach(trNode)}})
+    .observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title']});
+  document.addEventListener('DOMContentLoaded',()=>trNode(document.body));
+  const _c=window.confirm.bind(window),_a=window.alert.bind(window),_p=window.prompt.bind(window);
+  window.confirm=m=>_c(tr(m));window.alert=m=>_a(tr(m));window.prompt=(m,d)=>_p(tr(m),d);
+}
+</script>
 <main>
 
 <!-- HOME -->
-<section class="view on" id="v-home">
-  <h1>יומן עבודה</h1>
+<section class="view on only-hours" id="v-home">
+  <h1>שעות עבודה</h1>
   <div class="card"><div class="status" id="h-status">…</div><div class="timer off" id="h-timer">00:00</div><div class="muted" style="text-align:center" id="h-date"></div></div>
   <div class="big">
     <button class="in" id="b-in">הגעתי</button>
     <button class="out" id="b-out">סיימתי</button>
   </div>
   <div class="card" id="h-today"></div>
-  <div class="grid2" style="margin-bottom:12px">
+  <div class="grid2 only-teudot" style="margin-bottom:12px">
     <button class="pri" id="h-new">+ תעודה חדשה</button>
-    <button class="pri" id="h-photo">📷 צילום מסמך</button>
+    <button class="pri" id="h-photo">📷 צילום או גלריה</button>
   </div>
   <div class="card" id="h-month"></div>
 </section>
 
 <!-- CALENDAR -->
-<section class="view" id="v-cal">
+<section class="view only-hours" id="v-cal">
   <div class="row" style="margin-bottom:10px">
     <button class="sm" id="c-prev" style="flex:0">→</button>
     <h1 id="c-title" style="text-align:center;margin:0"></h1>
     <button class="sm" id="c-next" style="flex:0">←</button>
   </div>
+  <div class="muted" style="text-align:center;margin-bottom:6px">לחיצה על יום: תיקון שעות או מחיקת רישום</div>
   <div class="cal" id="c-grid"></div>
   <div class="card" id="c-sum" style="margin-top:12px"></div>
 </section>
@@ -220,7 +303,13 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 <!-- TEUDOT LIST -->
 <section class="view" id="v-teudot">
   <h1>תעודות</h1>
+  <div class="card only-teudot" id="t-imp" style="display:none"><div style="margin-bottom:8px">להעברת התעודות הקיימות: עדכנו את "שעות עבודה" ופתחו אותה פעם אחת, ואז לחצו כאן.</div><div class="grid2"><button class="pri" id="t-imp-go">📥 העברת תעודות</button><button id="t-imp-x">לא צריך</button></div></div>
   <button class="pri" id="t-new" style="width:100%;margin-bottom:12px">+ תעודה חדשה</button>
+  <div class="card" id="t-selbar" style="display:none">
+    <div class="muted" id="t-selinfo" style="margin-bottom:8px">סמנו תעודות למחיקה</div>
+    <div class="grid3"><button id="t-seldrafts">כל הטיוטות</button><button class="bad" id="t-seldel">מחיקה</button><button id="t-selx">ביטול</button></div>
+    <button id="t-selone" style="width:100%;margin-top:8px;display:none">✏ עריכה</button>
+  </div>
   <div class="card" id="t-list"></div>
 </section>
 
@@ -228,18 +317,15 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 <section class="view" id="v-edit">
   <div class="row" style="margin-bottom:6px;gap:6px">
     <h1 style="margin:0" id="e-title">תעודה</h1>
-    <button class="sm pri" id="e-auto" style="flex:0 0 auto">⚡ מילוי</button>
     <button class="sm" id="e-drv" style="flex:0 0 auto" title="פרטי נהג ורכב">⚙</button>
   </div>
 
-  <div class="tabs"><button class="on" data-pg="2">תעודה</button><button data-pg="0">פרטים</button><button data-pg="1">חתימה</button></div>
   <div class="pages" id="pages">
     <div class="page" id="pg2">
-      <div class="muted" style="text-align:center;margin-bottom:4px">👆 לחצו על מקום בטופס כדי למלא אותו</div>
       <div class="tabs" id="fontsw" style="margin-bottom:6px"><button data-hand="1">✍ כתב יד</button><button data-hand="0">🖨 דפוס</button></div>
-      <canvas id="pv" width="1290" height="1460"></canvas>
+      <div id="pvz"><canvas id="pv" width="1290" height="1460"></canvas><button id="pvz-out" type="button">↺ 100%</button></div>
     </div>
-    <div class="page" id="pg0">
+    <div class="page" id="pg0" style="display:none">
       <div class="card">
         <label>שם הלקוח</label>
         <input data-f="client" data-list="dl-clients" autocomplete="off" class="bigin">
@@ -264,13 +350,14 @@ nav button[data-v="teudot"].on{color:var(--teal)}
         <div class="inbtn"><textarea data-f="notes" rows="2"></textarea><button class="sm" id="e-mic">🎤</button></div>
       </div>
     </div>
-    <div class="page" id="pg1">
+    <div class="sigov" id="pg1">
       <div class="card">
         <h2>חתימת המקבל</h2>
         <label>שם המקבל</label><input data-f="receiver" autocomplete="off" class="bigin">
+        <input data-f="receiverCo" type="hidden">
         <div class="row" style="margin:8px 0 3px"><label style="margin:0">חתימה</label><button class="ghost sm" id="sig-clear" style="flex:0 0 auto">ניקוי</button></div>
         <div class="sigwrap"><canvas id="sig" width="900" height="360"></canvas></div>
-        <button class="pri" id="e-finish" style="width:100%;margin-top:12px;font-size:18px;font-weight:700;padding:14px">✔ סיים</button>
+        <button class="pri" id="e-finish" style="width:100%;margin-top:12px;font-size:18px;font-weight:700;padding:14px">✔ שמירה</button>
       </div>
     </div>
   </div>
@@ -284,15 +371,11 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 
 <!-- DOCS -->
 <section class="view" id="v-docs">
-  <h1>מסמכים</h1>
+  <h1>📷 סריקת מסמכים</h1>
   <div class="card">
     <label>לקוח</label><input id="d-client" data-list="dl-clients" autocomplete="off">
     <div class="chk"><input type="checkbox" id="d-scan" checked><span>מצב סריקה (חד ובהיר)</span></div>
-    <div class="grid2">
-      <button class="pri" id="d-cam">📷 צילום מסמך</button>
-      <button class="pri" id="d-manual">📄 תעודה ידנית</button>
-    </div>
-    <button id="d-gal" style="width:100%;margin-top:8px">🖼 הוספה מהגלריה</button>
+    <button class="pri" id="d-cam" style="width:100%">📷 צילום או גלריה</button>
   </div>
   <div class="row" style="margin-bottom:8px"><select id="d-filter"></select></div>
   <div id="d-list"></div>
@@ -315,6 +398,10 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 <section class="view" id="v-set">
   <h1>הגדרות</h1>
   <div class="card">
+    <h2>🌐 שפה · Язык · Language</h2>
+    <div class="grid3" id="s-lang" data-notr><button data-l="he">עברית</button><button data-l="ru">Русский</button><button data-l="en">English</button></div>
+  </div>
+  <div class="card only-teudot">
     <h2>מילוי אוטומטי</h2>
     <label>שם הנהג</label><input id="s-driver">
     <label>מס' הרכב</label><input id="s-truck" inputmode="numeric">
@@ -324,19 +411,24 @@ nav button[data-v="teudot"].on{color:var(--teal)}
     <div class="sigwrap"><canvas id="dsig" width="900" height="300" style="width:100%;height:110px;display:block;touch-action:none"></canvas></div>
     <div class="chk"><input type="checkbox" id="s-hand"><span>מילוי התעודה בכתב יד</span></div>
   </div>
-  <div class="card">
+  <div class="card only-teudot">
     <h2>סוגי מטען</h2>
     <div class="muted">שורה לכל סוג. משקל קבוע: שם = ק"ג (לדוגמה: משטח פאנלים = 600)</div>
     <textarea id="s-cargo" rows="5"></textarea>
   </div>
-  <div class="card">
+  <div class="card only-hours">
+    <h2>תזכורת ללחוץ "סיימתי"</h2>
+    <div class="muted">אם שכחתם ללחוץ "סיימתי", הטלפון יזכיר. התזכורת חוזרת כל שעה, עד 3 פעמים.</div>
+    <label>להזכיר אחרי</label><select id="s-rem"><option value="0">כבוי</option><option value="6">6 שעות</option><option value="7">7 שעות</option><option value="8">8 שעות</option><option value="9">9 שעות</option><option value="10">10 שעות</option><option value="11">11 שעות</option><option value="12">12 שעות</option></select>
+  </div>
+  <div class="card only-hours">
     <h2>ימי עבודה</h2>
     <div class="muted">יום עבודה בלי "הגעתי" יסומן כחופש</div>
     <div class="days" id="s-days"></div>
     <label>לסמן חופש החל מתאריך</label><input type="date" id="s-start">
   </div>
   <button class="pri" id="s-save" style="width:100%;margin-bottom:12px">שמירת הגדרות</button>
-  <div class="card">
+  <div class="card only-teudot">
     <h2>טפסים</h2>
     <div id="s-tpls"></div>
     <div class="muted" style="margin:6px 0">צלמו טופס ריק, ישר ובאור טוב. התוכנה תזהה את השדות לבד, ואתם רק תתקנו.</div>
@@ -346,6 +438,8 @@ nav button[data-v="teudot"].on{color:var(--teal)}
   <div class="card">
     <h2>גיבוי</h2>
     <div class="grid2"><button id="s-exp">שמירת גיבוי</button><button id="s-imp">שחזור מגיבוי</button></div>
+    <button class="only-hours" id="s-xfer" style="width:100%;margin-top:8px">📦 הכנת התעודות הישנות להעברה לאפליקציית "תעודות"</button>
+    <button class="only-teudot" id="s-xget" style="width:100%;margin-top:8px">📥 העברת תעודות מ"שעות עבודה"</button>
     <input type="file" id="f-imp" accept="application/json,.json" hidden>
   </div>
 </section>
@@ -353,10 +447,10 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 </main>
 
 <nav>
-  <button data-v="home" class="on"><b>🏠</b>בית</button>
-  <button data-v="cal"><b>📅</b>לוח שנה</button>
-  <button data-v="teudot"><b>📝</b>תעודות</button>
-  <button data-v="docs"><b>📷</b>מסמכים</button>
+  <button data-v="home" class="on only-hours"><b>🏠</b>בית</button>
+  <button data-v="cal" class="only-hours"><b>📅</b>לוח שנה</button>
+  <button data-v="teudot" class="only-teudot"><b>📝</b>תעודות</button>
+  <button data-v="docs" class="only-teudot"><b>📷</b>סריקת מסמכים</button>
   <button data-v="set"><b>⚙️</b>הגדרות</button>
 </nav>
 
@@ -365,6 +459,11 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 <div id="sheet"><div class="box" id="sheet-box"></div></div>
 <div id="toast"></div>
 <button id="pv-fab" title="תצוגת התעודה">👁</button>
+<div class="card" id="st-bar">
+  <div class="muted" style="text-align:center;margin-bottom:6px">גררו את החותמת · שתי אצבעות על החותמת: גודל וסיבוב · מחוץ לה: זום</div>
+  <div class="grid3" style="margin-bottom:6px"><button class="sm" id="st-small">➖ קטן</button><button class="sm" id="st-big">➕ גדול</button><button class="sm" id="st-reset">איפוס</button></div>
+  <div class="grid3"><button class="sm" id="st-rl">↺ סיבוב</button><button class="sm" id="st-rr">↻ סיבוב</button><button class="sm pri" id="st-ok">✔ סיום</button></div>
+</div>
 
 <script>
 'use strict';
@@ -380,12 +479,14 @@ const parseK=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const durTxt=min=>`${Math.floor(min/60)}:${pad(Math.round(min%60))}`;
-const MONTHS=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
-const WD=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+const MONTHS=L3(['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'],['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],['January','February','March','April','May','June','July','August','September','October','November','December']);
+const WD=L3(['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'],['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],['Sun','Mon','Tue','Wed','Thu','Fri','Sat']);
+const WDF=L3(null,['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'],['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']);
 const STATUS={work:'עבודה',vacation:'חופש',sick:'מחלה',reserve:'מילואים',holiday:'חג',other:'אחר'};
 
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)}
 
+const APP=document.documentElement.dataset.app,HOMEV=APP==='teudot'?'teudot':'home';
 /* ---------------- storage ---------------- */
 const DB={db:null,
   open(){return new Promise((res,rej)=>{const r=indexedDB.open('worklog',1);r.onupgradeneeded=()=>{const d=r.result;for(const n of['kv','days','teudot','docs','imgs'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n)};r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
@@ -421,6 +522,8 @@ async function workPress(t){
     localStorage.ws=JSON.stringify(s);localStorage.wq=JSON.stringify(q)}
   toast(msg);await syncWork();renderHome();
 }
+function syncAfterEdit(k){if(k===today()){pushState();return}const ws=workState();
+  if(ws.in&&dkey(new Date(ws.in))===k){const d=DAYS[k]||{};if(!d.in||d.out){if(B)B.setWorkState('0',String(d.out||0));else localStorage.ws=JSON.stringify({in:0,last:d.out||0})}}}
 function pushState(){const k=today(),d=DAYS[k]||{};const st={in:d.in&&!d.out?d.in:0,last:d.out||0};
   if(B)B.setWorkState(String(st.in),String(st.last));else localStorage.ws=JSON.stringify(st)}
 function dayMinutes(d){if(!d||!d.in)return 0;const end=d.out||(dkey(new Date(d.in))===today()?Date.now():0);return end?Math.max(0,(end-d.in)/60000):0}
@@ -443,7 +546,7 @@ function statsHtml(s){return `<div class="stat"><span>ימי עבודה</span><b
 
 /* ---------------- views ---------------- */
 let VIEW='home';
-function show(v){VIEW=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='teudot')));
+function show(v){if(v!=='teudot')TSEL=null;if(v!=='edit'&&STADJ)stampAdjust(false);VIEW=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='teudot')));
   window.scrollTo(0,0);({home:renderHome,cal:renderCal,teudot:renderTeudot,docs:renderDocs,set:renderSet}[v]||(()=>{}))()}
 $$('nav button').forEach(b=>b.onclick=async()=>{if(VIEW==='edit')await leaveEditor();show(b.dataset.v)});
 
@@ -451,17 +554,18 @@ function renderHome(){
   const st=workState(),k=today(),d=DAYS[k]||{};
   $('#h-status').textContent=st.in?'בעבודה מ-'+hm(st.in):(d.out?'סיימת היום ב-'+hm(d.out):'לא בעבודה');
   {const t=$('#h-timer');if(st.in){const m=Math.floor((Date.now()-st.in)/60000);t.textContent=pad(Math.floor(m/60))+':'+pad(m%60);t.classList.remove('off')}else if(d.out&&d.in){t.textContent=durTxt(dayMinutes(d))+' ש\'';t.classList.remove('off')}else t.classList.add('off')}
-  const now=new Date();$('#h-date').textContent=`יום ${WD[now.getDay()]} · ${fmtD(k)}`;
+  const now=new Date();$('#h-date').textContent=`${WDF?WDF[now.getDay()]:'יום '+WD[now.getDay()]} · ${fmtD(k)}`;
   const tt=Object.values(TEUDOT).filter(t=>(t.date||dkey(new Date(t.created)))===k);
   const dd=Object.values(DOCS).filter(x=>x.date===k);
-  $('#h-today').innerHTML=`<h2>היום</h2><div class="stat"><span>הגעה</span><b>${d.in?hm(d.in):'—'}</b></div><div class="stat"><span>סיום</span><b>${d.out?hm(d.out):'—'}</b></div><div class="stat"><span>שעות</span><b>${durTxt(dayMinutes(d))}</b></div><div class="stat"><span>תעודות / מסמכים</span><b>${tt.length} / ${dd.length}</b></div>`;
+  $('#h-today').innerHTML=`<h2>היום</h2><div class="stat"><span>הגעה</span><b>${d.in?hm(d.in):'—'}</b></div><div class="stat"><span>סיום</span><b>${d.out?hm(d.out):'—'}</b></div><div class="stat"><span>שעות</span><b>${durTxt(dayMinutes(d))}</b></div>`;
   const s=monthStats(now.getFullYear(),now.getMonth());
   $('#h-month').innerHTML=`<h2>${MONTHS[now.getMonth()]}</h2>`+statsHtml(s);
 }
+$('#h-today').onclick=()=>daySheet(today());
 $('#b-in').onclick=()=>workPress('in');
 $('#b-out').onclick=()=>workPress('out');
 $('#h-new').onclick=()=>newTeuda();
-$('#h-photo').onclick=()=>{show('docs');setTimeout(()=>takePhoto('doc'),150)};
+$('#h-photo').onclick=()=>{show('docs');setTimeout(addDoc,150)};
 
 /* ---------------- calendar ---------------- */
 let calY=new Date().getFullYear(),calM=new Date().getMonth();
@@ -487,21 +591,27 @@ function daySheet(k){
   const dc=Object.values(DOCS).filter(x=>x.date===k).length;
   openSheet(`<h2>${WD[parseK(k).getDay()]} · ${fmtD(k)}</h2>
    <label>סטטוס</label><select id="ds-st"><option value="">—</option>${Object.entries(STATUS).map(([v,l])=>`<option value="${v}"${v===st?' selected':''}>${l}</option>`).join('')}</select>
-   <div class="grid2"><div><label>הגעה</label><input type="time" id="ds-in" value="${d.in?hm(d.in):''}"></div><div><label>סיום</label><input type="time" id="ds-out" value="${d.out?hm(d.out):''}"></div></div>
+   <div class="grid2"><div><label>הגעה</label><div class="row" style="gap:4px"><input type="time" id="ds-in" value="${d.in?hm(d.in):''}"><button class="sm" type="button" id="ds-in-x" style="flex:0 0 auto" title="ביטול הגעה">✕</button></div></div><div><label>סיום</label><div class="row" style="gap:4px"><input type="time" id="ds-out" value="${d.out?hm(d.out):''}"><button class="sm" type="button" id="ds-out-x" style="flex:0 0 auto" title="ביטול סיום">✕</button></div></div></div>
+   ${d.in&&!d.out?`<div class="muted" style="margin-top:4px">שכחתם ללחוץ "סיימתי"? כתבו את שעת הסיום ולחצו שמירה.</div>`:''}
    <label>הערה</label><input id="ds-note" value="${esc(d.note||'')}">
    <div class="grid2" style="margin-top:12px"><button class="pri" id="ds-save">שמירה</button><button id="ds-close">סגירה</button></div>
-   ${tt.length?`<h2 style="margin-top:14px">תעודות</h2>`+tt.map(t=>`<div class="item" data-id="${t.id}"><div class="grow"><div class="t">מס' ${t.no}</div><div class="muted">${esc(t.client||'')}</div></div><button class="sm">פתיחה</button></div>`).join(''):''}
-   ${dc?`<button style="width:100%;margin-top:10px" id="ds-docs">📷 מסמכים של היום (${dc})</button>`:''}`);
+   ${DAYS[k]?'<button class="bad" id="ds-del" style="width:100%;margin-top:8px">🗑 מחיקת הרישום של היום הזה</button>':''}
+   ${tt.length&&APP==='teudot'?`<h2 style="margin-top:14px">תעודות</h2>`+tt.map(t=>`<div class="item" data-id="${t.id}"><div class="grow"><div class="t">מס' ${t.no}</div><div class="muted">${esc(t.client||'')}</div></div><button class="sm">פתיחה</button></div>`).join(''):''}
+   ${dc&&APP==='teudot'?`<button style="width:100%;margin-top:10px" id="ds-docs">📷 מסמכים של היום (${dc})</button>`:''}`);
   $('#ds-close').onclick=closeSheet;
+  $('#ds-in-x').onclick=()=>{$('#ds-in').value=''};$('#ds-out-x').onclick=()=>{$('#ds-out').value=''};
+  if($('#ds-del'))$('#ds-del').onclick=async()=>{if(!confirm(`למחוק את הרישום של ${fmtD(k)}?${d.in?' הגעה '+hm(d.in):''}${d.out?' · סיום '+hm(d.out):''}`))return;
+    delete DAYS[k];await DB.del('days',k);syncAfterEdit(k);closeSheet();if(VIEW==='cal')renderCal();else renderHome();toast('הרישום נמחק')};
   $('#ds-save').onclick=async()=>{
     const nd={...d};nd.status=$('#ds-st').value;nd.note=$('#ds-note').value.trim();
     const i=$('#ds-in').value,o=$('#ds-out').value;nd.in=tsFrom(k,i);nd.out=tsFrom(k,o);if(nd.out&&nd.in&&nd.out<nd.in)nd.out+=86400000;
     if(!nd.status&&(nd.in||nd.out))nd.status='work';
+    if(nd.status==='work'&&!nd.in&&!nd.out)nd.status='';
     if(!nd.status&&!nd.in&&!nd.out&&!nd.note){delete DAYS[k];await DB.del('days',k)}else{DAYS[k]=nd;await DB.put('days',k,nd)}
-    if(k===today())pushState();
-    closeSheet();renderCal();toast('נשמר')};
+    syncAfterEdit(k);
+    closeSheet();if(VIEW==='cal')renderCal();else renderHome();toast('נשמר')};
   $$('#sheet .item[data-id]').forEach(el=>el.onclick=()=>{closeSheet();openTeuda(el.dataset.id)});
-  if(dc)$('#ds-docs').onclick=()=>{closeSheet();docFilter='d:'+k;show('docs')};
+  if($('#ds-docs'))$('#ds-docs').onclick=()=>{closeSheet();docFilter='d:'+k;show('docs')};
 }
 
 /* ---------------- sheet ---------------- */
@@ -537,26 +647,121 @@ function askFormat(cb){
 }
 
 /* ---------------- the form drawing ---------------- */
-const FW=1290,FH=1460,INK='#1d3fa3';
+const FW=1290,FH=1460,INK='#0f2fb3';
 const FONT='"Noto Sans Hebrew","Heebo",Arial,sans-serif';
 const SERIF='"Noto Serif","Times New Roman",serif';
-const HAND='"Playpen Sans Hebrew",'+FONT;
+const HAND='"Gveret Levin","Playpen Sans Hebrew",'+FONT;
 const inkF=()=>S.hand===false?FONT:HAND;
 const jit=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))|0;return((h%1000)/1000)};
-function handReady(){if(!document.fonts||S.hand===false)return Promise.resolve();return Promise.race([document.fonts.load('32px "Playpen Sans Hebrew"','שלום 123'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{})}
+/* human-looking handwriting: every word and letter gets its own small, repeatable wobble
+   (size, height, tilt, slant, spacing, ink strength); it may cross the printed line a little, like real writing, so the same text always looks the same */
+const HEB=/[א-ת]/,HEB_ONLY=/^[א-ת֑-ׇ"'׳״\-]+$/;
+function hrnd(seed){let h=2166136261;for(const ch of String(seed)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}
+  return()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);h^=h>>>16;return((h>>>0)/4294967296)*2-1}}
+function handText(c,s,x,y,z,align,max,font){
+  s=String(s??'').replace(/\s+/g,' ').trim();if(!s)return;
+  const R=hrnd(s+'|'+Math.round(x)+'|'+Math.round(y));
+  const chunks=[];
+  for(const w of s.split(' ')){const heb=HEB.test(w),last=chunks[chunks.length-1];
+    if(!heb&&last&&!last.heb)last.t+=' '+w;else chunks.push({t:w,heb})}
+  const rtl=chunks.some(k=>k.heb);
+  const vis=rtl?chunks.slice().reverse():chunks;
+  c.save();
+  const pcs=[];let total=0;
+  vis.forEach((k,ki)=>{
+    const wdy=R()*z*0.09+z*0.03,wrot=R()*0.045,wsc=1+R()*0.07,wsk=R()*0.12;
+    let parts;
+    if(k.heb&&HEB_ONLY.test(k.t)){parts=(k.t.match(/[^֑-ׇ][֑-ׇ]*/g)||[k.t]).reverse().map(t=>({t,dir:'rtl'}))}
+    else parts=[{t:k.t,dir:k.heb?'rtl':'ltr'}];
+    parts.forEach((pt,i)=>{
+      const sc=wsc*(1+R()*(parts.length>1?0.08:0.03));
+      c.font=`${(z*sc).toFixed(1)}px ${font}`;c.direction=pt.dir;
+      const w=c.measureText(pt.t).width,gap=i<parts.length-1?R()*z*0.04:0;
+      pcs.push({t:pt.t,dir:pt.dir,sc,w,gap,dy:wdy+R()*z*(parts.length>1?0.07:0.03),rot:wrot+R()*(parts.length>1?0.08:0.03),sk:wsk+R()*0.05,a:0.84+0.16*Math.abs(R()),b:Math.round(R()*14)});
+      total+=w+gap});
+    if(ki<vis.length-1){const g=c.measureText(' ').width*(1+R()*0.2);pcs[pcs.length-1].gap+=g;total+=g}
+  });
+  const k=max&&total>max?max/total:1,tw=total*k;
+  const x0=align==='center'?x-tw/2:align==='left'?x:x-tw;
+  c.translate(x0,y);c.rotate(R()*0.025);c.scale(k,1);c.textAlign='center';c.textBaseline='alphabetic';
+  let cx=0;
+  for(const pc of pcs){
+    c.save();c.translate(cx+pc.w/2,pc.dy);c.rotate(pc.rot);c.transform(1,0,-pc.sk,1,0,0);
+    c.font=`${(z*pc.sc).toFixed(1)}px ${font}`;c.direction=pc.dir;
+    c.globalAlpha=pc.a;c.fillStyle=`rgb(${15+Math.max(0,pc.b)},${47+Math.max(0,pc.b)},${179+pc.b})`;
+    c.fillText(pc.t,0,0);c.restore();
+    cx+=pc.w+pc.gap}
+  c.restore();
+}
+function handReady(){if(!document.fonts||S.hand===false)return Promise.resolve();return Promise.race([Promise.all([document.fonts.load('32px "Gveret Levin"','שלום'),document.fonts.load('32px "Gveret Levin"','0123456789:.')]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{})}
 const CUBES={x:1068,y:96,w:142,h:131};
 const imgCache=new Map();
 function imgOf(src,onload){let i=imgCache.get(src);if(!i){i=new Image();i.onload=()=>onload&&onload();i.src=src;imgCache.set(src,i)}return i}
 function imgReady(src){return new Promise(r=>{const i=imgOf(src);if(i.complete&&i.naturalWidth)r(i);else{i.addEventListener('load',()=>r(i));i.addEventListener('error',()=>r(i))}})}
-const LOGOS=['cubes.png','ck.png','name.png'];
+const LOGOS=['cubes.png','ck.png','name.png','netzer2.jpg'];
 let REC=null,SG_FIELDS=[];
+/* built-in form: 4 cargo rows, more can be added (up to SG_MAX); the form grows by SG_RH per extra row */
+const SG_MAX=20,SG_RH=75;
+const isNZ=T=>!!T&&T.tpl==='netzer',sgBase=T=>isNZ(T)?NZ_BASE:4,sgRH=T=>isNZ(T)?NZ_RH:SG_RH;
+const NZ_BASE=8,NZ_RH=64,NZ_Y0=672,NZ_HEAD=58,NZ_LOGO={x:70,y:34,w:252,h:173},NZ_NOTAP={x:300,y:268,w:420,h:90};
+function sgN(T){let n=0;(T.rows||[]).forEach((r,i)=>{if(r&&Object.values(r).some(v=>v&&v!==true))n=i+1});return Math.min(SG_MAX,Math.max(sgBase(T),n,T._shown||0))}
+const sgExtra=T=>(sgN(T)-sgBase(T))*sgRH(T);
+const SG_FCACHE={};function sgFieldsFor(n,nz){if(!nz&&n<=4&&SG_FIELDS.length)return SG_FIELDS;const k=(nz?'nz':'')+n;if(!SG_FCACHE[k]){const sv=REC;REC=[];drawForm(document.createElement('canvas').getContext('2d'),{rows:[],_shown:n,tpl:nz?'netzer':undefined});SG_FCACHE[k]=REC;REC=sv}return SG_FCACHE[k]}
+/* the faint '+ שורה' place under the last cargo row (drawn only in the editor) */
+function sgPlus(T){const n=sgN(T);if(n>=SG_MAX)return null;if(isNZ(T))return{x:1085,y:NZ_Y0+NZ_HEAD+n*NZ_RH+4,w:140,h:44};return{x:1085,y:545+60+n*SG_RH+4,w:140,h:44}}
+/* the נצר form, laid out like its yellow paper pad */
+const NZ_BG='#fff';
+function drawNZ(c,T,redraw){
+  const NR=sgN(T),EX=(NR-NZ_BASE)*NZ_RH,R=1222,LX=82;
+  c.save();c.fillStyle=NZ_BG;c.fillRect(0,0,FW,FH+EX);c.direction='rtl';c.textBaseline='alphabetic';
+  const tx=(x,y,s,size,o={})=>{c.font=`${o.bold?'700 ':''}${size}px ${o.font||FONT}`;c.fillStyle=o.color||'#111';c.textAlign=o.align||'right';if(o.max)c.fillText(s,x,y,o.max);else c.fillText(s,x,y)};
+  const tw=(s,size,bold)=>{c.font=`${bold?'700 ':''}${size}px ${FONT}`;return c.measureText(s).width};
+  const ln=(x1,y1,x2,y2,w=2)=>{c.strokeStyle='#111';c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()};
+  const IF=inkF(),twI=(s,z)=>{c.font=`${z}px ${IF}`;return c.measureText(s).width};
+  const ink=(s,x,y,z,align,max)=>{if(IF!==FONT)return handText(c,s,x,y,z,align,max,IF);c.save();c.font=`${z}px ${IF}`;c.fillStyle=INK;c.textAlign=align;c.fillText(s,x,y,max);c.restore()};
+  const val=(s,right,left,y,size=32)=>{s=String(s??'');if(!s)return;const avail=right-left-16;let z=size;while(z>18&&twI(s,z)>avail)z--;ink(s,right-8,y,z,'right',avail)};
+  const field=(rx,y,label,lx,v,key)=>{const w=tw(label,30,false);tx(rx,y,label,30);const r=rx-w-10;ln(lx,y+4,r,y+4,1.6);val(v,r,lx,y-4);if(REC&&key)REC.push({key,x:lx,y:y-42,w:r-lx,h:48})};
+  // header
+  const L=LOGOS.map(s=>imgOf(s,redraw)),lg=L[3];
+  if(lg.complete&&lg.naturalWidth)c.drawImage(lg,NZ_LOGO.x,NZ_LOGO.y,NZ_LOGO.w,NZ_LOGO.h);
+  tx(780,98,'נצר הובלות ומנופים בע"מ',58,{bold:1,align:'center',max:800});
+  tx(780,156,'הובלות מטענים, העברת מפעלים, הובלות חומרי בניין',44,{align:'center',max:860,font:'"Gveret Levin",'+FONT});
+  tx(R,206,'רחוב העוגן 9 יבנה, איציק נייד: 050-6615262',24,{max:500});
+  c.save();c.direction='ltr';tx(340,206,'e-mail: netzerhovalot@gmail.com',24,{align:'left',max:360});c.restore();
+  ln(LX,222,R,222,2);
+  tx(LX+250,262,'ח.פ. 516802139',27,{max:250});
+  {const t="שטר מטען / הזמנת עבודה מס'";tx(R,334,t,46,{bold:1});const w=tw(t,46,true);tx(R-w-26,336,String(T.no||''),56,{font:SERIF})}
+  // fields
+  field(700,420,'תאריך',LX,fmtD(T.date),'date');
+  field(R,492,'לכבוד',LX,T.client,'client');
+  field(R,562,'התחלת עבודה',660,T.loadFrom,'loadFrom');
+  field(640,562,'סיום עבודה',LX,T.loadTo,'loadTo');
+  field(R,632,'נהג',660,T.driver,'driver');
+  field(640,632,'רכב',LX,T.truck,'truck');
+  // table
+  const X=[LX,1072,R+4],Y=[NZ_Y0,NZ_Y0+NZ_HEAD];for(let i=1;i<=NR;i++)Y.push(NZ_Y0+NZ_HEAD+i*NZ_RH);const YB=Y[NR+1];
+  c.strokeStyle='#111';c.lineWidth=3;c.strokeRect(X[0],Y[0],X[2]-X[0],YB-Y[0]);
+  ln(X[1],Y[0],X[1],YB,2);ln(X[0],Y[1],X[2],Y[1],2.5);for(let i=2;i<NR+1;i++)ln(X[0],Y[i],X[2],Y[i],1.4);
+  tx((X[0]+X[1])/2,Y[0]+40,'פרטים',30,{align:'center'});tx((X[1]+X[2])/2,Y[0]+40,'כמות',30,{align:'center'});
+  if(REC)for(let ri=0;ri<NR;ri++)['cargo','qty'].forEach((k,i)=>REC.push({key:`r${ri+1}.${k}`,x:X[i]+4,y:Y[ri+1]+4,w:X[i+1]-X[i]-8,h:Y[ri+2]-Y[ri+1]-8}));
+  (T.rows||[]).slice(0,NR).forEach((r,ri)=>{const y=Y[ri+1]+NZ_RH-18;[r.cargo,r.qty].forEach((v,i)=>{if(!v)return;v=String(v);const w=X[i+1]-X[i]-16;let z=32;while(z>18&&twI(v,z)>w)z--;ink(v,(X[i]+X[i+1])/2,y,z,'center',w)})});
+  // name and signature, below the table
+  const REC0=REC?REC.length:0;c.translate(0,EX);
+  {const w=tw('שם',30,false);tx(R,1352,'שם',30);const r=R-w-10;ln(700,1356,r,1356,1.6);if(REC)REC.push({key:'receiver',x:700,y:1272,w:r-700,h:86});val((T.receiver||'').trim(),r,700,1346,34)}
+  {const w=tw('חתימה',30,false);tx(600,1352,'חתימה',30);const r=600-w-10;ln(LX,1356,r,1356,1.6);if(REC)REC.push({key:'sig',x:LX,y:1248,w:r-LX,h:108});
+   if(T.sig){const im=imgOf(T.sig,redraw);if(im.complete&&im.naturalWidth){const bw=r-LX,bh=110,sc=Math.min(bw/im.naturalWidth,bh/im.naturalHeight);const w2=im.naturalWidth*sc,h2=im.naturalHeight*sc;c.drawImage(im,LX+(bw-w2)/2,1360-h2,w2,h2)}}drawSigStamp(c,T,LX,1392,r-LX)}
+  if(REC&&EX)for(let i=REC0;i<REC.length;i++)REC[i]={...REC[i],y:REC[i].y+EX};
+  c.restore();
+}
 function drawForm(c,T,redraw){
-  c.save();c.fillStyle='#fff';c.fillRect(0,0,FW,FH);c.direction='rtl';c.textBaseline='alphabetic';
+  if(isNZ(T))return drawNZ(c,T,redraw);
+  const NR=sgN(T),EX=(NR-4)*SG_RH;
+  c.save();c.fillStyle='#fff';c.fillRect(0,0,FW,FH+EX);c.direction='rtl';c.textBaseline='alphabetic';
   const tx=(x,y,s,size,o={})=>{c.font=`${o.bold?'700 ':''}${size}px ${o.font||FONT}`;c.fillStyle=o.color||'#000';c.textAlign=o.align||'right';if(o.max)c.fillText(s,x,y,o.max);else c.fillText(s,x,y)};
   const tw=(s,size,bold)=>{c.font=`${bold?'700 ':''}${size}px ${FONT}`;return c.measureText(s).width};
   const ln=(x1,y1,x2,y2,w=2)=>{c.strokeStyle='#000';c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()};
   const IF=inkF(),twI=(s,z)=>{c.font=`${z}px ${IF}`;return c.measureText(s).width};
-  const ink=(s,x,y,z,align,max)=>{c.save();c.font=`${z}px ${IF}`;c.fillStyle=INK;c.textAlign=align;const j=IF===FONT?0:jit(s);c.translate(x,y+j*3);c.rotate(j*0.025);c.fillText(s,0,0,max);c.restore()};
+  const ink=(s,x,y,z,align,max)=>{if(IF!==FONT)return handText(c,s,x,y,z,align,max,IF);c.save();c.font=`${z}px ${IF}`;c.fillStyle=INK;c.textAlign=align;c.fillText(s,x,y,max);c.restore()};
   const val=(s,right,left,y,size=32)=>{s=String(s??'');if(!s)return;const avail=right-left-16;let z=size;while(z>18&&twI(s,z)>avail)z--;ink(s,right-8,y,z,'right',avail)};
   const field=(rx,y,label,lx,v,key)=>{const w=tw(label,30,true);tx(rx,y,label,30,{bold:1});const r=rx-w-8;ln(lx,y+6,r,y+6);val(v,r,lx,y-2);if(REC&&key)REC.push({key,x:lx,y:y-40,w:r-lx,h:46})};
   // header
@@ -564,12 +769,13 @@ function drawForm(c,T,redraw){
   tx(1210,72,'(לפי צו הפיקוח על מצרכים ושירותים) · (שירותי הובלה ושירותי גרורים התשל"ט - 1978)',22,{bold:1,max:835});
   ln(375,82,1210,82,2);
   const L=LOGOS.map(s=>imgOf(s,redraw));
-  if(L[0].complete&&L[0].naturalWidth)c.drawImage(L[0],CUBES.x,CUBES.y,CUBES.w,CUBES.h);
-  if(L[1].complete&&L[1].naturalWidth)c.drawImage(L[1],102,95,169,126);
-  if(L[2].complete&&L[2].naturalWidth)c.drawImage(L[2],651,140,392,41);
+  const ok=i=>L[i].complete&&L[i].naturalWidth;
+  if(ok(0))c.drawImage(L[0],CUBES.x,CUBES.y,CUBES.w,CUBES.h);
+  if(ok(1))c.drawImage(L[1],102,95,169,126);
+  if(ok(2))c.drawImage(L[2],651,140,392,41);
+  tx(1222,272,"כתובת לדואר: ת.ד. 2287 יבנה 8151342 | טל': 08-6221920 | פקס: 08-6221922 | sidur@s-guy.co.il",25,{bold:1,max:1140});
   tx(605,178,"מס'",30,{bold:1});
   tx(530,182,String(T.no||''),54,{bold:1,font:SERIF});
-  tx(1222,272,"כתובת לדואר: ת.ד. 2287 יבנה 8151342 | טל': 08-6221920 | פקס: 08-6221922 | sidur@s-guy.co.il",25,{bold:1,max:1140});
   // fields
   field(607,345,'תאריך:',88,fmtD(T.date),'date');
   field(607,405,'שם הנהג:',88,T.driver,'driver');
@@ -579,15 +785,17 @@ function drawForm(c,T,redraw){
   field(1222,458,'מוצא:',760,T.origin,'origin');
   field(1222,512,'יעד:',760,T.dest,'dest');
   // table
-  const X=[82,283,488,985,1225],Y=[545,605,680,755,830,905];
-  c.strokeStyle='#000';c.lineWidth=4;c.strokeRect(X[0],Y[0],X[4]-X[0],Y[5]-Y[0]);
-  for(let i=1;i<4;i++)ln(X[i],Y[0],X[i],Y[5],2);
-  ln(X[0],Y[1],X[4],Y[1],3);for(let i=2;i<5;i++)ln(X[0],Y[i],X[4],Y[i],2);
+  const X=[82,283,488,985,1225],Y=[545,605];for(let i=1;i<=NR;i++)Y.push(605+i*SG_RH);const YB=Y[NR+1];
+  c.strokeStyle='#000';c.lineWidth=4;c.strokeRect(X[0],Y[0],X[4]-X[0],YB-Y[0]);
+  for(let i=1;i<4;i++)ln(X[i],Y[0],X[i],YB,2);
+  ln(X[0],Y[1],X[4],Y[1],3);for(let i=2;i<NR+1;i++)ln(X[0],Y[i],X[4],Y[i],2);
   const heads=['משקל','כמות','סוג המטען',"מס' תעודת משלוח"];
   heads.forEach((h,i)=>tx((X[i]+X[i+1])/2,586,h,28,{bold:1,align:'center'}));
-  if(REC)for(let ri=0;ri<4;ri++)['weight','qty','cargo','ship'].forEach((k,i)=>REC.push({key:`r${ri+1}.${k}`,x:X[i]+4,y:Y[ri+1]+4,w:X[i+1]-X[i]-8,h:Y[ri+2]-Y[ri+1]-8}));
-  (T.rows||[]).slice(0,4).forEach((r,ri)=>{const y=Y[ri+1]+50;const vals=[r.weight,r.qty,r.cargo,r.ship];
+  if(REC)for(let ri=0;ri<NR;ri++)['weight','qty','cargo','ship'].forEach((k,i)=>REC.push({key:`r${ri+1}.${k}`,x:X[i]+4,y:Y[ri+1]+4,w:X[i+1]-X[i]-8,h:Y[ri+2]-Y[ri+1]-8}));
+  (T.rows||[]).slice(0,NR).forEach((r,ri)=>{const y=Y[ri+1]+50;const vals=[r.weight,r.qty,r.cargo,r.ship];
     vals.forEach((v,i)=>{if(!v)return;v=String(v);const w=X[i+1]-X[i]-16;let z=32;while(z>18&&twI(v,z)>w)z--;ink(v,(X[i]+X[i+1])/2,y,z,'center',w)})});
+  // everything below the table moves down by EX
+  const REC0=REC?REC.length:0;c.translate(0,EX);
   // crane work
   tx(660,968,'עבודות מנוף',34,{bold:1,align:'center'});
   const lw=[150,100,100,92];
@@ -598,15 +806,17 @@ function drawForm(c,T,redraw){
   {const w=tw('הערות:',30,true);tx(1228,1152,'הערות:',30,{bold:1});const r=1228-w-8;ln(82,1158,r,1158);if(REC)REC.push({key:'notes',x:82,y:1112,w:r-82,h:46});
    const s=(T.notes||'').replace(/\s+/g,' ').trim();if(s){const avail=r-82-16;let z=30;while(z>22&&twI(s,z)>avail)z--;
     if(twI(s,z)<=avail)val(s,r,82,1150,z);else{c.font=`${z}px ${IF}`;const words=s.split(' ');let a='',i=0;while(i<words.length&&c.measureText((a+' '+words[i]).trim()).width<=avail){a=(a+' '+words[i]).trim();i++}
-      c.fillStyle=INK;c.textAlign='right';c.fillText(a,r-8,1116,avail);c.fillText(words.slice(i).join(' '),r-8,1150,avail)}}}
+      ink(a,r-8,1116,z,'right',avail);ink(words.slice(i).join(' '),r-8,1150,z,'right',avail)}}}
   // declaration
   tx(1230,1226,'הצהרה: אני מאשר שקיבלתי/מסרתי את המטען על פי שטר מטען זה במצב תקין ושלם',24,{bold:1,max:1150});
   tx(1230,1262,'אחריות המוביל מוגבלת לפוליסת ביטוח מטענים עד 100,000 דולר',24,{bold:1,max:1150});
   tx(1230,1298,'המזמין מוותר על זכות הקיזוז הנתונה עפ"י כל דין ומתחייב להימנע מכל קיזוז כאמור כנגד התמורה המוסכמת',24,{bold:1,max:1150});
   // receiver
-  {const w=tw('שם המקבל',30,true);tx(1228,1402,'שם המקבל',30,{bold:1});const r=1228-w-10;ln(735,1408,r,1408);if(REC)REC.push({key:'receiver',x:735,y:1360,w:r-735,h:48});val(T.receiver,r,735,1398,34)}
+  {const w=tw('שם המקבל',30,true);tx(1228,1402,'שם המקבל',30,{bold:1});const r=1228-w-10;ln(735,1408,r,1408);if(REC)REC.push({key:'receiver',x:735,y:1322,w:r-735,h:86});
+   val((T.receiver||'').trim(),r,735,1398,34)}
   {const w=tw('חתימה',30,true);tx(600,1402,'חתימה',30,{bold:1});const r=600-w-10;ln(85,1408,r,1408);if(REC)REC.push({key:'sig',x:85,y:1300,w:r-85,h:108});
-   if(T.sig){const im=imgOf(T.sig,redraw);if(im.complete&&im.naturalWidth){const bw=r-85,bh=120,sc=Math.min(bw/im.naturalWidth,bh/im.naturalHeight);const w2=im.naturalWidth*sc,h2=im.naturalHeight*sc;c.drawImage(im,85+(bw-w2)/2,1412-h2,w2,h2)}}}
+   if(T.sig){const im=imgOf(T.sig,redraw);if(im.complete&&im.naturalWidth){const bw=r-85,bh=120,sc=Math.min(bw/im.naturalWidth,bh/im.naturalHeight);const w2=im.naturalWidth*sc,h2=im.naturalHeight*sc;c.drawImage(im,85+(bw-w2)/2,1412-h2,w2,h2)}}drawSigStamp(c,T,85,1440,r-85)}
+  if(REC&&EX)for(let i=REC0;i<REC.length;i++)REC[i]={...REC[i],y:REC[i].y+EX};
   c.restore();
 }
 async function formDataUrl(T,type){
@@ -619,34 +829,166 @@ async function formDataUrl(T,type){
 /* ---------------- teudot ---------------- */
 let T=null,saveTimer=null;
 function blankRows(){return[{},{},{},{}]}
+/* defaults for every new teuda: settings first, else the last teuda that had the value */
+function defOf(k){if(S[k])return S[k];const t=Object.values(TEUDOT).filter(t=>t&&t[k]).sort((a,b)=>b.created-a.created)[0];return t?t[k]:''}
+/* numbering per form: after a number is typed on a teuda, the next new teuda of that form gets the number after it;
+   a number already on a teuda of the same form is never given again, the next free one up is taken */
+const formKey=t=>t&&t.tpl&&t.tpl!=='builtin'?t.tpl:'builtin';
+function usedNos(t){const k=formKey(t),me=t&&t.id;return new Set(Object.values(TEUDOT).filter(x=>x&&x.id!==me&&formKey(x)===k).map(x=>+x.no).filter(n=>n>0))}
+function freeNo(t,n){const u=usedNos(t);while(u.has(n))n++;return n}
+function setNextNo(t,n){const tp=tplOf(t);if(t.tpl==='netzer')S.nzNo=n;else if(tp&&tp.builtin)S.tplNo={...(S.tplNo||{}),[tp.id]:n};else if(tp)tp.nextNo=n;else S.nextNo=n}
+function noAfterEdit(t,v){v=String(v??'').trim();if(!/^\d+$/.test(v)||!(+v>0))return false;setNextNo(t,freeNo(t,+v+1));return true}
 async function newTeuda(){
   const tpl=await chooseTemplate();if(tpl===null)return;
-  T={id:uid(),no:S.nextNo,created:Date.now(),date:today(),client:'',driver:S.driver||'',truck:S.truck||'',vtype:S.vtype||'',origin:'',dest:'',rows:blankRows(),loadDate:'',loadFrom:'',loadTo:'',unloadDate:'',unloadFrom:'',unloadTo:'',hours:'',hoursManual:false,notes:'',receiver:'',sig:'',sigBy:'',tpl};
-  {const tp=tplOf(T);if(tp&&tp.builtin){S.tplNo=S.tplNo||{};if(!S.tplNo[tp.id])S.tplNo[tp.id]=14416;T.no=S.tplNo[tp.id]++;T.date=today()}else if(tp&&tp.fields.some(f=>f.key==='no')){if(!tp.nextNo){const v=+prompt('מה המספר הבא של הטופס הזה? (למשל 14416)')||0;tp.nextNo=v}T.no=tp.nextNo||'';if(tp.nextNo)tp.nextNo++}else if(!tp){S.nextNo=(+S.nextNo||0)+1}else T.no='';}await saveS();
+  T={id:uid(),no:S.nextNo,created:Date.now(),date:today(),client:'',driver:defOf('driver'),truck:defOf('truck'),vtype:defOf('vtype'),origin:'',dest:'',rows:blankRows(),loadDate:'',loadFrom:'',loadTo:'',unloadDate:'',unloadFrom:'',unloadTo:'',hours:'',hoursManual:false,notes:'',receiver:'',receiverCo:'',sig:'',sigBy:'',tpl};
+  {const tp=tplOf(T);if(tp&&tp.builtin){S.tplNo=S.tplNo||{};if(!S.tplNo[tp.id])S.tplNo[tp.id]=14416;T.no=S.tplNo[tp.id]++;T.date=today()}else if(tp&&tp.fields.some(f=>f.key==='no')){if(!tp.nextNo){const v=+prompt('מה המספר הבא של הטופס הזה? (למשל 14416)')||0;tp.nextNo=v}T.no=tp.nextNo||'';if(tp.nextNo)tp.nextNo++}else if(tpl==='netzer'){T.no=+S.nzNo||1;S.nzNo=T.no+1}else if(!tp){S.nextNo=(+S.nextNo||0)+1}else T.no='';
+   if(+T.no>0){T.no=freeNo(T,+T.no);setNextNo(T,freeNo(T,T.no+1))}}await saveS();
   TEUDOT[T.id]=T;await DB.put('teudot',T.id,T);
   openEditor();
 }
 function openTeuda(id){T=TEUDOT[id];if(!T)return;T.rows=T.rows||blankRows();while(T.rows.length<4)T.rows.push({});openEditor()}
+let TSEL=null;/* Set of selected ids while in delete mode */
 function renderTeudot(){
-  const l=Object.values(TEUDOT).sort((a,b)=>b.created-a.created).slice(0,200);
-  $('#t-list').innerHTML=l.length?l.map(t=>`<div class="item" data-id="${t.id}"><div class="grow"><div class="t">מס' ${t.no} · ${fmtD(t.date||dkey(new Date(t.created)))}</div><div class="muted">${esc(t.client||'ללא לקוח')}${t.origin||t.dest?' · '+esc(t.origin||'?')+' ← '+esc(t.dest||'?'):''}</div></div><span class="badge${t.sentAt?' sent':''}">${t.sentAt?'נשלחה':'טיוטה'}</span></div>`).join(''):'<div class="muted">עדיין אין תעודות</div>';
-  $$('#t-list .item').forEach(el=>el.onclick=()=>openTeuda(el.dataset.id));
+  const l=Object.values(TEUDOT).sort((a,b)=>b.created-a.created).slice(0,TSEL?100000:200);
+  const drafts=Object.values(TEUDOT).filter(t=>!t.sentAt).length;
+  $('#t-selbar').style.display=TSEL?'':'none';$('#t-new').style.display=TSEL?'none':'';
+  if(TSEL){$('#t-selinfo').textContent=TSEL.size?`נבחרו ${TSEL.size}`:'סמנו תעודות למחיקה';$('#t-seldrafts').textContent=`כל הטיוטות (${drafts})`;$('#t-seldel').textContent=TSEL.size?`מחיקה (${TSEL.size})`:'מחיקה';$('#t-seldel').disabled=!TSEL.size;$('#t-selone').style.display=TSEL.size===1?'':'none'}
+  $('#t-list').innerHTML=l.length?l.map(t=>`<div class="item" data-id="${t.id}">${TSEL?`<span class="tick${TSEL.has(t.id)?' on':''}">${TSEL.has(t.id)?'✓':''}</span>`:''}<div class="grow"><div class="t">מס' ${t.no} · ${fmtD(t.date||dkey(new Date(t.created)))}</div><div class="muted">${esc(t.client||'ללא לקוח')}${t.origin||t.dest?' · '+esc(t.origin||'?')+' ← '+esc(t.dest||'?'):''}</div></div><span class="badge${t.sentAt?' sent':''}">${t.sentAt?'נשלחה':'טיוטה'}</span></div>`).join(''):'<div class="muted">עדיין אין תעודות</div>';
+  $$('#t-list .item').forEach(el=>{longPress(el,()=>{const id=el.dataset.id;if(!TSEL)TSEL=new Set();TSEL.add(id);renderTeudot()});
+    el.onclick=()=>{if(el._lp){el._lp=false;return}const id=el.dataset.id;if(TSEL){TSEL.has(id)?TSEL.delete(id):TSEL.add(id);renderTeudot()}else openTeuda(id)}});
 }
+/* long press (about half a second) without moving the finger */
+function longPress(el,fn){let t=0,x0=0,y0=0;const stop=()=>{clearTimeout(t);t=0};
+  el.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;el._lp=false;stop();t=setTimeout(()=>{t=0;el._lp=true;if(navigator.vibrate)navigator.vibrate(30);fn()},550)});
+  el.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-x0,e.clientY-y0)>12)stop()});
+  ['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,stop));
+  el.addEventListener('contextmenu',e=>e.preventDefault())}
+async function deleteTeudot(ids){const nos=new Set();
+  const isNZ=t=>t&&t.tpl==='netzer',nzNos=new Set();
+  for(const id of ids){const t=TEUDOT[id];if(!t)continue;if(isNZ(t))nzNos.add(+t.no);else if(!tplOf(t))nos.add(+t.no);delete TEUDOT[id];await DB.del('teudot',id)}
+  /* give back the numbers at the end of the series, like deleting one teuda in the editor does */
+  const used=new Set(Object.values(TEUDOT).filter(t=>!tplOf(t)&&!isNZ(t)).map(t=>+t.no));let back=false;
+  while(nos.has(S.nextNo-1)&&!used.has(S.nextNo-1)){S.nextNo--;back=true}
+  const nzUsed=new Set(Object.values(TEUDOT).filter(isNZ).map(t=>+t.no));
+  while(S.nzNo>1&&nzNos.has(S.nzNo-1)&&!nzUsed.has(S.nzNo-1)){S.nzNo--;back=true}
+  if(back)await saveS()}
+function teudaMenu(id){const t=TEUDOT[id];if(!t)return;
+  openSheet(`<h2>תעודה ${esc(t.no)}${t.client?' · '+esc(t.client):''}</h2>
+   <div class="grid2"><button class="pri" id="tm-edit" style="padding:14px;font-size:17px">✏ עריכה</button><button class="bad" id="tm-del" style="padding:14px;font-size:17px">🗑 מחיקה</button></div>
+   <button id="tm-many" style="width:100%;margin-top:8px">☑ בחירת כמה תעודות למחיקה</button>
+   <button style="width:100%;margin-top:8px" id="tm-x">ביטול</button>`);
+  $('#tm-x').onclick=closeSheet;
+  $('#tm-del').onclick=async()=>{if(!confirm(`למחוק את תעודה ${t.no}?${t.sentAt?'\nהתעודה כבר נשלחה.':''}`))return;closeSheet();await deleteTeudot([id]);renderTeudot();toast(`תעודה ${t.no} נמחקה`)};
+  $('#tm-many').onclick=()=>{closeSheet();TSEL=new Set([id]);renderTeudot()};
+  $('#tm-edit').onclick=()=>teudaEdit(id)}
+/* quick edit from the list: number, date, client, from/to; or open the whole teuda */
+function teudaEdit(id){const t=TEUDOT[id];if(!t)return;
+  const f=(k,lab,extra='')=>`<label>${lab}</label><input id="te-${k}" value="${esc(t[k]||'')}" autocomplete="off" ${extra}>`;
+  openSheet(`<h2>עריכת תעודה ${esc(t.no)}</h2>
+   ${f('no',"מס' תעודה",'inputmode="numeric"')}
+   <label>תאריך</label><input id="te-date" type="date" value="${esc(t.date||dkey(new Date(t.created)))}">
+   ${f('client','שם הלקוח','data-list="te-dl"')}<datalist id="te-dl">${(S.clients||[]).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+   <div class="grid2"><div>${f('origin','מוצא')}</div><div>${f('dest','יעד')}</div></div>
+   <div class="grid2" style="margin-top:12px"><button class="pri" id="te-ok">✔ שמירה</button><button id="te-x">ביטול</button></div>
+   <button style="width:100%;margin-top:8px" id="te-open">📝 פתיחת התעודה לעריכה מלאה</button>`);
+  $('#te-x').onclick=closeSheet;$('#te-open').onclick=()=>{closeSheet();openTeuda(id)};
+  $('#te-ok').onclick=async()=>{const no=$('#te-no').value.trim();
+    if(no&&String(no)!==String(t.no)&&Object.values(TEUDOT).some(x=>x.id!==id&&String(x.no)===no&&(x.tpl||'')===(t.tpl||''))&&!confirm(`כבר יש תעודה מס' ${no}. לשמור בכל זאת?`))return;
+    const noCh=String(no)!==String(t.no);t.no=/^\d+$/.test(no)?+no:no;if(noCh&&noAfterEdit(t,no))await saveS();t.date=$('#te-date').value||t.date;t.client=$('#te-client').value.trim();t.origin=$('#te-origin').value.trim();t.dest=$('#te-dest').value.trim();
+    await DB.put('teudot',id,t);closeSheet();renderTeudot();toast('התעודה עודכנה')}}
+$('#t-selx').onclick=()=>{TSEL=null;renderTeudot()};
+$('#t-selone').onclick=()=>{if(TSEL&&TSEL.size===1){const id=[...TSEL][0];TSEL=null;renderTeudot();teudaMenu(id)}};
+$('#t-seldrafts').onclick=()=>{const d=Object.values(TEUDOT).filter(t=>!t.sentAt).map(t=>t.id);const all=d.length&&d.every(id=>TSEL.has(id));d.forEach(id=>all?TSEL.delete(id):TSEL.add(id));renderTeudot()};
+$('#t-seldel').onclick=async()=>{if(!TSEL||!TSEL.size)return;const ids=[...TSEL];const sent=ids.filter(id=>TEUDOT[id]&&TEUDOT[id].sentAt).length;
+  if(!confirm(`למחוק ${ids.length} תעודות?${sent?`\n${sent} מהן כבר נשלחו.`:''}\nאי אפשר לבטל את זה.`))return;
+  await deleteTeudot(ids);
+  TSEL=null;renderTeudot();toast(`נמחקו ${ids.length} תעודות`)};
 $('#t-new').onclick=()=>newTeuda();
 
 const pv=$('#pv'),pctx=pv.getContext('2d');
 let drawReq=0;
-function redrawPv(){if(drawReq)return;drawReq=requestAnimationFrame(()=>{drawReq=0;if(!T)return;drawTeuda(pctx,T,redrawPv);if(SEL){const f=(tplOf(T)?tplOf(T).fields:SG_FIELDS).find(f=>f.key===SEL);if(f){pctx.save();pctx.strokeStyle='#ff7a59';pctx.lineWidth=5;pctx.fillStyle='rgba(255,122,89,.15)';pctx.fillRect(f.x-3,f.y-3,f.w+6,f.h+6);pctx.strokeRect(f.x-3,f.y-3,f.w+6,f.h+6);pctx.restore()}}})}
-let stDrag=null,stMoved=false;
-pv.addEventListener('pointerdown',e=>{if(!T||!T.stamp)return;const r=pv.getBoundingClientRect();const x=(e.clientX-r.left)*pv.width/r.width,y=(e.clientY-r.top)*pv.height/r.height;const p=stampPos(T);
-  if(Math.hypot(x-p.x,y-p.y)<p.w*0.6){stDrag={dx:x-p.x,dy:y-p.y,p:{...p}};stMoved=false;pv.setPointerCapture(e.pointerId);e.preventDefault()}});
-pv.addEventListener('pointermove',e=>{if(!stDrag)return;const r=pv.getBoundingClientRect();const x=(e.clientX-r.left)*pv.width/r.width,y=(e.clientY-r.top)*pv.height/r.height;T.stampPos={...stDrag.p,x:x-stDrag.dx,y:y-stDrag.dy};stMoved=true;redrawPv()});
-pv.addEventListener('pointerup',()=>{if(stDrag){stDrag=null;if(stMoved)changed()}});
-pv.style.touchAction='pan-y';
-pv.addEventListener('click',e=>{if(stMoved){stMoved=false;return}const r=pv.getBoundingClientRect();const x=(e.clientX-r.left)*pv.width/r.width,y=(e.clientY-r.top)*pv.height/r.height;
+function redrawPv(){if(drawReq)return;drawReq=requestAnimationFrame(()=>{drawReq=0;if(!T)return;{const[w,h]=formSize(T);if(pv.width!==w||pv.height!==h){pv.width=w;pv.height=h}}drawTeuda(pctx,T,redrawPv);
+  if(!tplOf(T)&&!STADJ){const q=sgPlus(T);if(q){pctx.save();pctx.globalAlpha=.45;pctx.strokeStyle='#2f9a68';pctx.fillStyle='#2f9a68';pctx.lineWidth=3;pctx.setLineDash([8,6]);pctx.strokeRect(q.x,q.y,q.w,q.h);pctx.setLineDash([]);pctx.font=`700 28px ${FONT}`;pctx.textAlign='center';pctx.direction='rtl';pctx.fillText('+ שורה',q.x+q.w/2,q.y+q.h*0.72);pctx.restore()}}
+  if(STADJ&&T.stamp){const p=stampPos(T),im=imgOf(T.stamp);if(im.naturalWidth){const h=p.w*im.naturalHeight/im.naturalWidth;pctx.save();pctx.translate(p.x,p.y);pctx.rotate(p.r||0);pctx.setLineDash([14,10]);pctx.strokeStyle='#ff7a59';pctx.lineWidth=5;pctx.strokeRect(-p.w/2-8,-h/2-8,p.w+16,h+16);pctx.restore()}}if(SEL){const f=(tplOf(T)?tplOf(T).fields:sgFieldsFor(sgN(T))).find(f=>f.key===SEL);if(f){pctx.save();pctx.strokeStyle='#ff7a59';pctx.lineWidth=5;pctx.fillStyle='rgba(255,122,89,.15)';pctx.fillRect(f.x-3,f.y-3,f.w+6,f.h+6);pctx.strokeRect(f.x-3,f.y-3,f.w+6,f.h+6);pctx.restore()}}})}
+let STADJ=false;
+const pvPt=e=>{const r=pv.getBoundingClientRect();return{x:(e.clientX-r.left)*pv.width/r.width,y:(e.clientY-r.top)*pv.height/r.height}};
+/* is (x,y) on the stamp? (checked in the stamp's own rotated frame) */
+function onStamp(x,y){if(!T||!T.stamp)return false;const p=stampPos(T),im=imgOf(T.stamp);const h=im.naturalWidth?p.w*im.naturalHeight/im.naturalWidth:p.w;
+  const c=Math.cos(-(p.r||0)),sn=Math.sin(-(p.r||0)),dx=x-p.x,dy=y-p.y,lx=dx*c-dy*sn,ly=dx*sn+dy*c;return Math.abs(lx)<=p.w/2+20&&Math.abs(ly)<=h/2+20}
+/* Pinch zoom and pan for a box (wrap) holding one element (el). hook(L) may take a gesture first (the stamp does). */
+function zoomer(wrap,el,o={}){
+  const Z={s:1,tx:0,ty:0};let G=null,sup=0,lastTap=null;
+  const max=o.max||4;
+  const tl=e=>[...e.touches].map(t=>({x:t.clientX,y:t.clientY}));
+  const loc=p=>{const r=wrap.getBoundingClientRect();return{x:p.x-r.left,y:p.y-r.top}};
+  const scroller=()=>{let e=wrap.parentElement;while(e&&e!==document.body){const v=getComputedStyle(e).overflowY;if((v==='auto'||v==='scroll')&&e.scrollHeight>e.clientHeight)return e;e=e.parentElement}return document.scrollingElement||document.documentElement};
+  const api={Z,zoomed:()=>Z.s>1.01,suppressed:()=>sup>Date.now(),
+    touchAction(){wrap.style.touchAction=(api.zoomed()||(o.lock&&o.lock()))?'none':'pan-y'},
+    clamp(){const W=wrap.clientWidth,H=wrap.clientHeight;Z.s=Math.max(1,Math.min(max,Z.s));Z.tx=Math.min(0,Math.max(W-W*Z.s,Z.tx));Z.ty=Math.min(0,Math.max(H-H*Z.s,Z.ty));if(Z.s<1.01){Z.s=1;Z.tx=0;Z.ty=0}},
+    apply(){el.style.transform=Z.s===1?'':`translate(${Z.tx}px,${Z.ty}px) scale(${Z.s})`;api.touchAction();if(o.onChange)o.onChange()},
+    reset(){Z.s=1;Z.tx=0;Z.ty=0;api.apply()}};
+  function start(L){
+    const own=o.hook&&o.hook(L);if(own){G=own;G.own=true;return}
+    if(L.length>=2){const[a,b]=L;G={k:'zoom',d0:Math.hypot(b.x-a.x,b.y-a.y)||1,m0:loc({x:(a.x+b.x)/2,y:(a.y+b.y)/2}),s0:Z.s,tx0:Z.tx,ty0:Z.ty}}
+    else if(api.zoomed()){const p=L[0];G={k:'pan',sx:p.x,sy:p.y,lx:p.x,ly:p.y}}
+    else{const p=L[0];G={k:'tap',sx:p.x,sy:p.y}}}
+  wrap.addEventListener('touchstart',e=>{if(o.off&&o.off())return;const L=tl(e);if(L.length===1&&G&&G.moved)sup=Date.now()+400;start(L)},{passive:false});
+  wrap.addEventListener('touchmove',e=>{if(!G)return;const L=tl(e);
+    if(G.own){if(G.move(L)!==false&&e.cancelable)e.preventDefault();if(G.moved)sup=Date.now()+400;return}
+    if(G.k==='zoom'&&L.length>=2){const[a,b]=L,d=Math.hypot(b.x-a.x,b.y-a.y),m=loc({x:(a.x+b.x)/2,y:(a.y+b.y)/2}),cx=(G.m0.x-G.tx0)/G.s0,cy=(G.m0.y-G.ty0)/G.s0;
+      Z.s=G.s0*d/G.d0;Z.tx=m.x-cx*Z.s;Z.ty=m.y-cy*Z.s;api.clamp();api.apply();G.moved=true;sup=Date.now()+400;if(e.cancelable)e.preventDefault();return}
+    if(G.k==='pan'){const p=L[0],dx=p.x-G.lx,dy=p.y-G.ly;G.lx=p.x;G.ly=p.y;if(e.cancelable)e.preventDefault();if(!G.moved&&Math.hypot(p.x-G.sx,p.y-G.sy)<8)return;
+      G.moved=true;sup=Date.now()+400;const want=Z.ty+dy;Z.tx+=dx;Z.ty=want;api.clamp();const left=want-Z.ty;if(Math.abs(left)>0.5)scroller().scrollTop-=left;api.apply();return}
+    if(G.k==='tap'){const p=L[0];if(Math.hypot(p.x-G.sx,p.y-G.sy)>8)G.moved=true}},{passive:false});
+  const end=e=>{if(!G)return;const L=tl(e),g=G;if(g.own&&g.end)g.end(L.length);if(g.moved)sup=Date.now()+400;
+    if(L.length){start(L);G.moved=true;return}G=null;
+    /* double tap while zoomed: back to 100% */
+    if(!g.moved&&g.k!=='zoom'&&api.zoomed()&&e.type==='touchend'){const now=Date.now();if(lastTap&&now-lastTap.t<320&&Math.hypot(g.sx-lastTap.x,g.sy-lastTap.y)<40){lastTap=null;sup=now+400;if(o.onDouble)o.onDouble();api.reset();if(e.cancelable)e.preventDefault();return}lastTap={t:now,x:g.sx,y:g.sy}}else lastTap=null};
+  wrap.addEventListener('touchend',end);wrap.addEventListener('touchcancel',end);
+  addEventListener('resize',()=>{api.clamp();api.apply()});
+  return api}
+
+/* On the form: a finger on the stamp moves it, two fingers with one on the stamp resize and turn it; anything else zooms or pans the form. */
+const cpt=p=>pvPt({clientX:p.x,clientY:p.y});
+function stampGesture(L){if(!T||!T.stamp)return null;
+  if(L.length>=2){const[a,b]=L.map(cpt),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};if(!(onStamp(a.x,a.y)||onStamp(b.x,b.y)||onStamp(m.x,m.y)))return null;
+    const P={...stampPos(T)},d0=Math.hypot(b.x-a.x,b.y-a.y)||1,a0=Math.atan2(b.y-a.y,b.x-a.x);
+    return{move(L){if(L.length<2)return;const[a,b]=L.map(cpt),d=Math.hypot(b.x-a.x,b.y-a.y),ang=Math.atan2(b.y-a.y,b.x-a.x),mm={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+      if(!STADJ)stampAdjust(true,true);stampSet({...P,w:Math.max(60,Math.min(pv.width*0.9,P.w*d/d0)),r:(P.r||0)+ang-a0,x:P.x+mm.x-m.x,y:P.y+mm.y-m.y});this.moved=true},
+      end(){if(this.moved){rememberStamp();changed()}}}}
+  const c=cpt(L[0]),on=onStamp(c.x,c.y);
+  /* in stamp mode at 100% a finger anywhere still drags the stamp, as before */
+  if(!on&&!(STADJ&&!pz.zoomed()))return null;
+  const P={...stampPos(T)},dx=c.x-P.x,dy=c.y-P.y,sx=L[0].x,sy=L[0].y;
+  return{sx,sy,move(L){const p=L[0];if(!this.moved&&Math.hypot(p.x-sx,p.y-sy)<8)return;const q=cpt(p);if(!STADJ)stampAdjust(true,true);stampSet({...P,x:q.x-dx,y:q.y-dy});this.moved=true},
+    end(){if(this.moved){rememberStamp();changed()}}}}
+function stampSet(n){n.x=Math.max(0,Math.min(pv.width,n.x));n.y=Math.max(0,Math.min(pv.height,n.y));T.stampPos=n;redrawPv()}
+const pvz=$('#pvz'),pz=zoomer(pvz,pv,{hook:stampGesture,lock:()=>STADJ,onDouble:()=>{clearTimeout(pvTapT);pvTapT=0},onChange:()=>{$('#pvz-out').style.display=pz.zoomed()?'':'none'}});
+$('#pvz-out').onclick=e=>{e.stopPropagation();pz.reset()};
+let pvTapT=0;
+const NOTAP={c:0,t:0};/* 4 quick taps on the note number open the number editor */
+function pvTap(x,y){if(STADJ)return;
+  if(onStamp(x,y)){stampAdjust(true);return}
   const t=tplOf(T);if(t){if(x>t.w*0.78&&y<t.h*0.12){openSaved();return}tapField(x,y);return}
-  if(x>=CUBES.x&&x<=CUBES.x+CUBES.w&&y>=CUBES.y&&y<=CUBES.y+CUBES.h){openSaved();return}
-  tapField(x,y)});
+  const nz=isNZ(T),LZ=nz?NZ_LOGO:CUBES,NZT=nz?NZ_NOTAP:{x:330,y:110,w:310,h:105};
+  if(x>=LZ.x&&x<=LZ.x+LZ.w&&y>=LZ.y&&y<=LZ.y+LZ.h){openSaved();return}
+  if(x>=NZT.x&&x<=NZT.x+NZT.w&&y>=NZT.y&&y<=NZT.y+NZT.h){const n=Date.now();NOTAP.c=n-NOTAP.t<1500?NOTAP.c+1:1;NOTAP.t=n;if(NOTAP.c>=4){NOTAP.c=0;fieldEditor('no')}return}
+  {const q=sgPlus(T);if(q&&x>=q.x-20&&x<=q.x+q.w+20&&y>=q.y-10&&y<=q.y+q.h+10){T._shown=sgN(T)+1;while(T.rows.length<T._shown)T.rows.push({});changed();setTimeout(()=>fieldEditor(`r${T._shown}.cargo`),60);return}}
+  tapField(x,y)}
+pv.addEventListener('click',e=>{if(pz.suppressed()||!T)return;const{x,y}=pvPt(e);
+  if(!pz.zoomed()){pvTap(x,y);return}clearTimeout(pvTapT);pvTapT=setTimeout(()=>{pvTapT=0;pvTap(x,y)},300)});
+/* stamp adjust mode: drag to move, buttons to resize / rotate. The last placement is remembered per form. */
+const stKey=t=>t&&t.tpl?String(t.tpl):'builtin';
+function rememberStamp(){if(!T||!T.stampPos)return;S.stampAt=S.stampAt||{};S.stampAt[stKey(T)]={...T.stampPos};saveS()}
+function stampAdjust(on,stay){STADJ=!!(on&&T&&T.stamp);$('#st-bar').style.display=STADJ?'':'none';pz.touchAction();
+  pages.style.overflowX=STADJ?'hidden':'';if(STADJ&&!stay&&!pz.zoomed()){goPage(2);pv.scrollIntoView({block:'start',behavior:'smooth'})}redrawPv()}
+function stampEdit(f){if(!T||!T.stamp)return;const p={...stampPos(T)};f(p);T.stampPos=p;rememberStamp();changed()}
+$('#st-small').onclick=()=>stampEdit(p=>{p.w=Math.max(60,p.w*0.88)});
+$('#st-big').onclick=()=>stampEdit(p=>{p.w=Math.min(pv.width*0.9,p.w*1.12)});
+$('#st-rl').onclick=()=>stampEdit(p=>{p.r=(p.r||0)-0.06});
+$('#st-rr').onclick=()=>stampEdit(p=>{p.r=(p.r||0)+0.06});
+$('#st-reset').onclick=()=>{if(!T)return;T.stampPos=null;if(S.stampAt){delete S.stampAt[stKey(T)];saveS()}changed()};
+$('#st-ok').onclick=()=>{stampAdjust(false);toast('מיקום החותמת נשמר')};
 
 const CR=[['loadFrom','▶ התחלת העמסה','ok'],['loadTo','■ סיום העמסה','bad'],['unloadFrom','▶ התחלת פריקה','ok'],['unloadTo','■ סיום פריקה','bad']];
 function crStage(){for(let i=0;i<4;i++)if(!T[CR[i][0]])return i;return 4}
@@ -685,9 +1027,10 @@ $('#e-drv').onclick=()=>{
    <div class="chk"><input type="checkbox" id="dv-keep" checked><span>לשמור כברירת מחדל לתעודות הבאות</span></div>
    <button class="pri" id="dv-ok" style="width:100%;margin-top:8px">סגירה</button>`);
   $$('#sheet [data-s]').forEach(el=>el.oninput=()=>{const f=el.dataset.s;T[f]=f==='no'?(+el.value||''):el.value;changed()});
+  {const el=$('#sheet [data-s="no"]');if(el)el.onchange=()=>{if(noAfterEdit(T,el.value))saveS()}}
   $('#dv-ok').onclick=async()=>{if($('#dv-keep').checked){S.driver=T.driver||'';S.truck=T.truck||'';S.vtype=T.vtype||'';await saveS()}closeSheet()};
 };
-function rowSpec(){const t=tplOf(T);if(!t)return{max:4,cols:null};
+function rowSpec(){const t=tplOf(T);if(!t)return{max:SG_MAX,cols:null};
   const rk=t.fields.map(f=>f.key.match(/^r(\d+)\.(.+)$/)).filter(Boolean);if(!rk.length)return{max:0,cols:null};
   const max=Math.max(...rk.map(m=>+m[1]));const r1=t.fields.filter(f=>/^r1\./.test(f.key)).sort((a,b)=>b.x-a.x).map(f=>f.key.slice(3));
   const std=r1.every(c=>ROWN[c]);return{max,cols:std?null:r1}}
@@ -780,7 +1123,7 @@ function fillEditor(){
   drawRows();renderGps();renderCrane();renderNotes();renderFontSw();setTimeout(()=>goPage(2,false),30);
   loadSigPad();redrawPv();
 }
-function openEditor(){show('edit');fillEditor()}
+function openEditor(){closeSig();STADJ=false;$('#st-bar').style.display='none';pz.reset();pages.style.overflowX='';show('edit');fillEditor()}
 function changed(){redrawPv();renderGps();renderCrane();renderNotes();clearTimeout(saveTimer);saveTimer=setTimeout(()=>DB.put('teudot',T.id,T),400)}
 $$('#v-edit [data-f]').forEach(el=>el.addEventListener('input',()=>{T[el.dataset.f]=el.value;changed()}));
 function calcHours(){if(T.hoursManual&&T.hours)return;if(T.unloadFrom&&T.unloadTo){const[a,b]=[T.unloadFrom,T.unloadTo].map(s=>{const[h,m]=s.split(':').map(Number);return h*60+m});let d=b-a;if(d<0)d+=1440;T.hours=durTxt(d);T.hoursManual=false}}
@@ -793,13 +1136,6 @@ function renderFontSw(){$$('#fontsw button').forEach(b=>b.classList.toggle('on',
 $$('#fontsw button').forEach(b=>b.onclick=async()=>{S.hand=b.dataset.hand==='1';await saveS();renderFontSw();await handReady();redrawPv()});
 pages.addEventListener('scroll',()=>{clearTimeout(pages._t);pages._t=setTimeout(()=>{const w=pages.clientWidth;const i=[2,0,1][Math.round(Math.abs(pages.scrollLeft)/w)];$$('.tabs button[data-pg]').forEach(b=>b.classList.toggle('on',+b.dataset.pg===i))},80)});
 
-$('#e-auto').onclick=()=>{
-  setF('date',today());if(S.driver)T.driver=S.driver;if(S.truck)T.truck=S.truck;if(S.vtype)T.vtype=S.vtype;
-  const prev=Object.values(TEUDOT).filter(t=>t.id!==T.id).sort((a,b)=>b.created-a.created)[0];
-  if(prev&&prev.extra&&prev.tpl===T.tpl){T.extra={...prev.extra,...Object.fromEntries(Object.entries(T.extra||{}).filter(([,v])=>v))};renderExtra()}
-  if(prev){if(!T.client&&prev.client)setF('client',prev.client);
-    if(!T.rows.some(r=>r.cargo)){T.rows=(prev.rows||[]).map(r=>({cargo:r.cargo||''}));while(T.rows.length<4)T.rows.push({});T._shown=Math.max(1,T.rows.filter(r=>r.cargo).length);drawRows()}}
-  changed();toast(prev?'מולא מהתעודה הקודמת':'מולא: תאריך, נהג, מס\' רכב')};
 async function gpsTo(f,silent){
   const el=$('#g-'+f);el.textContent='⏳ מאתר…';
   const[city,err]=await getCity();
@@ -819,40 +1155,41 @@ sig.addEventListener('pointerdown',e=>{drawing=true;sig.setPointerCapture(e.poin
   if(T.sigBy==='saved'){sctx.clearRect(0,0,sig.width,sig.height)}sctx.lineCap='round';sctx.lineJoin='round';sctx.strokeStyle='#0b1f6b';sctx.lineWidth=5;
   sctx.beginPath();sctx.arc(last.x,last.y,2.5,0,7);sctx.fillStyle='#0b1f6b';sctx.fill()});
 sig.addEventListener('pointermove',e=>{if(!drawing)return;const p=sp(e);sctx.beginPath();sctx.moveTo(last.x,last.y);sctx.lineTo(p.x,p.y);sctx.stroke();last=p;sigDirty=true});
-const sigEnd=()=>{if(!drawing)return;drawing=false;if(sigDirty){T.sig=trimSig();T.sigBy='hand';changed()}};
+const sigEnd=()=>{if(!drawing)return;drawing=false;if(sigDirty){T.sig=trimSig();T.sigBy='hand';T.sigAt=Date.now();changed()}};
+/* date and time the receiver signed, written by the app next to the signature */
+function sigStampTxt(T){if(!T.sig||!T.sigAt)return'';const d=new Date(T.sigAt),p=n=>String(n).padStart(2,'0');return`נחתם ${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function drawSigStamp(c,T,x,y,w){const s=sigStampTxt(T);if(!s)return;c.save();c.font=`600 22px ${FONT}`;c.fillStyle='#333';c.textAlign='center';c.direction='rtl';c.fillText(s,x+w/2,y);c.restore()}
 sig.addEventListener('pointerup',sigEnd);sig.addEventListener('pointercancel',sigEnd);
 function trimSig(){const d=sctx.getImageData(0,0,sig.width,sig.height).data;let x0=sig.width,y0=sig.height,x1=0,y1=0;
   for(let y=0;y<sig.height;y++)for(let x=0;x<sig.width;x++)if(d[(y*sig.width+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1<=x0)return'';const p=8;x0=Math.max(0,x0-p);y0=Math.max(0,y0-p);x1=Math.min(sig.width,x1+p);y1=Math.min(sig.height,y1+p);
   const c=document.createElement('canvas');c.width=x1-x0;c.height=y1-y0;c.getContext('2d').drawImage(sig,x0,y0,c.width,c.height,0,0,c.width,c.height);return c.toDataURL('image/png')}
-$('#sig-clear').onclick=()=>{sctx.clearRect(0,0,sig.width,sig.height);T.sig='';T.sigBy='';changed()};
+$('#sig-clear').onclick=()=>{sctx.clearRect(0,0,sig.width,sig.height);T.sig='';T.sigBy='';T.sigAt=0;changed()};
 
 /* hidden: saved receivers (opened only by tapping the cubes logo) */
+/* saved signers for the hidden list: name, company, signature (newest first, one per name) */
+function allSigners(){const m=new Map();for(const x of [...(S.signers||[]),...(S.receivers||[])]){if(!x||!x.name)continue;const o=m.get(x.name)||{name:x.name,co:''};if(!o.co&&x.co)o.co=x.co;m.set(x.name,o)}return[...m.values()]}
 function openSaved(){
-  const l=S.receivers||[],st=S.stamps||[];
+  const l=allSigners();
   openSheet(`<h2>…</h2>
-   <div class="muted" style="margin-bottom:4px">חתימות</div>${l.length?l.map((r,i)=>`<div class="recv" data-i="${i}"><img src="${r.sig}"><div class="grow" style="flex:1">${esc(r.name)}</div><button class="sm" data-del="${i}">✕</button></div>`).join(''):'<div class="muted">אין</div>'}
-   <div class="muted" style="margin:10px 0 4px">חותמות</div>${st.map((x,i)=>`<div class="recv" data-st="${i}"><img src="${x.img}"><div class="grow" style="flex:1">${esc(x.name||'חותמת')}</div><button class="sm" data-sdel="${i}">✕</button></div>`).join('')}
-   <div class="grid2" style="margin-top:8px"><button class="sm" id="st-new">📷 חותמת חדשה</button><button class="sm" id="st-gal">🖼 מהגלריה</button></div>
-   ${T&&T.stamp?'<button class="sm" id="st-rm" style="width:100%;margin-top:6px">הסרת החותמת מהתעודה</button>':''}
+   <div class="muted" style="margin-bottom:4px">חתימות</div>${l.length?l.map((r,i)=>`<div class="recv" data-i="${i}"><div class="grow" style="flex:1">${esc(r.name)}${coOf(r.name,r.co)?`<div class="muted">${esc(coOf(r.name,r.co))}</div>`:''}</div><button class="sm" data-del="${i}">✕</button></div>`).join(''):'<div class="muted">אין</div>'}
+   <button class="sm" style="width:100%;margin-top:10px" id="st-new">📷 צילום חותמת לתעודה הזאת</button>
+   ${T&&T.stamp?'<div class="grid2" style="margin-top:6px"><button class="sm" id="st-move">✋ הזזת החותמת</button><button class="sm" id="st-rm">הסרת החותמת</button></div>':''}
    <button style="width:100%;margin-top:10px" id="rv-x">סגירה</button>`);
   $('#rv-x').onclick=closeSheet;
   $$('#sheet .recv[data-i]').forEach(el=>el.onclick=e=>{const i=+el.dataset.i;
-    if(e.target.dataset.del!==undefined){if(confirm('למחוק?')){S.receivers.splice(i,1);saveS();openSaved()}return}
-    const r=S.receivers[i];setF('receiver',r.name);T.sig=r.sig;T.sigBy='saved';changed();loadSigPad();closeSheet()});
-  $$('#sheet .recv[data-st]').forEach(el=>el.onclick=e=>{const i=+el.dataset.st;
-    if(e.target.dataset.sdel!==undefined){if(confirm('למחוק את החותמת?')){S.stamps.splice(i,1);saveS();openSaved()}return}
-    T.stamp=S.stamps[i].img;T.stampPos=null;changed();closeSheet();toast('החותמת נוספה — אפשר לגרור אותה בלשונית "תעודה"')});
-  const pick=cap=>{const f=$('#f-stamp');if(cap)f.setAttribute('capture','environment');else f.removeAttribute('capture');f.value='';f.click()};
-  $('#st-new').onclick=()=>pick(true);$('#st-gal').onclick=()=>pick(false);
-  if($('#st-rm'))$('#st-rm').onclick=()=>{T.stamp='';changed();closeSheet()};
+    const r=l[i];if(e.target.dataset.del!==undefined){if(confirm('למחוק?')){S.receivers=(S.receivers||[]).filter(x=>x.name!==r.name);S.signers=(S.signers||[]).filter(x=>x.name!==r.name);saveS();openSaved()}return}
+    T.receiver=r.name;T.receiverCo=coOf(r.name,r.co,T);changed();closeSheet()});
+  $('#st-new').onclick=()=>{const f=$('#f-stamp');f.setAttribute('capture','environment');f.value='';f.click()};
+  if($('#st-rm'))$('#st-rm').onclick=()=>{T.stamp='';stampAdjust(false);changed();closeSheet()};
+  if($('#st-move'))$('#st-move').onclick=()=>{closeSheet();stampAdjust(true)};
 }
 /* stamp capture: crop + remove paper background */
 async function stampFromFile(file){
   const img=await loadFile(file);const W=Math.min(1200,img.naturalWidth),H=Math.round(img.naturalHeight*W/img.naturalWidth);
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(img,0,0,W,H);
   openSheet(`<h2>סמנו את החותמת</h2><div class="muted">גררו מלבן סביב החותמת</div><canvas id="st-cv" width="${W}" height="${H}" style="width:100%;touch-action:none;border-radius:8px"></canvas>
-   <label>שם</label><input id="st-name" placeholder="למשל: חברת החשמל"><div class="grid2" style="margin-top:8px"><button class="pri" id="st-ok">שמירה</button><button id="st-x">ביטול</button></div>`);
+   <div class="grid2" style="margin-top:8px"><button class="pri" id="st-ok">✔ לתעודה</button><button id="st-x">ביטול</button></div>`);
   $('#sheet .box').classList.add('tall');
   const sc=$('#st-cv'),x=sc.getContext('2d');let r=null,st=null;const draw=()=>{x.drawImage(cv,0,0);if(r){x.strokeStyle='#ff7a59';x.lineWidth=4;x.strokeRect(r.x,r.y,r.w,r.h)}};draw();
   const pt=e=>{const b=sc.getBoundingClientRect();return{x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}};
@@ -863,19 +1200,19 @@ async function stampFromFile(file){
     const d=oc.getImageData(0,0,o.width,o.height),p=d.data;
     for(let i=0;i<p.length;i+=4){const l=p[i]*.3+p[i+1]*.59+p[i+2]*.11;const a=Math.max(0,Math.min(255,(215-l)*2.2));p[i+3]=a;if(a>0){const k=0.85;p[i]*=k;p[i+1]*=k;p[i+2]*=k}}
     oc.putImageData(d,0,0);const w=Math.min(500,o.width),h=Math.round(o.height*w/o.width);const f=document.createElement('canvas');f.width=w;f.height=h;f.getContext('2d').drawImage(o,0,0,w,h);
-    S.stamps=[...(S.stamps||[]),{name:$('#st-name').value.trim()||'חותמת',img:f.toDataURL('image/png')}];await saveS();closeSheet();toast('החותמת נשמרה');openSaved()};
+    if(!T)return closeSheet();T.stamp=f.toDataURL('image/png');T.stampPos=null;changed();closeSheet();stampAdjust(true)};
 }
-function stampPos(T){if(T.stampPos)return T.stampPos;const t=tplOf(T);
-  if(t&&t.id==='iec')return{x:300,y:1392,w:250,r:-0.12};if(!t)return{x:330,y:1300,w:230,r:-0.1};return{x:t.w*0.3,y:t.h*0.86,w:t.w*0.18,r:-0.1}}
+function stampPos(T){if(T.stampPos)return T.stampPos;{const m=(S.stampAt||{})[stKey(T)];if(m)return{...m}}const t=tplOf(T);
+  if(t&&t.id==='iec')return{x:300,y:1392,w:250,r:-0.12};if(!t)return{x:330,y:1300+sgExtra(T),w:230,r:-0.1};return{x:t.w*0.3,y:t.h*0.86,w:t.w*0.18,r:-0.1}}
 function drawStamp(c,T,redraw){if(!T.stamp)return;const im=imgOf(T.stamp,redraw);if(!(im.complete&&im.naturalWidth))return;const p=stampPos(T),h=p.w*im.naturalHeight/im.naturalWidth;
   c.save();c.translate(p.x,p.y);c.rotate(p.r||0);c.globalAlpha=.92;c.drawImage(im,-p.w/2,-h/2,p.w,h);c.restore()}
 function rememberReceiver(){
-  if(T.sigBy!=='hand'||!T.sig||!(T.receiver||'').trim())return;
-  const name=T.receiver.trim();S.receivers=(S.receivers||[]).filter(r=>r.name!==name);S.receivers.unshift({name,sig:T.sig});
+  if(!(T.receiver||'').trim())return;
+  const name=T.receiver.trim();S.receivers=(S.receivers||[]).filter(r=>r.name!==name);S.receivers.unshift({name,co:(T.receiverCo||'').trim()});
 }
 async function finishTeuda(){
   clearTimeout(saveTimer);delete T._shown;
-  rememberReceiver();
+  rememberReceiver();rememberSigner();
   if(T.driver)S.driver=T.driver;if(T.truck)S.truck=T.truck;if(T.vtype)S.vtype=T.vtype;
   const c=(T.client||'').trim();if(c){S.clients=[c,...(S.clients||[]).filter(x=>x!==c)].slice(0,100);S.lastClient=c}
   for(const r of T.rows){const g=(r.cargo||'').trim();if(g&&!S.cargo.includes(g))S.cargo.push(g)}
@@ -885,36 +1222,28 @@ async function finishTeuda(){
 async function leaveEditor(){if(T)await finishTeuda()}
 $('#e-save').onclick=async()=>{await finishTeuda();toast('נשמר');show('teudot')};
 $('#e-del').onclick=async()=>{if(!confirm(`למחוק את תעודה ${T.no}?`))return;
-  if(+T.no===S.nextNo-1){S.nextNo--;await saveS()}
+  if(T.tpl==='netzer'){if(+T.no===S.nzNo-1&&S.nzNo>1){S.nzNo--;await saveS()}}else if(!tplOf(T)&&+T.no===S.nextNo-1){S.nextNo--;await saveS()}
   delete TEUDOT[T.id];await DB.del('teudot',T.id);T=null;show('teudot')};
-$('#e-send').onclick=async()=>{await finishTeuda();const cur=T;
-  const url=await formDataUrl(cur,'png');
-  openSheet(`<h2>תעודה ${cur.no} · בדיקה לפני שליחה</h2><img class="full" src="${url}" style="border:1px solid var(--line)">
-   <div class="grid2" style="margin-top:10px"><button class="pri" id="sf-pdf">📤 PDF</button><button class="pri" id="sf-img">📤 תמונה</button></div>
-   <button style="width:100%;margin-top:8px" id="sf-x">חזרה לעריכה</button>`);
-  $('#sheet .box').classList.add('tall');
-  const go=async pdf=>{const u=pdf?url:await formDataUrl(cur,'jpg');const name=`תעודה-${cur.no}`;closeSheet();
-    shareImages([{url:u,name:name+(pdf?'.png':'.jpg')}],pdf,`תעודה ${cur.no}${cur.client?' · '+cur.client:''}`,name+'.pdf');
-    cur.sentAt=Date.now();await DB.put('teudot',cur.id,cur)};
-  $('#sf-pdf').onclick=()=>go(true);$('#sf-img').onclick=()=>go(false);$('#sf-x').onclick=closeSheet};
-
-$('#pv-fab').onclick=async()=>{if(!T)return;const url=await formDataUrl(T,'png');openSheet(`<img class="full" src="${url}" style="border:1px solid var(--line)"><button style="width:100%;margin-top:8px" id="pf-x">סגירה</button>`);$('#sheet .box').classList.add('tall');$('#pf-x').onclick=closeSheet};
+$('#pv-fab').onclick=async()=>{if(!T)return;const url=await formDataUrl(T,'png');openSheet(`<div class="zw" id="pf-z" style="border:1px solid var(--line)"><img src="${url}"></div><div class="muted" style="text-align:center;margin-top:4px">✌ שתי אצבעות להגדלה · הקשה כפולה לחזרה</div><button style="width:100%;margin-top:8px" id="pf-x">סגירה</button>`);zoomer($('#pf-z'),$('#pf-z img'));$('#sheet .box').classList.add('tall');$('#pf-x').onclick=closeSheet};
 /* tap on the form to fill a field */
 let SEL=null;
 function tapField(x,y){const L=formFields();let best=null,bd=1e9;for(const f of L){const dx=x<f.x?f.x-x:x>f.x+f.w?x-f.x-f.w:0,dy=y<f.y?f.y-y:y>f.y+f.h?y-f.y-f.h:0;const d=Math.hypot(dx,dy);if(d<bd){bd=d;best=f}}if(best&&bd<60)fieldEditor(best.key)}
-function formFields(){const t=tplOf(T);const f=(t?t.fields:SG_FIELDS).filter(f=>f.key!=='?');
+function formFields(){const t=tplOf(T);const f=(t?t.fields:sgFieldsFor(sgN(T),isNZ(T))).filter(f=>f.key!=='?');
   const sp=rowSpec(),n=Math.max(1,visRows());
-  return f.filter(x=>{const m=x.key.match(/^r(\d+)\./);return!m||+m[1]<=Math.min(sp.max||4,n+1)}).slice().sort((a,b)=>Math.abs(a.y-b.y)>18?a.y-b.y:b.x-a.x)}
+  const lim=t?Math.min(sp.max||4,n+1):sgN(T);
+  const nz=isNZ(T)&&!t,ord=k=>/\.qty$/.test(k)?1:0;/* on the נצר form the quantity comes after the item, on the same row */
+  return f.filter(x=>{const m=x.key.match(/^r(\d+)\./);return!m||+m[1]<=lim}).slice().sort((a,b)=>Math.abs(a.y-b.y)>18?a.y-b.y:nz&&/^r\d/.test(a.key)&&/^r\d/.test(b.key)?ord(a.key)-ord(b.key):b.x-a.x)}
 function getVal(k){const m=k.match(/^r(\d+)\.(.+)$/);if(m)return((T.rows||[])[+m[1]-1]||{})[m[2]]||'';if(k.startsWith('x:'))return(T.extra||{})[k.slice(2)]||'';return T[k]||''}
 function setVal(k,v){const m=k.match(/^r(\d+)\.(.+)$/);
   if(m){const i=+m[1]-1;while(T.rows.length<=i)T.rows.push({});const r=T.rows[i];r[m[2]]=v;if(m[2]==='weight')r.wManual=!!v;if(m[2]==='qty'||m[2]==='cargo')autoWeight(i);
     const sp=rowSpec();if(sp.cols){const R=rowRoles(sp.cols);if(m[2]===R.place&&v&&R.tS&&!r[R.tS])rowAutoStart(i);if(m[2]===R.oS)r._odoManual=!!v;rowCalc(i)}T._shown=Math.max(T._shown||0,i+1);drawRows()}
   else if(k.startsWith('x:')){T.extra=T.extra||{};T.extra[k.slice(2)]=v;renderExtra()}
-  else{setF(k,v);if(k==='unloadFrom'||k==='unloadTo')calcHours()}
+  else{setF(k,v);if(k==='unloadFrom'||k==='unloadTo')calcHours();
+    if(k==='no'){$('#e-title').textContent=`תעודה ${T.no}`;if(noAfterEdit(T,v))saveS()}}
   changed()}
 const isTimeKey=k=>/^(loadFrom|loadTo|unloadFrom|unloadTo)$/.test(k)||(()=>{const m=k.match(/^r\d+\.(.+)$/);if(!m)return false;const sp=rowSpec();if(!sp.cols)return false;const R=rowRoles(sp.cols);return m[1]===R.tS||m[1]===R.tE})();
 function fieldEditor(key){
-  if(key==='sig'){goPage(1);return}
+  if(key==='sig'||key==='receiver'){openSig();return}
   if(key==='driverSig'){toast('חתימת הנהג נקבעת בהגדרות');return}
   SEL=key;redrawPv();const list=formFields(),idx=list.findIndex(f=>f.key===key);
   const isDate=DATE_KEYS.includes(key),isTime=isTimeKey(key),gps=key==='origin'||key==='dest';
@@ -922,7 +1251,7 @@ function fieldEditor(key){
   const opts=m&&m[2]==='cargo'?S.cargo||[]:key==='client'?S.clients||[]:histK?((S.hist||{})[histK]||[]):[];
   const ph=key.startsWith('x:')?valOf({...T,extra:{}},key):'';
   openSheet(`<h2>${esc(fieldName(key))}</h2>
-   <div class="inbtn"><input id="fe-in" ${isDate?'type="date"':isTime?'type="time"':''} autocomplete="off" value="${esc(getVal(key))}" placeholder="${esc(ph)}">
+   <div class="inbtn"><input id="fe-in" ${isDate?'type="date"':isTime?'type="time"':key==='no'?'inputmode="numeric"':''} autocomplete="off" value="${esc(getVal(key))}" placeholder="${esc(ph)}">
    ${isTime?'<button class="sm" id="fe-now">עכשיו</button>':''}${gps?'<button class="sm" id="fe-gps">📍</button>':''}${isDate?'<button class="sm" id="fe-today">היום</button>':''}</div>
    <datalist id="fe-dl">${opts.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
    ${opts.length?`<button class="sm" id="fe-list" style="margin-top:8px">▾ מהרשימה (${opts.length})</button><div class="chips" id="fe-chips" style="display:none">${opts.slice(0,20).map(v=>`<button class="sm chip" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:''}
@@ -952,29 +1281,59 @@ function decorateLists(root){(root||document).querySelectorAll('input[data-list]
 new MutationObserver(()=>decorateLists()).observe(document.body,{childList:true,subtree:true});decorateLists();
 document.addEventListener('input',e=>{const el=e.target;if(el.tagName==='INPUT'&&el.dataset.list&&el.parentNode&&el.parentNode.classList.contains('sugw')){const w=el.parentNode;if(el.value.trim())showSug(el,w,true);else{const b=sugBox(w);if(b)b.style.display='none'}}});
 document.addEventListener('focusout',e=>{const el=e.target;if(el.tagName==='INPUT'&&el.dataset.list&&el.parentNode&&el.parentNode.classList.contains('sugw'))setTimeout(()=>{const b=sugBox(el.parentNode);if(b&&b.dataset.mode==='t'&&document.activeElement!==el)b.style.display='none'},200)});
+function teudaFile(t){return `תעודה-${t.no}-${fmtD(t.date||dkey(new Date(t.created))).replace(/\./g,'-')}`}
+/* save the teuda as a JPG in the phone's gallery (Pictures/WorkLog); the same teuda overwrites its old picture */
+function saveToGallery(t,url){if(!B||!B.saveImage)return false;try{return B.saveImage(teudaFile(t)+'.jpg',b64(url),'image/jpeg')}catch(e){return false}}
 async function finishFlow(){await finishTeuda();const cur=T;
   openSheet(`<h2>תעודה ${cur.no}</h2><div class="grid2"><button class="pri" id="fin-share" style="padding:16px;font-size:18px">📤 שתף</button><button id="fin-save" style="padding:16px;font-size:18px">💾 שמור</button></div><button style="width:100%;margin-top:8px" id="fin-x">חזרה לעריכה</button>`);
   $('#fin-x').onclick=closeSheet;
-  $('#fin-save').onclick=()=>{closeSheet();toast('התעודה נשמרה');show('teudot')};
-  $('#fin-share').onclick=()=>{let pdf=true;
-    openSheet(`<h2>שליחת תעודה ${cur.no}</h2>
+  $('#fin-save').onclick=async()=>{closeSheet();const url=await formDataUrl(cur,'jpg');const ok=saveToGallery(cur,url);toast(ok?'התעודה נשמרה, גם כתמונה בגלריה (תיקיית WorkLog)':'התעודה נשמרה');show('teudot')};
+  $('#fin-share').onclick=()=>{
+    openSheet(`<h2>שליחת תעודה ${cur.no}</h2><div class="muted" style="margin-bottom:8px">נשלחת כתמונה ונשמרת גם בגלריה</div>
      <button class="wa" id="sh-wa">🟢 WhatsApp</button>
      <button id="sh-any" style="width:100%;margin-top:8px;padding:14px">📨 דרכים אחרות (מייל, הודעה…)</button>
-     <div class="tabs" id="sh-fmt" style="margin-top:10px"><button class="on" data-f="pdf">PDF</button><button data-f="img">תמונה</button></div>
      <button style="width:100%;margin-top:6px" id="sh-x">ביטול</button>`);
-    $$('#sh-fmt button').forEach(b=>b.onclick=()=>{pdf=b.dataset.f==='pdf';$$('#sh-fmt button').forEach(x=>x.classList.toggle('on',x===b))});
-    const go=async pkg=>{const url=await formDataUrl(cur,pdf?'png':'jpg');const name=`תעודה-${cur.no}`;closeSheet();
-      shareImages([{url,name:name+(pdf?'.png':'.jpg')}],pdf,`תעודה ${cur.no}${cur.client?' · '+cur.client:''}`,name+'.pdf',pkg);cur.sentAt=Date.now();await DB.put('teudot',cur.id,cur)};
+    const go=async pkg=>{const url=await formDataUrl(cur,'jpg');const name=teudaFile(cur);closeSheet();saveToGallery(cur,url);
+      shareImages([{url,name:name+'.jpg'}],false,`תעודה ${cur.no}${cur.client?' · '+cur.client:''}`,'',pkg);cur.sentAt=Date.now();await DB.put('teudot',cur.id,cur)};
     $('#sh-wa').onclick=()=>go('com.whatsapp,com.whatsapp.w4b');$('#sh-any').onclick=()=>go('');$('#sh-x').onclick=closeSheet}}
-$('#e-finish').onclick=finishFlow;
+/* signature pop-up: sign, press save, back to the form */
+document.body.appendChild($('#pg1'));
+/* who signed: name and company are kept on the teuda and remembered for next time */
+/* the made-up test signer ('Вася Пупкин') belongs to 'Пупкин Баум', in the same script as the name */
+const PUPKIN=/pupkin|пупкин|פופקין|פּוּפְּקִין/i;
+const pupkinCo=n=>/[\u0590-\u05FF]/.test(n)?'פופקין באום':/[\u0400-\u04FF]/.test(n)?'Пупкин Баум':'Pupkin Baum';
+/* Daniel signs for Volta Solar (Oleg's word); the spelling from his notes wins when one has it */
+const DANIEL=/daniel|דניאל|даниэль|даниель/i,VOLTA=/volta|וולטה|ווֹלטה|вольта/i;
+const voltaName=()=>{const t=Object.values(TEUDOT||{}).find(t=>VOLTA.test(t.client||''));return t?t.client.trim():'Volta Solar'};
+function coOf(name,co,t){co=(co||'').trim();if(co)return co;const n=(name||'').trim();if(!n)return'';
+  const x=(S.signers||[]).find(x=>x.name===n&&x.co)||(S.receivers||[]).find(x=>x.name===n&&x.co);if(x)return x.co;
+  if(PUPKIN.test(n))return pupkinCo(n);if(DANIEL.test(n))return voltaName();
+  return t&&(t.client||'').trim()||''}
+/* the saved signature that goes with a name, if any */
+function sigOf(name){return''}/* signatures are drawn fresh every time; old drawings are not reused */
+const rcvTxt=T=>(T.receiver||'').trim()
+function rememberSigner(){const n=(T.receiver||'').trim();if(!n)return;const c=coOf(n,T.receiverCo,T);
+  if(c&&!(T.receiverCo||'').trim())T.receiverCo=c;
+  S.signers=[{name:n,co:c},...(S.signers||[]).filter(x=>x.name!==n)].slice(0,30);saveS()}
+function renderSigners(){const l=S.signers||[];$('#sg-chips').innerHTML=l.slice(0,12).map((x,i)=>`<button class="sm chip" data-sg="${i}">${esc(x.name)}${coOf(x.name,x.co)?' · '+esc(coOf(x.name,x.co)):''}</button>`).join('');
+  $$('#sg-chips [data-sg]').forEach(b=>b.onclick=()=>{const x=l[+b.dataset.sg];T.receiver=x.name;T.receiverCo=coOf(x.name,x.co,T);
+    $('#pg1 [data-f=receiver]').value=T.receiver;$('#pg1 [data-f=receiverCo]').value=T.receiverCo;changed()})}
+function openSig(){$('#pg1 [data-f=receiver]').value=T.receiver||'';if(!(T.receiverCo||'').trim()&&(T.receiver||'').trim())T.receiverCo=coOf(T.receiver,'',T);$('#pg1 [data-f=receiverCo]').value=T.receiverCo||'';$('#pg1').classList.add('on');loadSigPad()}
+/* typing a name we know fills its company, if the company is still empty */
+$('#pg1 [data-f=receiver]').addEventListener('change',()=>{const n=(T.receiver||'').trim(),co=coOf(n,'',T);
+  if(co&&!(T.receiverCo||'').trim()){T.receiverCo=co;$('#pg1 [data-f=receiverCo]').value=co;changed()}});
+function closeSig(){$('#pg1').classList.remove('on')}
+const sigOpen=()=>$('#pg1').classList.contains('on');
+$('#e-finish').onclick=()=>{rememberSigner();closeSig();redrawPv();if(T&&T.sig)toast('החתימה נשמרה')};
 $('#e-send').onclick=async()=>{await finishFlow();$('#fin-share').click()};
 /* ---------------- documents ---------------- */
 let docFilter='',pendingKind='doc';
 function todayClient(){const k=today();const t=Object.values(TEUDOT).filter(t=>(t.date||dkey(new Date(t.created)))===k&&t.client).sort((a,b)=>b.created-a.created)[0];return t?t.client:(S.lastClient||'')}
 function takePhoto(kind){pendingKind=kind;const f=$('#f-cam');f.value='';f.click()}
-$('#d-cam').onclick=()=>takePhoto('doc');
-$('#d-manual').onclick=()=>takePhoto('manual');
-$('#d-gal').onclick=()=>{pendingKind='doc';const f=$('#f-gal');f.value='';f.click()};
+function pickGallery(kind){pendingKind=kind;const f=$('#f-gal');f.value='';f.click()}
+function addDoc(){openSheet(`<h2>הוספת מסמך</h2><div class="grid2"><button class="pri" id="ad-cam">📷 צילום</button><button class="pri" id="ad-gal">🖼 מהגלריה</button></div><button style="width:100%;margin-top:8px" id="ad-x">ביטול</button>`);
+  $('#ad-cam').onclick=()=>{closeSheet();takePhoto('doc')};$('#ad-gal').onclick=()=>{closeSheet();pickGallery('doc')};$('#ad-x').onclick=closeSheet}
+$('#d-cam').onclick=addDoc;
 $('#f-cam').onchange=e=>addPhotos([...e.target.files]);
 $('#f-gal').onchange=e=>addPhotos([...e.target.files]);
 function loadFile(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const i=new Image();i.onload=()=>{res(i);setTimeout(()=>URL.revokeObjectURL(u),1000)};i.onerror=rej;i.src=u})}
@@ -1074,7 +1433,7 @@ function drawIEC(c){const W=1417,H=1640;c.fillStyle='#fff';c.fillRect(0,0,W,H);c
   tx(1300,1482,'שם הנהג',24);ln(960,1488,1195,1488,1.5);tx(1300,1530,'חתימת הנהג',24);ln(995,1536,1165,1536,1.5);
 }
 const BUILTIN_TPLS=[{id:'iec',name:'חברת החשמל',w:1417,h:1640,builtin:true,bg:'',fields:iecFields()}];
-let SG_THUMB='';async function makeSgThumb(){await Promise.all(LOGOS.map(imgReady));const cv=document.createElement('canvas');cv.width=FW;cv.height=FH;const sv=S.hand;drawForm(cv.getContext('2d'),{no:S.nextNo,rows:[{},{},{},{}]});SG_THUMB=cv.toDataURL('image/jpeg',.6);REC=[];drawForm(document.createElement('canvas').getContext('2d'),{rows:[{},{},{},{}]});SG_FIELDS=REC;REC=null}
+let SG_THUMB='',NZ_THUMB='';async function makeSgThumb(){await Promise.all(LOGOS.map(imgReady));const cv=document.createElement('canvas');cv.width=FW;cv.height=FH;const sv=S.hand;drawForm(cv.getContext('2d'),{no:S.nextNo,rows:[{},{},{},{}]});SG_THUMB=cv.toDataURL('image/jpeg',.6);drawForm(cv.getContext('2d'),{no:+S.nzNo||1,rows:[],tpl:'netzer'});NZ_THUMB=cv.toDataURL('image/jpeg',.6);REC=[];drawForm(document.createElement('canvas').getContext('2d'),{rows:[{},{},{},{}]});SG_FIELDS=REC;REC=null}
 async function initBuiltinTpls(){await imgReady('iec_head.png');const cv=document.createElement('canvas');cv.width=1417;cv.height=1640;drawIEC(cv.getContext('2d'));BUILTIN_TPLS[0].bg=cv.toDataURL('image/png')}
 /* ---------------- custom form templates ---------------- */
 const FIELD_DEFS=[['date','תאריך'],['no',"מס' תעודה"],['client','שם הלקוח'],['driver','שם הנהג'],['truck',"מס' הרכב"],['vtype','סוג הרכב'],['origin','מוצא'],['dest','יעד'],
@@ -1083,11 +1442,12 @@ const FIELD_DEFS=[['date','תאריך'],['no',"מס' תעודה"],['client','ש�
 for(let i=1;i<=4;i++)FIELD_DEFS.push([`r${i}.cargo`,`סוג מטען ${i}`],[`r${i}.qty`,`כמות ${i}`],[`r${i}.weight`,`משקל ${i}`],[`r${i}.ship`,`ת. משלוח ${i}`]);
 const FIELD_NAME=Object.fromEntries(FIELD_DEFS);
 const DATE_KEYS=['date','loadDate','unloadDate'];
-function tplOf(T){if(!T||!T.tpl||T.tpl==='builtin')return null;return BUILTIN_TPLS.find(t=>t.id===T.tpl)||(S.templates||[]).find(t=>t.id===T.tpl)||null}
-function formSize(T){const t=tplOf(T);return t?[t.w,t.h]:[FW,FH]}
+function tplOf(T){if(!T||!T.tpl||T.tpl==='builtin'||T.tpl==='netzer')return null;return BUILTIN_TPLS.find(t=>t.id===T.tpl)||(S.templates||[]).find(t=>t.id===T.tpl)||null}
+function formSize(T){const t=tplOf(T);return t?[t.w,t.h]:[FW,FH+sgExtra(T)]}
 const ROWN={cargo:'סוג מטען',qty:'כמות',weight:'משקל',ship:'ת. משלוח'};
 function fieldName(k){const m=k.match(/^r(\d+)\.(.+)$/);if(m)return(m[2].startsWith('x:')?m[2].slice(2):(ROWN[m[2]]||m[2]))+' '+m[1];return k.startsWith('x:')?k.slice(2):(FIELD_NAME[k]||k)}
 function valOf(T,key){
+  if(key==='receiver')return rcvTxt(T);
   if(key.startsWith('x:')){const v=(T.extra||{})[key.slice(2)];if(v)return v;
     const nk=norm(key.slice(2));if(nk.includes('סהכ')&&!/^r\d/.test(key)&&(nk.includes('שעות')||nk.includes('קמ'))){const sp=rowSpec();if(sp.cols){const R=rowRoles(sp.cols);let tot=0,any=false;
       for(const r of T.rows||[]){if(nk.includes('שעות')&&R.tT&&r[R.tT]){const m=String(r[R.tT]).match(/(\d+):(\d{2})/);if(m){tot+=+m[1]*60+ +m[2];any=true}}if(nk.includes('קמ')&&R.oT&&r[R.oT]&&!isNaN(+r[R.oT])){tot+=+r[R.oT];any=true}}
@@ -1103,15 +1463,14 @@ function drawCustom(c,T,t,redraw){
   for(const f of t.fields){if(f.erase!==false&&!f.comb&&f.key!=='?'){c.fillStyle='#fff';c.fillRect(f.x+2,f.y+2,f.w-4,f.h-4)}}
   for(const f of t.fields){
     if(f.key==='?')continue;
-    if(f.key==='driverSig'||f.key==='sig'){const src=f.key==='sig'?T.sig:S.driverSig;if(src){const im=imgOf(src,redraw);if(im.complete&&im.naturalWidth){const sc=Math.min(f.w/im.naturalWidth,(f.h*1.6)/im.naturalHeight);const w2=im.naturalWidth*sc,h2=im.naturalHeight*sc;c.drawImage(im,f.x+(f.w-w2)/2,f.y+f.h-h2,w2,h2)}}continue}
+    if(f.key==='driverSig'||f.key==='sig'){const src=f.key==='sig'?T.sig:S.driverSig;if(src){const im=imgOf(src,redraw);if(im.complete&&im.naturalWidth){const sc=Math.min(f.w/im.naturalWidth,(f.h*1.6)/im.naturalHeight);const w2=im.naturalWidth*sc,h2=im.naturalHeight*sc;c.drawImage(im,f.x+(f.w-w2)/2,f.y+f.h-h2,w2,h2)}}if(f.key==='sig')drawSigStamp(c,T,f.x,Math.min(f.y+f.h+24,t.h-6),f.w);continue}
     const s=String(valOf(T,f.key)||'');if(!s)continue;
     if(f.style==='print'){c.font=`700 44px ${SERIF}`;c.fillStyle='#000';c.textAlign='center';c.fillText(s,f.x+f.w/2,f.y+f.h*0.8);continue}
     if(f.comb>0){const cw=f.w/f.comb,z=Math.min(Math.round(f.h*0.8),Math.round(cw*1.05),40);c.font=`${z}px ${IF}`;c.fillStyle=INK;c.textAlign='center';
-      [...s].forEach((ch,i)=>{const j=IF===FONT?0:jit(ch+i);c.save();c.translate(f.x+cw*(i+0.5),f.y+f.h*0.8+j*3);c.rotate(j*0.04);c.fillText(ch,0,0);c.restore()});continue}
+      [...s].forEach((ch,i)=>{if(IF!==FONT)handText(c,ch,f.x+cw*(i+0.5),f.y+f.h*0.8,z,'center',0,IF);else c.fillText(ch,f.x+cw*(i+0.5),f.y+f.h*0.8)});continue}
     let z=Math.min(Math.round(f.h*0.8),40);c.font=`${z}px ${IF}`;while(z>14&&c.measureText(s).width>f.w-10){z--;c.font=`${z}px ${IF}`}
-    const j=IF===FONT?0:jit(s);c.save();c.fillStyle=INK;
-    if(f.center){c.textAlign='center';c.translate(f.x+f.w/2,f.y+f.h*0.78+j*3)}else{c.textAlign='right';c.translate(f.x+f.w-6,f.y+f.h*0.78+j*3)}
-    c.rotate(j*0.025);c.fillText(s,0,0,f.w-8);c.restore();
+    {const ax=f.center?f.x+f.w/2:f.x+f.w-6,ay=f.y+f.h*0.78,al=f.center?'center':'right';
+     if(IF!==FONT)handText(c,s,ax,ay,z,al,f.w-8,IF);else{c.save();c.fillStyle=INK;c.textAlign=al;c.fillText(s,ax,ay,f.w-8);c.restore()}}
   }
   c.restore();
 }
@@ -1265,7 +1624,7 @@ $('#tp-rot').onclick=async()=>{const im=await imgReady(TP.bg);const c=document.c
   x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(im,0,0,c.height,c.width);TP.bg=c.toDataURL('image/jpeg',.85);TP.w=c.width;TP.h=c.height;tpStatus('מזהה מחדש…');
   await analyzeTp(c)};
 $('#tp-save').onclick=async()=>{TP.name=$('#tp-name').value.trim()||'טופס';S.templates=(S.templates||[]).filter(t=>t.id!==TP.id);S.templates.push(TP);await saveS();toast('הטופס נשמר');TP=null;show('set')};
-$('#tp-del').onclick=async()=>{if(!confirm('למחוק את הטופס?'))return;S.templates=(S.templates||[]).filter(t=>t.id!==TP.id);await saveS();TP=null;show('set')};
+$('#tp-del').onclick=async()=>{if(!(S.templates||[]).some(t=>t.id===TP.id)){TP=null;show('set');return}if(!await hideTpl(TP.id))return;TP=null;show('set')};
 async function analyzeTp(cv){
   const L=detectLayout(cv);let words=[];
   try{tpStatus('קורא את הטקסט בטופס… (צריך אינטרנט)');words=await ocrWords(cv,p=>tpStatus(`קורא את הטקסט… ${Math.round(p*100)}%`))}
@@ -1279,16 +1638,41 @@ async function newTemplate(file){
   catch(e){toast('שגיאה בתמונה')}
 }
 function editTemplate(id){const t=(S.templates||[]).find(x=>x.id===id);if(!t)return;TP=JSON.parse(JSON.stringify(t));tpIsNew=false;$('#tp-name').value=TP.name||'';show('tpl');drawTp()}
-function renderTplList(){const l=S.templates||[];
-  $('#s-tpls').innerHTML=`<div class="item"><div class="grow"><div class="t">שחם-גיא</div><div class="muted">מובנה · ברירת מחדל</div></div></div><div class="item"><div class="grow"><div class="t">חברת החשמל</div><div class="muted">מובנה · המספר הבא: ${(S.tplNo||{}).iec||14416}</div></div><button class="sm" id="iec-no">מספר</button></div>`+l.map(t=>`<div class="item"><div class="grow"><div class="t">${esc(t.name||'טופס')}</div><div class="muted">${t.fields.filter(f=>f.key!=='?').length} שדות</div></div><button class="sm" data-tpe="${t.id}">✎ עריכה</button></div>`).join('');
+/* the default form is the one the user picked, if it is still on the list; else the first one on the list */
+function defTplId(){const v=visibleTpls();return v.includes(S.defTpl)?S.defTpl:(v[0]||'builtin')}
+function renderTplList(){const l=S.templates||[],H=new Set(S.hiddenTpl||[]),D=defTplId();
+  const dSub=id=>D===id?' · ברירת מחדל':'',dBtn=id=>D===id?'':`<button class="sm" data-def="${id}">ברירת מחדל</button>`;
+  const row=(id,name,sub,btns)=>H.has(id)
+    ?`<div class="item" style="opacity:.55"><div class="grow"><div class="t">${name}</div><div class="muted">נמחק מהרשימה</div></div><button class="sm" data-unh="${id}">↩ החזרה</button></div>`
+    :`<div class="item"><div class="grow"><div class="t">${name}</div><div class="muted">${sub}</div></div>${btns}<button class="sm bad" data-hid="${id}">🗑</button></div>`;
+  $('#s-tpls').innerHTML=
+    row('builtin','שחם-גיא',`מובנה${dSub('builtin')}`,dBtn('builtin'))+
+    row('iec','חברת החשמל',`מובנה · המספר הבא: ${(S.tplNo||{}).iec||14416}${dSub('iec')}`,dBtn('iec')+'<button class="sm" id="iec-no">מספר</button>')+
+    row('netzer','נצר מנופים',`מובנה · המספר הבא: ${+S.nzNo||1}${dSub('netzer')}`,dBtn('netzer')+'<button class="sm" id="nz-no">מספר</button>')+
+    l.map(t=>row(t.id,esc(t.name||'טופס'),`${t.fields.filter(f=>f.key!=='?').length} שדות${dSub(t.id)}`,dBtn(t.id)+`<button class="sm" data-tpe="${t.id}">✎ עריכה</button>`)).join('');
   $$('#s-tpls [data-tpe]').forEach(b=>b.onclick=()=>editTemplate(b.dataset.tpe));
-  $('#iec-no').onclick=async()=>{const v=+prompt('המספר הבא של חברת החשמל',(S.tplNo||{}).iec||14416);if(v){S.tplNo={...(S.tplNo||{}),iec:v};await saveS();renderTplList()}}}
+  $$('#s-tpls [data-def]').forEach(b=>b.onclick=async()=>{S.defTpl=b.dataset.def;await saveS();renderTplList()});
+  $$('#s-tpls [data-hid]').forEach(b=>b.onclick=async()=>{await hideTpl(b.dataset.hid);renderTplList()});
+  $$('#s-tpls [data-unh]').forEach(b=>b.onclick=async()=>{S.hiddenTpl=(S.hiddenTpl||[]).filter(x=>x!==b.dataset.unh);await saveS();renderTplList()});
+  {const b=$('#nz-no');if(b)b.onclick=async()=>{const v=parseInt(prompt('המספר הבא של נצר מנופים',+S.nzNo||1),10);if(v>0){S.nzNo=v;await saveS();renderTplList()}}}
+  {const b=$('#iec-no');if(b)b.onclick=async()=>{const v=+prompt('המספר הבא של חברת החשמל',(S.tplNo||{}).iec||14416);if(v){S.tplNo={...(S.tplNo||{}),iec:v};await saveS();renderTplList()}}}}
+/* a form is only taken off the list, so teudot already made with it keep drawing */
+function visibleTpls(){const H=new Set(S.hiddenTpl||[]);return['builtin',...BUILTIN_TPLS.map(t=>t.id),'netzer',...(S.templates||[]).map(t=>t.id)].filter(id=>!H.has(id))}
+async function hideTpl(id){const v=visibleTpls();if(!v.includes(id))return true;
+  if(v.length<=1){alert('צריך להשאיר לפחות טופס אחד');return false}
+  if(!confirm('למחוק את הטופס מהרשימה? תעודות שכבר נשמרו איתו יישארו.'))return false;
+  S.hiddenTpl=[...(S.hiddenTpl||[]),id];await saveS();return true}
 $('#s-tpl-cam').onclick=()=>{const f=$('#f-tpl');f.setAttribute('capture','environment');f.value='';f.click()};
 $('#s-tpl-gal').onclick=()=>{const f=$('#f-tpl');f.removeAttribute('capture');f.value='';f.click()};
 $('#f-tpl').onchange=e=>{const f=e.target.files[0];if(f)newTemplate(f)};
 $('#f-stamp').onchange=e=>{const f=e.target.files[0];if(f)stampFromFile(f)};
-function chooseTemplate(){return new Promise(res=>{const l=[...BUILTIN_TPLS,...(S.templates||[])];
-  openSheet(`<h2>איזה טופס?</h2><button class="tplpick" data-t="builtin"><img src="${SG_THUMB||''}" alt=""><span>שחם-גיא<small>ברירת מחדל</small></span></button>${l.map(t=>`<button class="tplpick" data-t="${t.id}"><img src="${t.bg}" alt=""><span>${esc(t.name||'טופס')}</span></button>`).join('')}<button style="width:100%;margin-top:6px" id="ct-x">ביטול</button>`);
+function chooseTemplate(){return new Promise(res=>{const H=new Set(S.hiddenTpl||[]);const l=[...BUILTIN_TPLS,...(S.templates||[])].filter(t=>!H.has(t.id));
+  const D=defTplId(),dm='<small>ברירת מחדל</small>';
+  const pick=(id,img,name)=>({id,html:`<button class="tplpick" data-t="${id}"><img src="${img||''}" alt=""><span>${name}${D===id?dm:''}</span></button>`});
+  const all=[...(H.has('builtin')?[]:[pick('builtin',SG_THUMB,'שחם-גיא')]),...l.map(t=>pick(t.id,t.bg,esc(t.name||'טופס'))),...(H.has('netzer')?[]:[pick('netzer',NZ_THUMB,'נצר מנופים')])];
+  /* the default form comes first, the rest keep their order */
+  const ord=[...all.filter(x=>x.id===D),...all.filter(x=>x.id!==D)];
+  openSheet(`<h2>איזה טופס?</h2>${ord.map(x=>x.html).join('')}<button style="width:100%;margin-top:6px" id="ct-x">ביטול</button>`);
   $$('#sheet .tplpick').forEach(b=>b.onclick=()=>{closeSheet();res(b.dataset.t)});$('#ct-x').onclick=()=>{closeSheet();res(null)}})}
 
 /* ---------------- settings ---------------- */
@@ -1306,8 +1690,12 @@ $('#ds-clear').onclick=async()=>{dctx.clearRect(0,0,dsig.width,dsig.height);dDir
 function renderSet(){
   $('#s-driver').value=S.driver||'';$('#s-truck').value=S.truck||'';$('#s-vtype').value=S.vtype||'';$('#s-next').value=S.nextNo;
   $('#s-cargo').value=(S.cargo||[]).map(c=>{const w=(S.cargoW||{})[c];return w>0?`${c} = ${w}`:c}).join('\n');$('#s-start').value=S.start||'';renderTplList();loadDsig();$('#s-hand').checked=S.hand!==false;
+  $('#s-rem').value=String(Math.round(+((B&&B.getRemindHours)?B.getRemindHours():(localStorage.remH||8))));
   $('#s-days').innerHTML=WD.map((w,i)=>`<label><input type="checkbox" value="${i}"${S.workDays.includes(i)?' checked':''}>${w}</label>`).join('');
 }
+$$('#s-lang button').forEach(b=>{b.classList.toggle('pri',b.dataset.l===LANG);b.onclick=()=>{if(b.dataset.l===LANG)return;try{localStorage.setItem('lang',b.dataset.l)}catch(e){}if(B&&B.setLang)B.setLang(b.dataset.l);location.reload()}});
+if(B&&B.setLang)try{B.setLang(LANG)}catch(e){}
+$('#s-rem').onchange=e=>{const v=e.target.value;if(B&&B.setRemindHours)B.setRemindHours(v);else localStorage.remH=v;toast(+v?`תזכורת אחרי ${v} שעות עבודה`:'התזכורת כבויה')};
 $('#s-save').onclick=async()=>{
   S.driver=$('#s-driver').value.trim();S.truck=$('#s-truck').value.trim();S.vtype=$('#s-vtype').value.trim();
   S.nextNo=+$('#s-next').value||S.nextNo;{const cw={...S.cargoW},list=[];for(const line of $('#s-cargo').value.split('\n')){const m=line.split('=');const n=m[0].trim();if(!n)continue;list.push(n);if(m.length>1){const w=+m[1].trim();cw[n]=w>0?w:0}else if(cw[n]>0)cw[n]=0}S.cargo=list;S.cargoW=cw}
@@ -1315,14 +1703,38 @@ $('#s-save').onclick=async()=>{
   await saveS();refreshLists();toast('נשמר')};
 $('#s-exp').onclick=async()=>{
   const data={v:1,app:'worklog',S,days:await DB.all('days'),teudot:await DB.all('teudot'),docs:await DB.all('docs'),imgs:await DB.all('imgs')};
-  const txt=JSON.stringify(data);const name=`worklog-backup-${today()}.json`;
+  const txt=JSON.stringify(data);const name=`${APP==='teudot'?'teudot':'work-hours'}-backup-${today()}.json`;
   if(B)B.saveFile(name,txt);else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;a.click()}};
 $('#s-imp').onclick=()=>{const f=$('#f-imp');f.value='';f.click()};
 $('#f-imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{const data=JSON.parse(await f.text());if(data.app!=='worklog')throw 0;
     if(!confirm('לשחזר מהגיבוי? הנתונים הנוכחיים יוחלפו.'))return;
     for(const s of['days','teudot','docs','imgs']){await DB.clear(s);for(const[k,v]of data[s]||[])await DB.put(s,k,v)}
-    S={...S,...data.S};await saveS();await loadAll();toast('שוחזר');show('home')}catch(err){alert('הקובץ אינו גיבוי תקין')}};
+    S={...S,...data.S};await saveS();await loadAll();toast('שוחזר');show(HOMEV)}catch(err){alert('הקובץ אינו גיבוי תקין')}};
+
+/* ---------------- moving the old delivery notes to the "תעודות" app ----------------
+   The work hours app keeps the old package and all its data. On its first start it writes a copy of the
+   notes, documents and settings (not the work days); the delivery notes app reads that copy once.
+   Nothing is deleted on either side. */
+async function exportForTeudot(manual){if(APP!=='hours'||!B||!B.writeExport)return;
+  const data={v:1,app:'worklog',S,teudot:await DB.all('teudot'),docs:await DB.all('docs'),imgs:await DB.all('imgs')};
+  if(!data.teudot.length&&!data.docs.length&&!manual)return;
+  const ok=B.writeExport(JSON.stringify(data));if(ok){S.exportV1=Date.now();await saveS()}
+  if(manual)toast(ok?`${data.teudot.length} תעודות מוכנות. פתחו את "תעודות" ולחצו "העברת תעודות"`:'ההכנה נכשלה')}
+$('#s-xfer').onclick=()=>exportForTeudot(true);
+async function importFromHours(manual){if(APP!=='teudot')return;
+  const txt=B&&B.readImport?B.readImport():'';let data=null;try{data=txt?JSON.parse(txt):null}catch(e){}
+  if(!data||data.app!=='worklog'){renderImportCard();if(manual)alert('לא נמצאו תעודות להעברה. עדכנו את "שעות עבודה", פתחו אותה פעם אחת וחזרו לכאן.');return}
+  let n=0;
+  for(const st of['teudot','docs','imgs']){const have=new Set((await DB.all(st)).map(([k])=>k));for(const[k,v]of data[st]||[])if(!have.has(k)){await DB.put(st,k,v);if(st==='teudot')n++}}
+  const keep={...S};S={...S,...(data.S||{})};
+  if(keep.nextNo&&S.nextNo&&keep.nextNo>S.nextNo)S.nextNo=keep.nextNo;
+  S.importedV1=Date.now();delete S.exportV1;await saveS();await loadAll();renderImportCard();show('teudot');
+  toast(n?`הועברו ${n} תעודות מ"שעות עבודה"`:'כל התעודות כבר כאן')}
+function renderImportCard(){const c=$('#t-imp');if(c)c.style.display=APP==='teudot'&&!S.importedV1&&!S.importSkip?'':'none'}
+$('#t-imp-go').onclick=()=>importFromHours(true);
+$('#s-xget').onclick=()=>importFromHours(true);
+$('#t-imp-x').onclick=async()=>{S.importSkip=1;await saveS();renderImportCard()};
 
 /* ---------------- boot ---------------- */
 function refreshLists(){
@@ -1333,23 +1745,39 @@ async function loadAll(){
   const s=await DB.get('kv','settings');if(s)S={...S,...s};
   if(!S.start){S.start=today();await saveS()}
   if(!S.vtype){S.vtype='מנוף 60 טון';await saveS()}
+  if(!S.handV2){S.hand=true;S.handV2=1;await saveS()}
+  if(!S.pupkinV1){S.pupkinV1=1;for(const l of [S.receivers||[],S.signers||[]])for(const r of l)if(r&&!r.co&&PUPKIN.test(r.name||''))r.co=pupkinCo(r.name);await saveS()}
   DAYS={};for(const[k,v]of await DB.all('days'))DAYS[k]=v;
   TEUDOT={};for(const[k,v]of await DB.all('teudot'))TEUDOT[k]=v;
+  if(!S.signersV2){S.signersV2=1;const seen=new Set((S.signers||[]).map(x=>x.name));const add=[];
+    for(const t of Object.values(TEUDOT).sort((a,b)=>b.created-a.created)){const n=(t.receiver||'').trim();if(!n||seen.has(n))continue;seen.add(n);
+      add.push({name:n,co:(t.receiverCo||'').trim()||(DANIEL.test(n)?voltaName():(t.client||'').trim()),sig:''})}
+    S.signers=[...(S.signers||[]),...add].slice(0,30);
+    for(const l of [S.receivers||[],S.signers])for(const r of l)if(r&&!r.co&&DANIEL.test(r.name||''))r.co=voltaName();
+    await saveS()}
   DOCS={};for(const[k,v]of await DB.all('docs'))DOCS[k]=v;
   refreshLists();
 }
-window.androidPing=async()=>{const n=await syncWork();if(VIEW==='home')renderHome();else if(VIEW==='cal'&&n)renderCal()};
+window.androidPing=async()=>{if(APP!=='hours')return;const n=await syncWork();if(VIEW==='home')renderHome();else if(VIEW==='cal'&&n)renderCal()};
+let bootDone;const BOOT=new Promise(r=>bootDone=r);
+window.androidOpenDay=async()=>{await BOOT;await syncWork();const st=workState();const k=st.in?dkey(new Date(st.in)):today();
+  if(VIEW==='edit')await leaveEditor();show('home');daySheet(k)};
 window.androidBack=()=>{
   if($('#sheet').classList.contains('on')){closeSheet();return true}
+  if(sigOpen()){closeSig();redrawPv();return true}
+  if(STADJ){stampAdjust(false);return true}
   if(VIEW==='edit'){leaveEditor().then(()=>show('teudot'));return true}
   if(VIEW==='tpl'){TP=null;show('set');return true}
-  if(VIEW!=='home'){show('home');return true}
+  if(VIEW!==HOMEV){show(HOMEV);return true}
   return false};
 (async()=>{
-  await DB.open();await loadAll();await syncWork();renderHome();
+  await DB.open();await loadAll();
+  if(APP==='hours'){await syncWork();renderHome();setTimeout(()=>{if(!S.exportV1)exportForTeudot(false)},1500)}
+  else{show('teudot');if(!S.importedV1&&!S.importSkip)importFromHours(false)}
   initBuiltinTpls().then(makeSgThumb);
   handReady().then(()=>{if(VIEW==='edit')redrawPv()});
   setInterval(()=>{if(VIEW==='home')renderHome()},15000);
+  bootDone();
 })();
 </script>
 </body>

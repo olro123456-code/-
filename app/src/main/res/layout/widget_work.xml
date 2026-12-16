@@ -1,78 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 2x2 widget: one big round button. Tap = arrived (timer starts), tap again = finished. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wroot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/w_bg"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingStart="14dp"
-    android:paddingTop="6dp"
-    android:paddingEnd="8dp"
-    android:paddingBottom="6dp">
+    android:padding="4dp">
 
     <LinearLayout
-        android:id="@+id/wtext"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:id="@+id/wbtn"
+        android:layout_width="124dp"
+        android:layout_height="124dp"
+        android:layout_gravity="center"
+        android:background="@drawable/w_btn_idle"
+        android:contentDescription="@string/widget_desc"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingBottom="4dp">
 
-        <TextView
-            android:id="@+id/wtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textColor="#99FFFFFF"
-            android:textSize="11sp" />
+        <ImageView
+            android:id="@+id/wicon"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_w_play" />
 
         <Chronometer
             android:id="@+id/wtimer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#FF5FF0DE"
-            android:textSize="20sp"
+            android:includeFontPadding="false"
+            android:textColor="#FFFFFFFF"
+            android:textSize="22sp"
             android:textStyle="bold"
             android:visibility="gone" />
 
         <TextView
-            android:id="@+id/wstatus"
+            android:id="@+id/wlabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:text="@string/app_name"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp"
+            android:includeFontPadding="false"
+            android:text="@string/w_in"
+            android:textColor="#FFFFFFFF"
+            android:textSize="18sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/wsub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="2"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textColor="#CCFFFFFF"
+            android:textSize="11sp" />
     </LinearLayout>
-
-    <FrameLayout
-        android:id="@+id/w_in"
-        android:layout_width="46dp"
-        android:layout_height="46dp"
-        android:layout_marginStart="8dp"
-        android:background="@drawable/w_circle_green"
-        android:contentDescription="@string/w_in">
-
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_gravity="center"
-            android:src="@drawable/ic_w_in" />
-    </FrameLayout>
-
-    <FrameLayout
-        android:id="@+id/w_out"
-        android:layout_width="46dp"
-        android:layout_height="46dp"
-        android:layout_marginStart="8dp"
-        android:background="@drawable/w_circle_red"
-        android:contentDescription="@string/w_out">
-
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_gravity="center"
-            android:src="@drawable/ic_w_out" />
-    </FrameLayout>
-</LinearLayout>
+</FrameLayout>

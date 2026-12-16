@@ -1,0 +1,31 @@
+name: Teudot (תעודות)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build Teudot (תעודות)
+        run: gradle assembleTeudotDebug --no-daemon
+      - name: Name the APK Teudot-<version>.apk
+        id: name
+        run: |
+          VER=$(sed -n 's/.*versionName *"\([^"]*\)".*/\1/p' app/build.gradle | head -1)
+          mkdir -p out
+          cp app/build/outputs/apk/teudot/debug/*.apk "out/Teudot-$VER.apk"
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Teudot-${{ steps.name.outputs.ver }}
+          path: out/Teudot-${{ steps.name.outputs.ver }}.apk

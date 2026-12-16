@@ -51,6 +51,8 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -60,10 +62,15 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
+    /** true in the work hours app, false in the delivery notes app (same code, two builds). */
+    static final boolean HOURS = "hours".equals(BuildConfig.APP);
     private static final int REQ_FILE = 7;
     private static final int REQ_VOICE = 8;
     private static final int REQ_LOC = 9;
     private static final int REQ_OCR = 10;
+    private static final int REQ_NOTIF = 11;
+    /** Set by the reminder notification: open today's day sheet to fix the finish time. */
+    static final String EXTRA_OPEN_DAY = "openDay";
 
     private static MainActivity current;
     private WebView web;
@@ -75,6 +82,8 @@ public class MainActivity extends Activity {
     private String ocrId;
     private Uri ocrUri;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private boolean pageReady;
+    private boolean openDayPending;
 
     /** Called by the widget when a button was pressed, so an open page refreshes. */
     public static void ping() {
@@ -107,7 +116,15 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
 
+        openDayPending = getIntent() != null && getIntent().getBooleanExtra(EXTRA_OPEN_DAY, false);
+
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                pageReady = true;
+                if (openDayPending) openDaySoon();
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return loader.shouldInterceptRequest(r.getUrl());
@@ -191,7 +208,39 @@ public class MainActivity extends Activity {
             }
         });
 
-        web.loadUrl(HOME);
+        web.loadUrl(HOME + "?app=" + BuildConfig.APP);
+        if (HOURS) {
+            askNotificationPermission();
+            Reminder.sync(this);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.getBooleanExtra(EXTRA_OPEN_DAY, false)) {
+            openDayPending = true;
+            if (pageReady) openDaySoon();
+        }
+    }
+
+    private void openDaySoon() {
+        // the page needs a moment after load to read its data
+        ui.postDelayed(() -> {
+            if (!openDayPending) return;
+            openDayPending = false;
+            js("window.androidOpenDay&&window.androidOpenDay()");
+        }, 700);
+    }
+
+    private void askNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33 || WorkStore.remindAfterHours(this) <= 0) return;
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;
+        try {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -318,78 +367,130 @@ public class MainActivity extends Activity {
     private Location lastKnown(LocationManager lm) {
         Location best = null;
         try {
-            for (String p : lm.getProviders(true)) {
+            for (String p : lm.getAllProviders()) {
                 Location l = lm.getLastKnownLocation(p);
                 if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
             }
         } catch (SecurityException ignored) {
+        } catch (IllegalArgumentException ignored) {
         }
         return best;
     }
 
+    /** a position this recent is good enough to name the city, so no need to wait for a new fix */
+    private static final long FRESH_MS = 3 * 60 * 1000L;
+    /** how long to wait for a new fix before falling back to the last known position */
+    private static final long WAIT_MS = 10000L;
+
+    /*
+     * Fast location for the city name:
+     * 1. a recent last-known position (any provider) is used at once;
+     * 2. otherwise network (cell/Wi-Fi, a few seconds), fused and GPS are asked together
+     *    and the first answer wins (GPS alone can take a minute from cold, e.g. inside a truck);
+     * 3. after WAIT_MS the last known position is used, however old.
+     */
     private void fetchLocation(final String id) {
         final LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
         if (lm == null) {
             cityDone(id, "", "gps_off");
             return;
         }
-        String prov = null;
-        if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) prov = LocationManager.GPS_PROVIDER;
-        else if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) prov = LocationManager.NETWORK_PROVIDER;
-        if (prov == null) {
-            cityDone(id, "", "gps_off");
+        Location last = lastKnown(lm);
+        if (last != null && System.currentTimeMillis() - last.getTime() < FRESH_MS) {
+            geocode(id, last);
+            return;
+        }
+        final java.util.List<String> provs = new java.util.ArrayList<>();
+        for (String p : new String[]{LocationManager.NETWORK_PROVIDER, "fused", LocationManager.GPS_PROVIDER}) {
+            try {
+                if (lm.getAllProviders().contains(p) && lm.isProviderEnabled(p)) provs.add(p);
+            } catch (Exception ignored) {
+            }
+        }
+        if (provs.isEmpty()) {
+            if (last != null) geocode(id, last);
+            else cityDone(id, "", "gps_off");
             return;
         }
         final boolean[] done = {false};
+        final android.os.CancellationSignal cancel = new android.os.CancellationSignal();
+        final java.util.List<LocationListener> listeners = new java.util.ArrayList<>();
+        final Runnable stop = () -> {
+            cancel.cancel();
+            for (LocationListener li : listeners) {
+                try {
+                    lm.removeUpdates(li);
+                } catch (Exception ignored) {
+                }
+            }
+        };
         final Runnable timeout = () -> {
             if (done[0]) return;
             done[0] = true;
+            stop.run();
             Location l = lastKnown(lm);
             if (l != null) geocode(id, l);
             else cityDone(id, "", "timeout");
         };
-        ui.postDelayed(timeout, 20000);
-        try {
-            if (Build.VERSION.SDK_INT >= 30) {
-                lm.getCurrentLocation(prov, null, getMainExecutor(), l -> {
-                    if (done[0]) return;
-                    done[0] = true;
-                    ui.removeCallbacks(timeout);
-                    if (l == null) l = lastKnown(lm);
-                    if (l != null) geocode(id, l);
-                    else cityDone(id, "", "timeout");
-                });
-            } else {
-                lm.requestSingleUpdate(prov, new LocationListener() {
-                    @Override
-                    public void onLocationChanged(Location l) {
-                        if (done[0]) return;
-                        done[0] = true;
-                        ui.removeCallbacks(timeout);
-                        geocode(id, l);
-                    }
-
-                    @Override
-                    public void onStatusChanged(String p, int s, Bundle e) {
-                    }
-
-                    @Override
-                    public void onProviderEnabled(String p) {
-                    }
-
-                    @Override
-                    public void onProviderDisabled(String p) {
-                    }
-                }, Looper.getMainLooper());
-            }
-        } catch (SecurityException e) {
+        final java.util.function.Consumer<Location> got = l -> {
+            if (l == null || done[0]) return;
             done[0] = true;
             ui.removeCallbacks(timeout);
-            cityDone(id, "", "denied");
+            stop.run();
+            geocode(id, l);
+        };
+        ui.postDelayed(timeout, WAIT_MS);
+        int asked = 0;
+        for (String prov : provs) {
+            try {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    lm.getCurrentLocation(prov, cancel, getMainExecutor(), got::accept);
+                } else {
+                    LocationListener li = new LocationListener() {
+                        @Override
+                        public void onLocationChanged(Location l) {
+                            got.accept(l);
+                        }
+
+                        @Override
+                        public void onStatusChanged(String p, int st, Bundle e) {
+                        }
+
+                        @Override
+                        public void onProviderEnabled(String p) {
+                        }
+
+                        @Override
+                        public void onProviderDisabled(String p) {
+                        }
+                    };
+                    listeners.add(li);
+                    lm.requestSingleUpdate(prov, li, Looper.getMainLooper());
+                }
+                asked++;
+            } catch (SecurityException e) {
+                // e.g. only coarse permission: GPS refused, network still works
+            } catch (Exception ignored) {
+            }
+        }
+        if (asked == 0 && !done[0]) {
+            done[0] = true;
+            ui.removeCallbacks(timeout);
+            if (last != null) geocode(id, last);
+            else cityDone(id, "", "denied");
         }
     }
 
+    /** city names already looked up, by position rounded to about 1 km */
+    private final java.util.Map<String, String> cityCache = new java.util.concurrent.ConcurrentHashMap<>();
+
     private void geocode(final String id, final Location l) {
+        final String ck = Math.round(l.getLatitude() * 100) + "," + Math.round(l.getLongitude() * 100);
+        String cached = cityCache.get(ck);
+        if (cached != null) {
+            cityDone(id, cached, "", l.getLatitude(), l.getLongitude());
+            return;
+        }
         new Thread(() -> {
             try {
                 if (!Geocoder.isPresent()) throw new Exception("no geocoder");
@@ -405,11 +506,57 @@ public class MainActivity extends Activity {
                     else if (x.getFeatureName() != null) city = x.getFeatureName();
                 }
                 if (city.isEmpty()) cityDone(id, "", "geocode", l.getLatitude(), l.getLongitude());
-                else cityDone(id, city, "", l.getLatitude(), l.getLongitude());
+                else {
+                    cityCache.put(ck, city);
+                    cityDone(id, city, "", l.getLatitude(), l.getLongitude());
+                }
             } catch (Exception e) {
                 cityDone(id, "", "geocode", l.getLatitude(), l.getLongitude());
             }
         }).start();
+    }
+
+    // ---------- gallery ----------
+
+    private boolean saveImageToGallery(String name, String b64, String mime) {
+        try {
+            String fn = safe(name);
+            String rel = Environment.DIRECTORY_PICTURES + "/WorkLog";
+            byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+            android.content.ContentResolver cr = getContentResolver();
+            Uri coll = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+            Uri uri = null;
+            // replace our own earlier copy of the same teuda instead of piling up copies
+            try (android.database.Cursor cur = cr.query(coll, new String[]{MediaStore.Images.Media._ID},
+                    MediaStore.Images.Media.DISPLAY_NAME + "=? AND " + MediaStore.Images.Media.RELATIVE_PATH + " LIKE ?",
+                    new String[]{fn, rel + "%"}, null)) {
+                if (cur != null && cur.moveToFirst()) uri = android.content.ContentUris.withAppendedId(coll, cur.getLong(0));
+            } catch (Exception ignored) {
+            }
+            OutputStream os = null;
+            if (uri != null) {
+                try {
+                    os = cr.openOutputStream(uri, "wt");
+                } catch (Exception e) {
+                    os = null;
+                }
+            }
+            if (os == null) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Images.Media.DISPLAY_NAME, fn);
+                v.put(MediaStore.Images.Media.MIME_TYPE, mime == null || mime.isEmpty() ? "image/jpeg" : mime);
+                v.put(MediaStore.Images.Media.RELATIVE_PATH, rel);
+                uri = cr.insert(coll, v);
+                if (uri == null) return false;
+                os = cr.openOutputStream(uri);
+                if (os == null) return false;
+            }
+            os.write(bytes);
+            os.close();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     // ---------- sharing ----------
@@ -464,9 +611,9 @@ public class MainActivity extends Activity {
                     }
                 }
             }
-            MainActivity.this.toast("WhatsApp לא נמצא — בחרו אפליקציה אחרת");
+            MainActivity.this.toast(Tr.t(MainActivity.this, "WhatsApp לא נמצא — בחרו אפליקציה אחרת"));
         }
-        Intent ch = Intent.createChooser(i, "שליחה");
+        Intent ch = Intent.createChooser(i, Tr.t(MainActivity.this, "שליחה"));
         ch.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivity(ch);
     }
@@ -497,6 +644,39 @@ public class MainActivity extends Activity {
                 WorkWidget.push(MainActivity.this);
             } catch (Exception ignored) {
             }
+        }
+
+        /** Hours after arrival for the "forgot to finish?" reminder. 0 = off. */
+        @JavascriptInterface
+        public String getRemindHours() {
+            return String.valueOf(WorkStore.remindAfterHours(MainActivity.this));
+        }
+
+        @JavascriptInterface
+        public void setLang(String l) {
+            if (l == null || l.equals(Tr.lang(MainActivity.this))) return;
+            Tr.setLang(MainActivity.this, l);
+            WorkWidget.push(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void setRemindHours(String h) {
+            float v;
+            try {
+                v = Float.parseFloat(h);
+            } catch (Exception e) {
+                return;
+            }
+            if (!HOURS) return;
+            WorkStore.setRemindAfterHours(MainActivity.this, v);
+            WorkWidget.push(MainActivity.this);
+            if (v > 0) runOnUiThread(MainActivity.this::askNotificationPermission);
+        }
+
+        /** Saves a JPEG/PNG (base64) into the phone's gallery, folder Pictures/WorkLog. Same name = replaced. */
+        @JavascriptInterface
+        public boolean saveImage(String name, String b64, String mime) {
+            return saveImageToGallery(name, b64, mime);
         }
 
         @JavascriptInterface
@@ -545,7 +725,7 @@ public class MainActivity extends Activity {
                     Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                     i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                     i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "he-IL");
-                    i.putExtra(RecognizerIntent.EXTRA_PROMPT, "דברו עכשיו");
+                    i.putExtra(RecognizerIntent.EXTRA_PROMPT, Tr.t(MainActivity.this, "דברו עכשיו"));
                     startActivityForResult(i, REQ_VOICE);
                 } catch (Exception e) {
                     voiceId = null;
@@ -587,7 +767,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> send(uris, mm, title, pkg));
                 return true;
             } catch (Exception e) {
-                MainActivity.this.toast("השליחה נכשלה");
+                MainActivity.this.toast(Tr.t(MainActivity.this, "השליחה נכשלה"));
                 return false;
             }
         }
@@ -624,8 +804,44 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> send(uris, "application/pdf", title, pkg));
                 return true;
             } catch (Exception e) {
-                MainActivity.this.toast("יצירת PDF נכשלה");
+                MainActivity.this.toast(Tr.t(MainActivity.this, "יצירת PDF נכשלה"));
                 return false;
+            }
+        }
+
+        /** Work hours app: keeps a copy of the old delivery notes for the delivery notes app to read once. */
+        @JavascriptInterface
+        public boolean writeExport(String text) {
+            if (!HOURS) return false;
+            try {
+                File f = new File(getFilesDir(), ExportProvider.FILE);
+                File dir = f.getParentFile();
+                if (dir != null && !dir.exists() && !dir.mkdirs()) return false;
+                File tmp = new File(dir, "teudot.json.tmp");
+                FileOutputStream os = new FileOutputStream(tmp);
+                os.write(text.getBytes(StandardCharsets.UTF_8));
+                os.close();
+                return tmp.renameTo(f);
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Delivery notes app: reads that copy from the work hours app. "" when it isn't there (yet). */
+        @JavascriptInterface
+        public String readImport() {
+            if (HOURS) return "";
+            try {
+                InputStream in = getContentResolver().openInputStream(Uri.parse("content://com.olro.worklog.export/teudot.json"));
+                if (in == null) return "";
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                in.close();
+                return out.toString("UTF-8");
+            } catch (Exception e) {
+                return "";
             }
         }
 
@@ -642,10 +858,10 @@ public class MainActivity extends Activity {
                 if (os == null) return false;
                 os.write(text.getBytes(StandardCharsets.UTF_8));
                 os.close();
-                MainActivity.this.toast("הגיבוי נשמר בתיקיית ההורדות: " + name);
+                MainActivity.this.toast(Tr.t(MainActivity.this, "הגיבוי נשמר בתיקיית ההורדות: ") + name);
                 return true;
             } catch (Exception e) {
-                MainActivity.this.toast("שמירת הגיבוי נכשלה");
+                MainActivity.this.toast(Tr.t(MainActivity.this, "שמירת הגיבוי נכשלה"));
                 return false;
             }
         }

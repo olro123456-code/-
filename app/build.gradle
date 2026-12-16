@@ -10,8 +10,28 @@ android {
         applicationId 'com.olro.worklog'
         minSdk 29
         targetSdk 34
-        versionCode 7
-        versionName "1.6"
+        versionCode 39
+        versionName "5.2"
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    // One code base, two apps: work hours (keeps the old package, its data and the widget)
+    // and delivery notes (a new app; it copies the notes over from the hours app once).
+    flavorDimensions 'app'
+    productFlavors {
+        hours {
+            dimension 'app'
+            applicationId 'com.olro.worklog'
+            buildConfigField 'String', 'APP', '"hours"'
+        }
+        teudot {
+            dimension 'app'
+            applicationId 'com.olro.worklog.teudot'
+            buildConfigField 'String', 'APP', '"teudot"'
+        }
     }
 
     signingConfigs {
