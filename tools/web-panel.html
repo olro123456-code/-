@@ -1,0 +1,79 @@
+<script>
+/* ===== Пульт (kill-switch + регистрация) — только для веб-версии ===== */
+(function(){
+  // URL пульта (Google Apps Script, .../exec). Пусто = пульт выключен, приложение работает как обычно.
+  var PANEL_URL = "https://script.google.com/macros/s/AKfycbyk6fvDc-lzW8JNrFgL9kD8X_CyBmV0cF2McxQoQm04Vp9ZFbUE0Zh4eYd1rYPfJ3jZdQ/exec";
+  if(!PANEL_URL) return;
+  var APP = "teudot-web";
+  function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function s(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  var dev = g('pnl_dev');
+  if(!dev){ dev='w'+Date.now().toString(36)+Math.random().toString(36).slice(2,10); s('pnl_dev',dev); }
+
+  function jsonp(params, cb){
+    var name='pnl_cb_'+Math.random().toString(36).slice(2);
+    var sc=document.createElement('script'), done=false;
+    function fin(d){ if(done)return; done=true; clearTimeout(tm);
+      try{delete window[name]}catch(e){window[name]=void 0}
+      if(sc.parentNode)sc.parentNode.removeChild(sc); cb(d); }
+    var tm=setTimeout(function(){fin(null)},7000);
+    window[name]=function(d){fin(d)};
+    sc.onerror=function(){fin(null)};
+    var q='callback='+name;
+    for(var k in params){ if(params.hasOwnProperty(k)) q+='&'+encodeURIComponent(k)+'='+encodeURIComponent(params[k]); }
+    sc.src=PANEL_URL+(PANEL_URL.indexOf('?')<0?'?':'&')+q;
+    document.head.appendChild(sc);
+  }
+  function payload(action){
+    return {action:action, device_id:dev, first_name:g('pnl_fn')||'', last_name:g('pnl_ln')||'', truck:g('pnl_tr')||'', app:APP};
+  }
+
+  var BOX='position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483600;background:#0e2131;color:#eaf3f8;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Heebo","Noto Sans Hebrew",Arial,sans-serif;direction:rtl;text-align:center';
+  var shade=null;
+  function overlay(){ var o=document.createElement('div'); o.setAttribute('style',BOX); document.documentElement.appendChild(o); return o; }
+  function showBlock(){ if(shade&&shade.parentNode)shade.parentNode.removeChild(shade); shade=overlay(); shade.innerHTML='<div style="font-size:18px;opacity:.85">האפליקציה אינה זמינה כעת.</div>'; }
+  function clearBlock(){ if(shade&&shade.parentNode)shade.parentNode.removeChild(shade); shade=null; }
+
+  function showReg(){
+    var o=overlay();
+    var i='width:100%;padding:11px;margin:4px 0 10px;border:1px solid #24475f;border-radius:10px;background:#102a3d;color:#eaf3f8;font-size:16px';
+    o.innerHTML='<div style="width:100%;max-width:360px;text-align:right">'
+      +'<div style="font-size:20px;font-weight:700;margin-bottom:14px;text-align:center">תעודות</div>'
+      +'<label style="font-size:13px;color:#8fa9bb">שם פרטי</label>'
+      +'<input id="pnl_fn" style="'+i+'">'
+      +'<label style="font-size:13px;color:#8fa9bb">שם משפחה</label>'
+      +'<input id="pnl_ln" style="'+i+'">'
+      +'<label style="font-size:13px;color:#8fa9bb">מספר רכב (לא חובה)</label>'
+      +'<input id="pnl_tr" style="'+i+';margin-bottom:16px">'
+      +'<button id="pnl_go" style="width:100%;padding:13px;border:0;border-radius:12px;background:linear-gradient(180deg,#3d80c4,#2f6fb0);color:#fff;font-size:17px;font-weight:700">המשך</button>'
+      +'<div id="pnl_err" style="color:#ff7a59;font-size:13px;margin-top:8px;text-align:center"></div></div>';
+    o.querySelector('#pnl_go').onclick=function(){
+      var fn=(o.querySelector('#pnl_fn').value||'').trim();
+      var ln=(o.querySelector('#pnl_ln').value||'').trim();
+      var tr=(o.querySelector('#pnl_tr').value||'').trim();
+      if(!fn||!ln){ o.querySelector('#pnl_err').textContent='נא למלא שם פרטי ושם משפחה'; return; }
+      s('pnl_fn',fn); s('pnl_ln',ln); s('pnl_tr',tr); s('pnl_reg','1');
+      o.querySelector('#pnl_go').textContent='…';
+      jsonp(payload('register'), function(d){
+        if(o.parentNode)o.parentNode.removeChild(o);
+        if(d&&d.ok&&d.allowed===false){ showBlock(); return; }
+        location.reload(); // so the new name and truck fill the driver fields
+      });
+    };
+  }
+
+  if(g('pnl_blk')==='1'){
+    showBlock();
+    jsonp(payload('check'), function(d){ if(d&&d.ok&&d.allowed===true){ s('pnl_blk',''); clearBlock(); } });
+    return;
+  }
+  if(g('pnl_reg')!=='1'){
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',showReg); else showReg();
+    return;
+  }
+  jsonp(payload('check'), function(d){
+    if(d&&d.ok&&d.allowed===false){ s('pnl_blk','1'); showBlock(); }
+    else if(d&&d.ok&&d.allowed===true){ s('pnl_blk',''); }
+  });
+})();
+</script>
