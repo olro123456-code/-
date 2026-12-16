@@ -16,9 +16,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build
-        run: gradle assembleDebug --no-daemon
+      - name: Build Tudot (תעודות)
+        run: gradle assembleTeudotDebug --no-daemon
+      - name: Name the APK Tudot-<version>.apk
+        id: name
+        run: |
+          VER=$(sed -n 's/.*versionName *"\([^"]*\)".*/\1/p' app/build.gradle | head -1)
+          mkdir -p out
+          cp app/build/outputs/apk/teudot/debug/*.apk "out/Tudot-$VER.apk"
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: worklog-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: Tudot-${{ steps.name.outputs.ver }}
+          path: out/Tudot-${{ steps.name.outputs.ver }}.apk

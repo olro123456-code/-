@@ -40,7 +40,7 @@ public class Guard {
     private static final String PANEL_URL =
             "https://script.google.com/macros/s/AKfycbyk6fvDc-lzW8JNrFgL9kD8X_CyBmV0cF2McxQoQm04Vp9ZFbUE0Zh4eYd1rYPfJ3jZdQ/exec";
     private static final String APP = "teudot-android";
-    private static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
+    private static final String HOME = "https://appassets.androidplatform.net/assets/index.html?app=" + BuildConfig.APP;
 
     private static SharedPreferences sp(Context c) {
         return c.getSharedPreferences("pnl", Context.MODE_PRIVATE);
