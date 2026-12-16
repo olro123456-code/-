@@ -198,7 +198,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 /* ===== Пульт (kill-switch + регистрация) — только для веб-версии ===== */
 (function(){
   // URL пульта (Google Apps Script, .../exec). Пусто = пульт выключен, приложение работает как обычно.
-  var PANEL_URL = "";
+  var PANEL_URL = "https://script.google.com/macros/s/AKfycbyk6fvDc-lzW8JNrFgL9kD8X_CyBmV0cF2McxQoQm04Vp9ZFbUE0Zh4eYd1rYPfJ3jZdQ/exec";
   if(!PANEL_URL) return;
   var APP = "teudot-web";
   function g(k){try{return localStorage.getItem(k)}catch(e){return null}}

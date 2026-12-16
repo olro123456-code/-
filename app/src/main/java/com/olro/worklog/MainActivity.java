@@ -191,7 +191,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        web.loadUrl(HOME);
+        Guard.start(this, web);
     }
 
     @Override
