@@ -1629,15 +1629,18 @@ async function newTemplate(file){
   catch(e){toast('שגיאה בתמונה')}
 }
 function editTemplate(id){const t=(S.templates||[]).find(x=>x.id===id);if(!t)return;TP=JSON.parse(JSON.stringify(t));tpIsNew=false;$('#tp-name').value=TP.name||'';show('tpl');drawTp()}
-function renderTplList(){const l=S.templates||[],H=new Set(S.hiddenTpl||[]),nzDef=S.defTpl==='netzer';
+/* the default form is the one the user picked, if it is still on the list; else the first one on the list */
+function defTplId(){const v=visibleTpls();return v.includes(S.defTpl)?S.defTpl:(v[0]||'builtin')}
+function renderTplList(){const l=S.templates||[],H=new Set(S.hiddenTpl||[]),D=defTplId();
+  const dSub=id=>D===id?' · ברירת מחדל':'',dBtn=id=>D===id?'':`<button class="sm" data-def="${id}">ברירת מחדל</button>`;
   const row=(id,name,sub,btns)=>H.has(id)
     ?`<div class="item" style="opacity:.55"><div class="grow"><div class="t">${name}</div><div class="muted">נמחק מהרשימה</div></div><button class="sm" data-unh="${id}">↩ החזרה</button></div>`
     :`<div class="item"><div class="grow"><div class="t">${name}</div><div class="muted">${sub}</div></div>${btns}<button class="sm bad" data-hid="${id}">🗑</button></div>`;
   $('#s-tpls').innerHTML=
-    row('builtin','שחם-גיא',`מובנה${nzDef?'':' · ברירת מחדל'}`,nzDef?'<button class="sm" data-def="builtin">ברירת מחדל</button>':'')+
-    row('iec','חברת החשמל',`מובנה · המספר הבא: ${(S.tplNo||{}).iec||14416}`,'<button class="sm" id="iec-no">מספר</button>')+
-    row('netzer','נצר מנופים',`מובנה · המספר הבא: ${+S.nzNo||1}${nzDef?' · ברירת מחדל':''}`,(nzDef?'':'<button class="sm" data-def="netzer">ברירת מחדל</button>')+'<button class="sm" id="nz-no">מספר</button>')+
-    l.map(t=>row(t.id,esc(t.name||'טופס'),`${t.fields.filter(f=>f.key!=='?').length} שדות`,`<button class="sm" data-tpe="${t.id}">✎ עריכה</button>`)).join('');
+    row('builtin','שחם-גיא',`מובנה${dSub('builtin')}`,dBtn('builtin'))+
+    row('iec','חברת החשמל',`מובנה · המספר הבא: ${(S.tplNo||{}).iec||14416}${dSub('iec')}`,dBtn('iec')+'<button class="sm" id="iec-no">מספר</button>')+
+    row('netzer','נצר מנופים',`מובנה · המספר הבא: ${+S.nzNo||1}${dSub('netzer')}`,dBtn('netzer')+'<button class="sm" id="nz-no">מספר</button>')+
+    l.map(t=>row(t.id,esc(t.name||'טופס'),`${t.fields.filter(f=>f.key!=='?').length} שדות${dSub(t.id)}`,dBtn(t.id)+`<button class="sm" data-tpe="${t.id}">✎ עריכה</button>`)).join('');
   $$('#s-tpls [data-tpe]').forEach(b=>b.onclick=()=>editTemplate(b.dataset.tpe));
   $$('#s-tpls [data-def]').forEach(b=>b.onclick=async()=>{S.defTpl=b.dataset.def;await saveS();renderTplList()});
   $$('#s-tpls [data-hid]').forEach(b=>b.onclick=async()=>{await hideTpl(b.dataset.hid);renderTplList()});
@@ -1655,12 +1658,12 @@ $('#s-tpl-gal').onclick=()=>{const f=$('#f-tpl');f.removeAttribute('capture');f.
 $('#f-tpl').onchange=e=>{const f=e.target.files[0];if(f)newTemplate(f)};
 $('#f-stamp').onchange=e=>{const f=e.target.files[0];if(f)stampFromFile(f)};
 function chooseTemplate(){return new Promise(res=>{const H=new Set(S.hiddenTpl||[]);const l=[...BUILTIN_TPLS,...(S.templates||[])].filter(t=>!H.has(t.id));
-  const nzDef=S.defTpl==='netzer',dm='<small>ברירת מחדל</small>';
-  const sgB=`<button class="tplpick" data-t="builtin"><img src="${SG_THUMB||''}" alt=""><span>שחם-גיא${nzDef?'':dm}</span></button>`;
-  const nzB=`<button class="tplpick" data-t="netzer"><img src="${NZ_THUMB||''}" alt=""><span>נצר מנופים${nzDef?dm:''}</span></button>`;
-  const rest=l.map(t=>`<button class="tplpick" data-t="${t.id}"><img src="${t.bg}" alt=""><span>${esc(t.name||'טופס')}</span></button>`).join('');
-  const sgV=H.has('builtin')?'':sgB,nzV=H.has('netzer')?'':nzB;
-  openSheet(`<h2>איזה טופס?</h2>${nzDef?nzV+sgV+rest:sgV+rest+nzV}<button style="width:100%;margin-top:6px" id="ct-x">ביטול</button>`);
+  const D=defTplId(),dm='<small>ברירת מחדל</small>';
+  const pick=(id,img,name)=>({id,html:`<button class="tplpick" data-t="${id}"><img src="${img||''}" alt=""><span>${name}${D===id?dm:''}</span></button>`});
+  const all=[...(H.has('builtin')?[]:[pick('builtin',SG_THUMB,'שחם-גיא')]),...l.map(t=>pick(t.id,t.bg,esc(t.name||'טופס'))),...(H.has('netzer')?[]:[pick('netzer',NZ_THUMB,'נצר מנופים')])];
+  /* the default form comes first, the rest keep their order */
+  const ord=[...all.filter(x=>x.id===D),...all.filter(x=>x.id!==D)];
+  openSheet(`<h2>איזה טופס?</h2>${ord.map(x=>x.html).join('')}<button style="width:100%;margin-top:6px" id="ct-x">ביטול</button>`);
   $$('#sheet .tplpick').forEach(b=>b.onclick=()=>{closeSheet();res(b.dataset.t)});$('#ct-x').onclick=()=>{closeSheet();res(null)}})}
 
 /* ---------------- settings ---------------- */
