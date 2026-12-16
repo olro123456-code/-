@@ -1,18 +1,23 @@
 package com.olro.pult;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -20,16 +25,25 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
-/** Opens Oleg's control panel (Apps Script web app) full screen. */
+/** Opens Oleg's control panel (Apps Script web app) full screen.
+ *  On first launch it asks for the admin password once, stores it, and then
+ *  opens the admin panel (…/exec?admin=KEY) — not the bare …/exec.
+ *  The key is never hardcoded: the owner types it and it is kept on the device. */
 public class MainActivity extends Activity {
 
-    private static final String HOME =
-        "https://script.google.com/macros/s/AKfycbyk6fvDc-lzW8JNrFgL9kD8X_CyBmV0cF2McxQoQm04Vp9ZFbUE0Zh4eYd1rYPfJ3jZdQ/exec?admin=7KX92";
+    /** Base web-app URL, without the admin key. */
+    private static final String BASE =
+        "https://script.google.com/macros/s/AKfycbyk6fvDc-lzW8JNrFgL9kD8X_CyBmV0cF2McxQoQm04Vp9ZFbUE0Zh4eYd1rYPfJ3jZdQ/exec";
+
+    private static final String PREFS = "pult";
+    private static final String K_KEY = "adminKey";
 
     /** When the app comes back after this long, the list is loaded again. */
     private static final long RELOAD_AFTER_MS = 30_000;
@@ -39,6 +53,7 @@ public class MainActivity extends Activity {
     private LinearLayout errorBox;
     private long lastLoad;
     private boolean mainFrameFailed;
+    private String adminKey;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,6 +79,7 @@ public class MainActivity extends Activity {
         errorBox.setVisibility(View.GONE);
 
         root.addView(buildRefreshButton(), refreshLp());
+        root.addView(buildKeyButton(), keyLp());
 
         setContentView(root);
 
@@ -77,13 +93,11 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(true);
         s.setDisplayZoomControls(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
-        // target="_blank" links open in this same view
         s.setSupportMultipleWindows(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
 
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
-        // the panel itself runs in an iframe on script.googleusercontent.com
         cm.setAcceptThirdPartyCookies(web, true);
 
         web.setWebViewClient(new WebViewClient() {
@@ -104,6 +118,7 @@ public class MainActivity extends Activity {
                 if (!mainFrameFailed) {
                     errorBox.setVisibility(View.GONE);
                     web.setVisibility(View.VISIBLE);
+                    checkForJsonError();
                 }
             }
 
@@ -124,7 +139,20 @@ public class MainActivity extends Activity {
             }
         });
 
-        loadHome();
+        adminKey = sp().getString(K_KEY, null);
+        if (adminKey == null || adminKey.trim().isEmpty()) {
+            askKey(false);
+        } else {
+            loadPanel();
+        }
+    }
+
+    private SharedPreferences sp() {
+        return getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    private String adminUrl() {
+        return BASE + "?admin=" + Uri.encode(adminKey == null ? "" : adminKey.trim());
     }
 
     /** Google pages (and their redirects) stay inside the app; anything else opens outside. */
@@ -140,11 +168,64 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    private void loadHome() {
+    private void loadPanel() {
+        if (adminKey == null || adminKey.trim().isEmpty()) {
+            askKey(false);
+            return;
+        }
         lastLoad = SystemClock.elapsedRealtime();
         errorBox.setVisibility(View.GONE);
         web.setVisibility(View.VISIBLE);
-        web.loadUrl(HOME);
+        web.loadUrl(adminUrl());
+    }
+
+    /** Ask for the admin password. canCancel=true keeps the current key if dismissed. */
+    private void askKey(final boolean canCancel) {
+        final EditText in = new EditText(this);
+        in.setInputType(InputType.TYPE_CLASS_TEXT);
+        in.setHint("пароль / password");
+        if (adminKey != null && !adminKey.trim().isEmpty()) {
+            in.setText(adminKey);
+        }
+        int pad = dp(16);
+        in.setPadding(pad, pad, pad, pad);
+
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+            .setTitle("Пароль пульта")
+            .setMessage("Введи админ-пароль панели (ADMIN_KEY из Code.gs).")
+            .setView(in)
+            .setCancelable(canCancel)
+            .setPositiveButton("ОК", (d, w) -> {
+                String v = in.getText().toString().trim();
+                if (v.isEmpty()) { askKey(canCancel); return; }
+                adminKey = v;
+                sp().edit().putString(K_KEY, v).apply();
+                loadPanel();
+            });
+        if (canCancel) b.setNegativeButton("Отмена", (d, w) -> d.dismiss());
+        b.show();
+    }
+
+    /** If the panel URL returned the bare JSON {"ok":...} instead of the HTML panel,
+     *  the password did not match — ask for it again. */
+    private void checkForJsonError() {
+        web.evaluateJavascript(
+            "(function(){try{var t=(document.body?document.body.innerText:'').trim();return t.slice(0,80);}catch(e){return '';}})();",
+            new ValueCallback<String>() {
+                @Override
+                public void onReceiveValue(String value) {
+                    if (value == null) return;
+                    String flat = value.replace("\\", "").replace("\"", "").trim();
+                    if (flat.contains("{ok:false") || flat.contains("{ok:true")) {
+                        runOnUiThread(() -> {
+                            Toast.makeText(MainActivity.this,
+                                "Пароль не подошёл. Введи пароль из Code.gs (ADMIN_KEY).",
+                                Toast.LENGTH_LONG).show();
+                            askKey(true);
+                        });
+                    }
+                }
+            });
     }
 
     private void showError() {
@@ -157,8 +238,9 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
-        if (SystemClock.elapsedRealtime() - lastLoad > RELOAD_AFTER_MS) {
-            loadHome();
+        if (adminKey != null && !adminKey.trim().isEmpty()
+                && SystemClock.elapsedRealtime() - lastLoad > RELOAD_AFTER_MS) {
+            loadPanel();
         }
     }
 
@@ -177,7 +259,7 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         String url = web.getUrl();
         if (url != null && !url.startsWith("https://script.google.com/macros/")) {
-            loadHome();
+            loadPanel();
             return;
         }
         super.onBackPressed();
@@ -205,7 +287,7 @@ public class MainActivity extends Activity {
 
         Button b = new Button(this);
         b.setText("Повторить");
-        b.setOnClickListener(v -> loadHome());
+        b.setOnClickListener(v -> loadPanel());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(20);
@@ -225,7 +307,22 @@ public class MainActivity extends Activity {
         bg.setColor(0xCC1F2A44);
         b.setBackground(bg);
         b.setElevation(dp(4));
-        b.setOnClickListener(v -> loadHome());
+        b.setOnClickListener(v -> loadPanel());
+        return b;
+    }
+
+    private View buildKeyButton() {
+        TextView b = new TextView(this);
+        b.setText("🔑");
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        b.setGravity(Gravity.CENTER);
+        b.setContentDescription("Сменить пароль");
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(0xCC1F2A44);
+        b.setBackground(bg);
+        b.setElevation(dp(4));
+        b.setOnClickListener(v -> askKey(true));
         return b;
     }
 
@@ -233,6 +330,14 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(52), dp(52),
             Gravity.BOTTOM | Gravity.START);
         lp.leftMargin = dp(16);
+        lp.bottomMargin = dp(20);
+        return lp;
+    }
+
+    private FrameLayout.LayoutParams keyLp() {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(52), dp(52),
+            Gravity.BOTTOM | Gravity.END);
+        lp.rightMargin = dp(16);
         lp.bottomMargin = dp(20);
         return lp;
     }
