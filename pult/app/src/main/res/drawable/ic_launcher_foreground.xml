@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- remote body -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M44,28 h20 a8,8 0 0 1 8,8 v38 a8,8 0 0 1 -8,8 h-20 a8,8 0 0 1 -8,-8 v-38 a8,8 0 0 1 8,-8 z" />
+    <!-- power button -->
+    <path android:fillColor="#E53935"
+        android:pathData="M54,32 a7,7 0 1 1 0,14 a7,7 0 1 1 0,-14 z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M51.2,36.6 a3.8,3.8 0 1 0 5.6,0" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round"
+        android:pathData="M54,34.8 v4.2" />
+    <!-- switch: green (on) -->
+    <path android:fillColor="#43A047"
+        android:pathData="M45,52 h18 a4,4 0 0 1 0,8 h-18 a4,4 0 0 1 0,-8 z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M63,53.2 a2.8,2.8 0 1 1 0,5.6 a2.8,2.8 0 1 1 0,-5.6 z" />
+    <!-- switch: grey (off) -->
+    <path android:fillColor="#B0B6C3"
+        android:pathData="M45,64 h18 a4,4 0 0 1 0,8 h-18 a4,4 0 0 1 0,-8 z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M45,65.2 a2.8,2.8 0 1 1 0,5.6 a2.8,2.8 0 1 1 0,-5.6 z" />
+</vector>
