@@ -191,7 +191,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 <main>
 
 <!-- HOME -->
-<section class="view on" id="v-home">
+<section class="view" id="v-home">
   <h1>יומן עבודה</h1>
   <div class="card"><div class="status" id="h-status">…</div><div class="timer off" id="h-timer">00:00</div><div class="muted" style="text-align:center" id="h-date"></div></div>
   <div class="big">
@@ -218,7 +218,7 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 </section>
 
 <!-- TEUDOT LIST -->
-<section class="view" id="v-teudot">
+<section class="view on" id="v-teudot">
   <h1>תעודות</h1>
   <button class="pri" id="t-new" style="width:100%;margin-bottom:12px">+ תעודה חדשה</button>
   <div class="card" id="t-list"></div>
@@ -329,12 +329,6 @@ nav button[data-v="teudot"].on{color:var(--teal)}
     <div class="muted">שורה לכל סוג. משקל קבוע: שם = ק"ג (לדוגמה: משטח פאנלים = 600)</div>
     <textarea id="s-cargo" rows="5"></textarea>
   </div>
-  <div class="card">
-    <h2>ימי עבודה</h2>
-    <div class="muted">יום עבודה בלי "הגעתי" יסומן כחופש</div>
-    <div class="days" id="s-days"></div>
-    <label>לסמן חופש החל מתאריך</label><input type="date" id="s-start">
-  </div>
   <button class="pri" id="s-save" style="width:100%;margin-bottom:12px">שמירת הגדרות</button>
   <div class="card">
     <h2>טפסים</h2>
@@ -353,10 +347,8 @@ nav button[data-v="teudot"].on{color:var(--teal)}
 </main>
 
 <nav>
-  <button data-v="home" class="on"><b>🏠</b>בית</button>
-  <button data-v="cal"><b>📅</b>לוח שנה</button>
-  <button data-v="teudot"><b>📝</b>תעודות</button>
   <button data-v="docs"><b>📷</b>מסמכים</button>
+  <button data-v="teudot" class="on"><b>📝</b>תעודות</button>
   <button data-v="set"><b>⚙️</b>הגדרות</button>
 </nav>
 
@@ -442,7 +434,7 @@ function monthStats(y,m){
 function statsHtml(s){return `<div class="stat"><span>ימי עבודה</span><b>${s.work}</b></div><div class="stat"><span>שעות</span><b>${durTxt(s.min)}</b></div><div class="stat"><span>חופש</span><b>${s.vac}</b></div><div class="stat"><span>מחלה</span><b>${s.sick}</b></div>${s.res?`<div class="stat"><span>מילואים</span><b>${s.res}</b></div>`:''}`}
 
 /* ---------------- views ---------------- */
-let VIEW='home';
+let VIEW='teudot';
 function show(v){VIEW=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='teudot')));
   window.scrollTo(0,0);({home:renderHome,cal:renderCal,teudot:renderTeudot,docs:renderDocs,set:renderSet}[v]||(()=>{}))()}
 $$('nav button').forEach(b=>b.onclick=async()=>{if(VIEW==='edit')await leaveEditor();show(b.dataset.v)});
@@ -1305,13 +1297,12 @@ $('#ds-clear').onclick=async()=>{dctx.clearRect(0,0,dsig.width,dsig.height);dDir
 
 function renderSet(){
   $('#s-driver').value=S.driver||'';$('#s-truck').value=S.truck||'';$('#s-vtype').value=S.vtype||'';$('#s-next').value=S.nextNo;
-  $('#s-cargo').value=(S.cargo||[]).map(c=>{const w=(S.cargoW||{})[c];return w>0?`${c} = ${w}`:c}).join('\n');$('#s-start').value=S.start||'';renderTplList();loadDsig();$('#s-hand').checked=S.hand!==false;
-  $('#s-days').innerHTML=WD.map((w,i)=>`<label><input type="checkbox" value="${i}"${S.workDays.includes(i)?' checked':''}>${w}</label>`).join('');
+  $('#s-cargo').value=(S.cargo||[]).map(c=>{const w=(S.cargoW||{})[c];return w>0?`${c} = ${w}`:c}).join('\n');renderTplList();loadDsig();$('#s-hand').checked=S.hand!==false;
 }
 $('#s-save').onclick=async()=>{
   S.driver=$('#s-driver').value.trim();S.truck=$('#s-truck').value.trim();S.vtype=$('#s-vtype').value.trim();
   S.nextNo=+$('#s-next').value||S.nextNo;{const cw={...S.cargoW},list=[];for(const line of $('#s-cargo').value.split('\n')){const m=line.split('=');const n=m[0].trim();if(!n)continue;list.push(n);if(m.length>1){const w=+m[1].trim();cw[n]=w>0?w:0}else if(cw[n]>0)cw[n]=0}S.cargo=list;S.cargoW=cw}
-  S.start=$('#s-start').value;S.hand=$('#s-hand').checked;S.workDays=$$('#s-days input:checked').map(x=>+x.value);
+  S.hand=$('#s-hand').checked;
   await saveS();refreshLists();toast('נשמר')};
 $('#s-exp').onclick=async()=>{
   const data={v:1,app:'worklog',S,days:await DB.all('days'),teudot:await DB.all('teudot'),docs:await DB.all('docs'),imgs:await DB.all('imgs')};
@@ -1322,7 +1313,7 @@ $('#f-imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{const data=JSON.parse(await f.text());if(data.app!=='worklog')throw 0;
     if(!confirm('לשחזר מהגיבוי? הנתונים הנוכחיים יוחלפו.'))return;
     for(const s of['days','teudot','docs','imgs']){await DB.clear(s);for(const[k,v]of data[s]||[])await DB.put(s,k,v)}
-    S={...S,...data.S};await saveS();await loadAll();toast('שוחזר');show('home')}catch(err){alert('הקובץ אינו גיבוי תקין')}};
+    S={...S,...data.S};await saveS();await loadAll();toast('שוחזר');show('teudot')}catch(err){alert('הקובץ אינו גיבוי תקין')}};
 
 /* ---------------- boot ---------------- */
 function refreshLists(){
@@ -1343,10 +1334,10 @@ window.androidBack=()=>{
   if($('#sheet').classList.contains('on')){closeSheet();return true}
   if(VIEW==='edit'){leaveEditor().then(()=>show('teudot'));return true}
   if(VIEW==='tpl'){TP=null;show('set');return true}
-  if(VIEW!=='home'){show('home');return true}
+  if(VIEW!=='teudot'){show('teudot');return true}
   return false};
 (async()=>{
-  await DB.open();await loadAll();await syncWork();renderHome();
+  await DB.open();await loadAll();await syncWork();renderTeudot();
   initBuiltinTpls().then(makeSgThumb);
   handReady().then(()=>{if(VIEW==='edit')redrawPv()});
   setInterval(()=>{if(VIEW==='home')renderHome()},15000);
