@@ -831,10 +831,18 @@ let T=null,saveTimer=null;
 function blankRows(){return[{},{},{},{}]}
 /* defaults for every new teuda: settings first, else the last teuda that had the value */
 function defOf(k){if(S[k])return S[k];const t=Object.values(TEUDOT).filter(t=>t&&t[k]).sort((a,b)=>b.created-a.created)[0];return t?t[k]:''}
+/* numbering per form: after a number is typed on a teuda, the next new teuda of that form gets the number after it;
+   a number already on a teuda of the same form is never given again, the next free one up is taken */
+const formKey=t=>t&&t.tpl&&t.tpl!=='builtin'?t.tpl:'builtin';
+function usedNos(t){const k=formKey(t),me=t&&t.id;return new Set(Object.values(TEUDOT).filter(x=>x&&x.id!==me&&formKey(x)===k).map(x=>+x.no).filter(n=>n>0))}
+function freeNo(t,n){const u=usedNos(t);while(u.has(n))n++;return n}
+function setNextNo(t,n){const tp=tplOf(t);if(t.tpl==='netzer')S.nzNo=n;else if(tp&&tp.builtin)S.tplNo={...(S.tplNo||{}),[tp.id]:n};else if(tp)tp.nextNo=n;else S.nextNo=n}
+function noAfterEdit(t,v){v=String(v??'').trim();if(!/^\d+$/.test(v)||!(+v>0))return false;setNextNo(t,freeNo(t,+v+1));return true}
 async function newTeuda(){
   const tpl=await chooseTemplate();if(tpl===null)return;
   T={id:uid(),no:S.nextNo,created:Date.now(),date:today(),client:'',driver:defOf('driver'),truck:defOf('truck'),vtype:defOf('vtype'),origin:'',dest:'',rows:blankRows(),loadDate:'',loadFrom:'',loadTo:'',unloadDate:'',unloadFrom:'',unloadTo:'',hours:'',hoursManual:false,notes:'',receiver:'',receiverCo:'',sig:'',sigBy:'',tpl};
-  {const tp=tplOf(T);if(tp&&tp.builtin){S.tplNo=S.tplNo||{};if(!S.tplNo[tp.id])S.tplNo[tp.id]=14416;T.no=S.tplNo[tp.id]++;T.date=today()}else if(tp&&tp.fields.some(f=>f.key==='no')){if(!tp.nextNo){const v=+prompt('מה המספר הבא של הטופס הזה? (למשל 14416)')||0;tp.nextNo=v}T.no=tp.nextNo||'';if(tp.nextNo)tp.nextNo++}else if(tpl==='netzer'){T.no=+S.nzNo||1;S.nzNo=T.no+1}else if(!tp){S.nextNo=(+S.nextNo||0)+1}else T.no='';}await saveS();
+  {const tp=tplOf(T);if(tp&&tp.builtin){S.tplNo=S.tplNo||{};if(!S.tplNo[tp.id])S.tplNo[tp.id]=14416;T.no=S.tplNo[tp.id]++;T.date=today()}else if(tp&&tp.fields.some(f=>f.key==='no')){if(!tp.nextNo){const v=+prompt('מה המספר הבא של הטופס הזה? (למשל 14416)')||0;tp.nextNo=v}T.no=tp.nextNo||'';if(tp.nextNo)tp.nextNo++}else if(tpl==='netzer'){T.no=+S.nzNo||1;S.nzNo=T.no+1}else if(!tp){S.nextNo=(+S.nextNo||0)+1}else T.no='';
+   if(+T.no>0){T.no=freeNo(T,+T.no);setNextNo(T,freeNo(T,T.no+1))}}await saveS();
   TEUDOT[T.id]=T;await DB.put('teudot',T.id,T);
   openEditor();
 }
@@ -886,7 +894,7 @@ function teudaEdit(id){const t=TEUDOT[id];if(!t)return;
   $('#te-x').onclick=closeSheet;$('#te-open').onclick=()=>{closeSheet();openTeuda(id)};
   $('#te-ok').onclick=async()=>{const no=$('#te-no').value.trim();
     if(no&&String(no)!==String(t.no)&&Object.values(TEUDOT).some(x=>x.id!==id&&String(x.no)===no&&(x.tpl||'')===(t.tpl||''))&&!confirm(`כבר יש תעודה מס' ${no}. לשמור בכל זאת?`))return;
-    t.no=/^\d+$/.test(no)?+no:no;t.date=$('#te-date').value||t.date;t.client=$('#te-client').value.trim();t.origin=$('#te-origin').value.trim();t.dest=$('#te-dest').value.trim();
+    const noCh=String(no)!==String(t.no);t.no=/^\d+$/.test(no)?+no:no;if(noCh&&noAfterEdit(t,no))await saveS();t.date=$('#te-date').value||t.date;t.client=$('#te-client').value.trim();t.origin=$('#te-origin').value.trim();t.dest=$('#te-dest').value.trim();
     await DB.put('teudot',id,t);closeSheet();renderTeudot();toast('התעודה עודכנה')}}
 $('#t-selx').onclick=()=>{TSEL=null;renderTeudot()};
 $('#t-selone').onclick=()=>{if(TSEL&&TSEL.size===1){const id=[...TSEL][0];TSEL=null;renderTeudot();teudaMenu(id)}};
@@ -1019,6 +1027,7 @@ $('#e-drv').onclick=()=>{
    <div class="chk"><input type="checkbox" id="dv-keep" checked><span>לשמור כברירת מחדל לתעודות הבאות</span></div>
    <button class="pri" id="dv-ok" style="width:100%;margin-top:8px">סגירה</button>`);
   $$('#sheet [data-s]').forEach(el=>el.oninput=()=>{const f=el.dataset.s;T[f]=f==='no'?(+el.value||''):el.value;changed()});
+  {const el=$('#sheet [data-s="no"]');if(el)el.onchange=()=>{if(noAfterEdit(T,el.value))saveS()}}
   $('#dv-ok').onclick=async()=>{if($('#dv-keep').checked){S.driver=T.driver||'';S.truck=T.truck||'';S.vtype=T.vtype||'';await saveS()}closeSheet()};
 };
 function rowSpec(){const t=tplOf(T);if(!t)return{max:SG_MAX,cols:null};
@@ -1230,7 +1239,7 @@ function setVal(k,v){const m=k.match(/^r(\d+)\.(.+)$/);
     const sp=rowSpec();if(sp.cols){const R=rowRoles(sp.cols);if(m[2]===R.place&&v&&R.tS&&!r[R.tS])rowAutoStart(i);if(m[2]===R.oS)r._odoManual=!!v;rowCalc(i)}T._shown=Math.max(T._shown||0,i+1);drawRows()}
   else if(k.startsWith('x:')){T.extra=T.extra||{};T.extra[k.slice(2)]=v;renderExtra()}
   else{setF(k,v);if(k==='unloadFrom'||k==='unloadTo')calcHours();
-    if(k==='no'){$('#e-title').textContent=`תעודה ${T.no}`;const n=parseInt(v,10);if(T.tpl==='netzer'){if(n>0&&n>=(+S.nzNo||1)){S.nzNo=n+1;saveS()}}else if(!tplOf(T)&&n>0&&n>=(+S.nextNo||0)){S.nextNo=n+1;saveS()}}}
+    if(k==='no'){$('#e-title').textContent=`תעודה ${T.no}`;if(noAfterEdit(T,v))saveS()}}
   changed()}
 const isTimeKey=k=>/^(loadFrom|loadTo|unloadFrom|unloadTo)$/.test(k)||(()=>{const m=k.match(/^r\d+\.(.+)$/);if(!m)return false;const sp=rowSpec();if(!sp.cols)return false;const R=rowRoles(sp.cols);return m[1]===R.tS||m[1]===R.tE})();
 function fieldEditor(key){
