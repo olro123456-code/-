@@ -1760,6 +1760,11 @@ async function loadAll(){
   if(!S.vtype){S.vtype='מנוף 60 טון';await saveS()}
   if(!S.handV2){S.hand=true;S.handV2=1;await saveS()}
   if(!S.tplHideV23){S.tplHideV23=1;S.hiddenTpl=allTplIds();await saveS()}
+  /* driver's full name and truck number from what was typed at registration, when settings have none */
+  try{if(B&&B.getDriverInfo){const g=JSON.parse(B.getDriverInfo()||'{}'),fn=(g.fn||'').trim(),full=[fn,(g.ln||'').trim()].filter(Boolean).join(' '),tr=(g.tr||'').trim();let ch=false;
+    const cur=(S.driver||'').trim();if(full&&(!cur||cur===fn)){S.driver=full;ch=true}
+    if(tr&&!(S.truck||'').trim()){S.truck=tr;ch=true}
+    if(ch)await saveS()}}catch(e){}
   if(!S.pupkinV1){S.pupkinV1=1;for(const l of [S.receivers||[],S.signers||[]])for(const r of l)if(r&&!r.co&&PUPKIN.test(r.name||''))r.co=pupkinCo(r.name);await saveS()}
   DAYS={};for(const[k,v]of await DB.all('days'))DAYS[k]=v;
   TEUDOT={};for(const[k,v]of await DB.all('teudot'))TEUDOT[k]=v;

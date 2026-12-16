@@ -56,6 +56,20 @@ public class Guard {
         return d;
     }
 
+    /** Name and truck typed in the registration dialog, as JSON, for filling the driver fields. */
+    public static String driverJson(Context c) {
+        SharedPreferences p = sp(c);
+        try {
+            JSONObject o = new JSONObject();
+            o.put("fn", p.getString("fn", ""));
+            o.put("ln", p.getString("ln", ""));
+            o.put("tr", p.getString("tr", ""));
+            return o.toString();
+        } catch (Exception e) {
+            return "{}";
+        }
+    }
+
     /** Точка входа. Вызывается из MainActivity.onCreate вместо web.loadUrl(HOME). */
     public static void start(final MainActivity act, final WebView web) {
         if (PANEL_URL == null || PANEL_URL.isEmpty()) {

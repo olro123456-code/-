@@ -638,6 +638,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String getDriverInfo() {
+            return Guard.driverJson(MainActivity.this);
+        }
+
+        @JavascriptInterface
         public void setWorkState(String in, String last) {
             try {
                 WorkStore.setState(MainActivity.this, Long.parseLong(in), Long.parseLong(last));
