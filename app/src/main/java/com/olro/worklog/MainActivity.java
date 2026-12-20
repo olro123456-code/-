@@ -169,9 +169,12 @@ public class MainActivity extends Activity {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
                 camUri = null;
-                boolean wantsImage = false;
+                boolean wantsImage = false, wantsAudio = false;
                 String[] acc = p.getAcceptTypes();
-                if (acc != null) for (String a : acc) if (a != null && a.startsWith("image")) wantsImage = true;
+                if (acc != null) for (String a : acc) {
+                    if (a != null && a.startsWith("image")) wantsImage = true;
+                    if (a != null && a.startsWith("audio")) wantsAudio = true;
+                }
                 Intent cam = null;
                 try {
                     if (!wantsImage) throw new Exception("no camera");
@@ -194,7 +197,7 @@ public class MainActivity extends Activity {
                         camUri = null;
                         Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
                         pick.addCategory(Intent.CATEGORY_OPENABLE);
-                        pick.setType(wantsImage ? "image/*" : "*/*");
+                        pick.setType(wantsImage ? "image/*" : wantsAudio ? "audio/*" : "*/*");
                         if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                         go = Intent.createChooser(pick, "");
                     }
